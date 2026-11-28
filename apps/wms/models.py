@@ -110,17 +110,15 @@ class StockMove(models.Model):
         super().save(*args, **kwargs)
         
         if is_new:
-            # تحديث الأرصدة عند الحركات الجديدة
-            if self.dest_bin: # removed extra checks for simplicity, assuming integrity
-                # ملاحظة: يجب التأكد أن dest_bin مرتبط بـ location و plant
-                # لكن للكود الحالي، سنبسطه:
-                 plant_obj = self.dest_bin.plant
-                 q, _ = StockQuant.objects.get_or_create(
+            # 1. تحديث الأرصدة عند الحركات الجديدة
+            if self.dest_bin:
+                plant_obj = self.dest_bin.plant
+                q, _ = StockQuant.objects.get_or_create(
                     opco=self.opco, plant=plant_obj, 
                     storage_bin=self.dest_bin, material=self.material
                 )
-                 q.quantity += self.quantity
-                 q.save()
+                q.quantity += self.quantity
+                q.save()
             
             if self.source_bin:
                 plant_obj = self.source_bin.plant
@@ -130,6 +128,44 @@ class StockMove(models.Model):
                 )
                 q.quantity -= self.quantity
                 q.save()
+
+            # 2. 📈 تحديث متوسط التكلفة المرجح (Weighted Average Cost / WAC) لحركات الوارد
+            if self.move_type == 'IN' and self.quantity > 0 and self.unit_cost > 0 and self.material:
+                try:
+                    from decimal import Decimal
+                    from django.db.models import Sum
+                    mat = self.material
+                    in_qty = Decimal(str(self.quantity))
+                    in_cost = Decimal(str(self.unit_cost))
+                    
+                    # إجمالي الرصيد الحالي بعد إضافة الحركة في هذه الشركة
+                    total_qty_now = StockQuant.objects.filter(
+                        opco=self.opco, material=mat
+                    ).aggregate(total=Sum('quantity'))['total'] or Decimal('0')
+                    
+                    qty_before = total_qty_now - in_qty
+                    cost_before = Decimal(str(mat.standard_price or 0))
+                    
+                    if qty_before <= 0 or cost_before <= 0:
+                        new_wac = in_cost
+                    else:
+                        new_wac = ((qty_before * cost_before) + (in_qty * in_cost)) / total_qty_now
+                    
+                    mat.standard_price = new_wac.quantize(Decimal('0.01'))
+                    mat.save(update_fields=['standard_price'])
+                    
+                    # تحديث تكلفة المصنع إن وجد
+                    if self.dest_bin and getattr(self.dest_bin, 'plant', None):
+                        from apps.item_master.models import MaterialPlantPrice
+                        plant_price, _ = MaterialPlantPrice.objects.get_or_create(
+                            material=mat, plant=self.dest_bin.plant,
+                            defaults={'standard_price': mat.standard_price}
+                        )
+                        plant_price.standard_price = mat.standard_price
+                        plant_price.save(update_fields=['standard_price'])
+                except Exception as e:
+                    import logging
+                    logging.getLogger(__name__).error(f"Error updating WAC on StockMove {self.id}: {e}")
 
 import datetime
 from django.conf import settings

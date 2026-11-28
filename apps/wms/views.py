@@ -744,20 +744,7 @@ class StockMoveViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                 else: dest_bin = StorageBin.objects.filter(plant__opco_id=opco_id).first()
                 if not dest_bin: return Response({"error": "No storage bin configured"}, status=400)
                 
-                # --- 📈 WAC Calculation ---
-                try:
-                    Material = apps.get_model('item_master', 'Material')
-                    mat_obj = Material.objects.get(id=material_id)
-                    qty_before = StockQuant.objects.filter(opco_id=opco_id, material_id=material_id).aggregate(total=Sum('quantity'))['total'] or Decimal('0')
-                    cost_before = Decimal(str(mat_obj.standard_price or 0))
-                    total_qty_after = qty_before + qty
-                    
-                    if total_qty_after > 0 and unit_cost > 0:
-                        new_wac = ((qty_before * cost_before) + (qty * unit_cost)) / total_qty_after
-                        mat_obj.standard_price = new_wac.quantize(Decimal('0.0001')) # Higher precision for WAC
-                        mat_obj.save()
-                except Exception as e: print(f"WAC Update Error: {e}")
-
+                # 📈 WAC Calculation is handled automatically in StockMove.save() on move creation
                 move = StockMove.objects.create(
                     opco_id=opco_id, material_id=material_id, quantity=qty, unit_cost=unit_cost,
                     payment_method=pay_method, move_type='IN', dest_bin=dest_bin,

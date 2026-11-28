@@ -315,10 +315,15 @@ class StockReceiptSerializer(serializers.ModelSerializer):
 
             StockReceiptLine.objects.create(receipt=receipt, **item)
             
+            unit_cost = decimal.Decimal('0.00')
             if receipt.po:
-                po_line = PurchaseOrderLine.objects.get(po=receipt.po, material=item['material'])
-                po_line.received_quantity += item['quantity']
-                po_line.save()
+                po_line = PurchaseOrderLine.objects.filter(po=receipt.po, material=item['material']).first()
+                if po_line:
+                    po_line.received_quantity += item['quantity']
+                    po_line.save()
+                    unit_cost = po_line.unit_price
+            elif 'unit_cost' in item:
+                unit_cost = decimal.Decimal(str(item['unit_cost']))
             
             bin_obj = item.get('storage_bin')
             if not bin_obj:
@@ -331,6 +336,8 @@ class StockReceiptSerializer(serializers.ModelSerializer):
                 quantity=item['quantity'],
                 move_type='IN',
                 dest_bin=bin_obj,
+                vendor=receipt.po.vendor if receipt.po else None,
+                unit_cost=unit_cost,
                 reference=f"GRN: {receipt.receipt_number}",
                 vendor_name=manual_contact or (receipt.po.vendor.name if receipt.po else "")
             )
