@@ -1,24 +1,32 @@
-<aside :class="sidebarCollapsed ? 'w-20 items-center' : 'w-64'"
+<aside :class="sidebarCollapsed ? 'w-20 items-center' : 'w-72'"
     @mouseenter="sidebarCollapsed = false"
     @mouseleave="sidebarCollapsed = true"
-    class="sidebar-premium-container text-white flex flex-col h-[calc(100vh-1.5rem)] my-3 mx-3 rounded-[1.5rem] hidden md:flex border border-white/20 z-20 relative overflow-hidden transition-all duration-300"
+    class="sidebar-premium-container text-white flex flex-col h-[calc(100vh-1.5rem)] my-3 mx-3 hidden md:flex border border-white/20 z-30 relative overflow-visible transition-all duration-500 ease-out"
     v-cloak>
 
     <div
-        class="h-20 flex items-center border-b border-slate-200 dark:border-white/20 overflow-visible text-slate-800 dark:text-white relative brand-area-container transition-all"
-        :class="sidebarCollapsed ? 'justify-center px-0 w-full' : 'gap-3 px-5'">
+        class="h-20 flex items-center border-b border-white/10 overflow-visible text-slate-800 dark:text-white relative brand-area-container transition-all"
+        :class="sidebarCollapsed ? 'justify-center px-0 w-full' : 'justify-between px-5'">
         <div class="flex items-center gap-3 cursor-pointer group"
              :class="sidebarCollapsed ? 'justify-center mx-auto' : ''"
              @click="showBrandDropdown = !showBrandDropdown">
-            <div class="w-10 h-10 bg-white/[0.04] border border-slate-200 dark:border-white/10 rounded-2xl flex items-center justify-center shrink-0 shadow-lg shadow-black/50 group-hover:border-blue-500/40 group-hover:shadow-blue-500/20 transition-all duration-300">
+            <div class="w-11 h-11 bg-white/[0.08] border border-white/20 rounded-full flex items-center justify-center shrink-0 shadow-lg shadow-black/40 group-hover:border-cyan-400/50 group-hover:shadow-[0_0_20px_rgba(0,210,255,0.4)] transition-all duration-300">
                 <img src="/static/brand/logo_r.png" class="w-6 h-6 object-contain" alt="Redivio Logo">
             </div>
-            <span v-show="!sidebarCollapsed"
-                class="text-lg font-bold tracking-wider tech-font animate-in fade-in duration-300 text-slate-900 dark:text-white">REDIVIO</span>
+            <div v-show="!sidebarCollapsed" class="flex flex-col animate-in fade-in duration-300">
+                <span class="text-base font-black tracking-wider tech-font text-white leading-tight">REDIVIO</span>
+                <span class="text-[9px] font-bold text-cyan-400 tracking-widest uppercase">Workspace</span>
+            </div>
             <i v-show="!sidebarCollapsed"
-                class="fa-solid fa-chevron-down text-[10px] text-slate-500 dark:text-slate-400 transition-transform group-hover:text-blue-500"
+                class="fa-solid fa-chevron-down text-[10px] text-white/50 transition-transform group-hover:text-cyan-400"
                 :class="{'rotate-180': showBrandDropdown}"></i>
         </div>
+
+        <!-- ⬅ Collapse Chevron Button (Image 1 top right) -->
+        <button v-show="!sidebarCollapsed" @click.stop="sidebarCollapsed = true" type="button"
+            class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 border border-white/15 flex items-center justify-center text-white/70 hover:text-white transition-all shadow-sm">
+            <i class="fas" :class="isArabic ? 'fa-chevron-right text-[10px]' : 'fa-chevron-left text-[10px]'"></i>
+        </button>
 
         <!-- 🚀 القائمة المتداخلة الجديدة (Nested Fly-out Menu) -->
         <div v-if="showBrandDropdown" :class="isArabic ? 'right-4 left-auto' : 'left-4 right-auto'"
@@ -69,7 +77,23 @@
         </div>
     </div>
 
-    <nav class="flex-1 overflow-y-auto py-6 space-y-1 transition-all"
+    <!-- 🔍 Search Pill with ⌘K (Matching Image 1 & 2) -->
+    <div class="px-3 pt-3 pb-1 transition-all" :class="sidebarCollapsed ? 'px-0 w-full flex justify-center' : ''">
+        <div v-if="!sidebarCollapsed" class="relative group/search">
+            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50 text-xs pointer-events-none"></i>
+            <input type="text"
+                :placeholder="isArabic ? 'بحث...' : 'Search...'"
+                class="w-full bg-white/[0.08] hover:bg-white/[0.12] focus:bg-white/[0.15] border border-white/15 focus:border-cyan-400/50 rounded-2xl py-2 pl-9 pr-11 text-xs font-semibold text-white placeholder-white/40 outline-none transition-all shadow-inner">
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-lg bg-white/10 text-white/60 border border-white/10 pointer-events-none">⌘K</span>
+        </div>
+        <button v-else @click="sidebarCollapsed = false" type="button" 
+                class="w-11 h-11 rounded-full bg-white/[0.08] hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition-all shadow-md group relative">
+            <i class="fas fa-search text-xs"></i>
+            <span class="glass-slider-tooltip">Search <span class="font-mono text-[10px] opacity-75">⌘K</span></span>
+        </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto py-3 space-y-1 transition-all"
          :class="sidebarCollapsed ? 'px-0 w-full flex flex-col items-center' : 'px-3'">
 
         <!-- Inventory Context -->
