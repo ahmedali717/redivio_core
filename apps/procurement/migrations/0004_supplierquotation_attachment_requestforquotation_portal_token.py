@@ -10,14 +10,4 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name='requestforquotation',
-            name='portal_token',
-            field=models.CharField(blank=True, max_length=64, null=True, unique=True),
-        ),
-        migrations.AddField(
-            model_name='supplierquotation',
-            name='attachment',
-            field=models.FileField(blank=True, null=True, upload_to='procurement/quotations/'),
-        ),
     ]
