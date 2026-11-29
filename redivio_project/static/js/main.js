@@ -432,6 +432,7 @@ createApp({
             showSalesInvoiceModal: false,
             invoiceActiveTab: 'lines',
             materialTab: 'general',
+            headerMaterials: [],
             modalType: '',
             draggedType: null,
             orgViewMode: 'tree',
@@ -7038,6 +7039,56 @@ createApp({
             return bin ? bin.code : '...';
         },
 
+        // 🏗️ Component & BOM Integration Methods
+        fetchHeaderMaterials() {
+            fetch('/api/item-master/materials/header-materials/')
+                .then(res => res.json())
+                .then(data => {
+                    this.headerMaterials = Array.isArray(data) ? data : [];
+                })
+                .catch(err => {
+                    console.error('Error fetching header materials:', err);
+                    this.headerMaterials = [];
+                });
+        },
+
+        onToggleIsComponent() {
+            if (this.forms.material.is_component) {
+                if (!this.forms.material.component_definitions || this.forms.material.component_definitions.length === 0) {
+                    this.addComponentRow();
+                }
+                this.fetchHeaderMaterials();
+            }
+        },
+
+        addComponentRow() {
+            if (!this.forms.material.component_definitions) {
+                this.forms.material.component_definitions = [];
+            }
+            this.forms.material.component_definitions.push({
+                header_material_id: '',
+                bom_qty: 1.0,
+                alternative_header_bom_no: 1
+            });
+            if (!this.headerMaterials || this.headerMaterials.length === 0) {
+                this.fetchHeaderMaterials();
+            }
+        },
+
+        removeComponentRow(index) {
+            if (this.forms.material.component_definitions) {
+                this.forms.material.component_definitions.splice(index, 1);
+            }
+        },
+
+        onHeaderMaterialChange(row) {
+            if (!row || !row.header_material_id || !this.headerMaterials) return;
+            const selected = this.headerMaterials.find(m => String(m.id) === String(row.header_material_id));
+            if (selected) {
+                row.alternative_header_bom_no = selected.alternative_bom_no || 1;
+            }
+        },
+
         // 🚀 نظام التنبيهات الاحترافي (Item 15: رسائل الخطأ والتحذيرات لا تختفي إلا بعد الإقرار Acknowledgment)
         showToast(message, type = 'success') {
             console.log("Toast Triggered:", message, type);
@@ -7452,6 +7503,11 @@ createApp({
                     default_vendor: itemData.default_vendor || null,
                     vendor_part_number: itemData.vendor_part_number || '',
                     lead_time_days: itemData.lead_time_days !== undefined ? itemData.lead_time_days : 1,
+                    // 🏗️ BOM & Component Integration
+                    has_bom: itemData.has_bom || false,
+                    alternative_bom_no: itemData.alternative_bom_no || 1,
+                    is_component: itemData.is_component || false,
+                    component_definitions: itemData.component_definitions ? JSON.parse(JSON.stringify(itemData.component_definitions)) : [],
                     // 🚀 التعديل الجوهري هنا لملء الجدول الديناميكي عند التعديل
                     // نحول البيانات المسطحة القادمة من السيرفر إلى مصفوفة الـ Assignments
                     company_assignments: itemData.company_assignments || [
@@ -7462,6 +7518,7 @@ createApp({
                         }
                     ]
                 };
+                this.fetchHeaderMaterials();
 
                 if (item.image) {
                     this.imagePreview = this.fixImagePath(item.image);
@@ -8969,12 +9026,16 @@ createApp({
                 return;
             } else if (type === 'material') {
                 this.forms.material = {
-                    id: null, sku: '', name: '', category: '', sale_group: '', base_uom: 'PCS', barcode: '',
+                    id: null, sku: '', name: '', description: '', is_active: true,
+                    category: '', sale_group: '', base_uom: 'PCS', alternate_uom: '', uom_conversion_factor: 1, barcode: '',
                     standard_price: 0, sales_price: 0, tax_rate: 14, is_pos_item: false, is_combo: false,
-                    company_assignments: [{ opco_id: this.activeOpcoId, bins: [], primary_bin: null }],
-                    tracking: 'none', reorder_level: 0, max_level: 0, recipe_lines: [], combo_lines: [],
-                    default_vendor: null, vendor_part_number: '', lead_time_days: 1
+                    company_assignments: [{ opco_id: this.activeOpcoId, bins: [], primary_bin: null, plant_sales_price: 0, plant_standard_price: 0 }],
+                    tracking: 'none', expiry_date: null, reorder_level: 1, max_level: 0, recipe_lines: [], combo_lines: [],
+                    has_variants: false, variants: [],
+                    default_vendor: null, vendor_part_number: '', lead_time_days: 1,
+                    has_bom: false, alternative_bom_no: 1, is_component: false, component_definitions: []
                 };
+                this.fetchHeaderMaterials();
             } else if (type === 'stock_entry') {
                 this.activeOperation = 'manual';
                 this.forms.stock_entry = { 
@@ -9429,10 +9490,11 @@ createApp({
         },
 
         downloadTemplate() {
-            const headers = ['SKU', 'Name', 'Category_Code', 'Base_UOM', 'Sales_Price', 'Cost_Price', 'Barcode', 'Reorder_Level'];
+            const headers = ['SKU', 'Name', 'Category_Code', 'Base_UOM', 'Sales_Price', 'Cost_Price', 'Barcode', 'Reorder_Level', 'Description', 'Alternate_UOM', 'Conversion_Ratio', 'Has_BOM', 'Alternative_BOM_No', 'Is_Component', 'Header_Material', 'BOM_Qty', 'Alternative_Header_BOM_No'];
             const rows = [
-                ['ITEM-1001', 'Al-Marai Milk 1L', 'CAT-003', 'PCS', '12.50', '9.00', '6281007010015', '50'],
-                ['ITEM-1002', 'White Sugar 1KG', 'CAT-004', 'KG', '35.00', '28.00', '6281007010022', '100']
+                ['ITEM-1001', 'Al-Marai Milk 1L', 'CAT-003', 'PCS', '12.50', '9.00', '6281007010015', '50', 'Fresh cow milk 1 liter', 'CARTON', '12', '0', '', '0', '', '', ''],
+                ['ITEM-1002', 'Finished Box Pack', 'CAT-004', 'PCS', '120.00', '80.00', '6281007010022', '10', 'Assembled gift box pack', 'BOX', '1', '1', '1', '0', '', '', ''],
+                ['ITEM-1003', 'Raw Plastic Bottle', 'CAT-005', 'PCS', '0.00', '1.50', '', '100', 'Empty bottle component', '', '1', '0', '', '1', 'ITEM-1002', '1.0', '1']
             ];
             let csv = "data:text/csv;charset=utf-8,\uFEFF" + headers.join(",") + "\n" + rows.map(r => r.join(",")).join("\n");
             const link = document.createElement("a");
@@ -9441,7 +9503,7 @@ createApp({
             document.body.appendChild(link);
             link.click();
             link.remove();
-            this.showToast(this.isArabic ? "تم تحميل نموذج استيراد الأصناف" : "Item template downloaded", "success");
+            this.showToast(this.isArabic ? "تم تحميل نموذج استيراد الأصناف المطور" : "Advanced item template downloaded", "success");
         },
 
         // Items 12 & 13: PO Sourcing from PR & RFQ

@@ -126,6 +126,22 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             
         serializer.save(opco_id=opco_id)
 
+    @action(detail=False, methods=['get'], url_path='header-materials')
+    def header_materials(self, request):
+        """ إرجاع الأصناف التي لها قائمة مواد (Has BOM = True) لاستخدامها كمادة أم في شاشة المكونات """
+        opco_id = request.query_params.get('opco') or request.session.get('active_opco_id')
+        qs = Material.objects.filter(has_bom=True)
+        if opco_id:
+            qs = qs.filter(opco_id=opco_id)
+        data = [{
+            'id': m.id,
+            'sku': m.sku,
+            'name': m.name,
+            'alternative_bom_no': m.alternative_bom_no or 1,
+            'base_uom': m.base_uom
+        } for m in qs]
+        return Response(data)
+
     # =========================================================
     # 🚀 3. دالة الاستيراد الشاملة والمطورة (تدعم CSV و Excel وقوالب النظام المتنوعة)
     # =========================================================
@@ -225,6 +241,12 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             col_alt_uom = find_col(['alternate_uom', 'alt_uom', 'وحدة_بديلة', 'الوحدة_البديلة'])
             col_conv = find_col(['uom_conversion_factor', 'conversion_factor', 'conversion_ratio', 'معامل_التحويل', 'نسبة_التحويل'])
             col_active = find_col(['is_active', 'active', 'status', 'نشط', 'الحالة'])
+            col_has_bom = find_col(['has_bom', 'bom', 'is_bom', 'له_قائمة_مواد', 'له_bom', 'قائمة_مواد'])
+            col_alt_bom = find_col(['alternative_bom_no', 'alt_bom_no', 'bom_no', 'رقم_bom_البديل', 'رقم_قائمة_المواد'])
+            col_is_component = find_col(['is_component', 'component', 'مكون', 'مكون_في_صنف', 'هل_مكون'])
+            col_header_mat = find_col(['header_material', 'header_sku', 'parent_material', 'الصنف_الام', 'كود_الصنف_الام'])
+            col_bom_qty = find_col(['bom_qty', 'comp_qty', 'كمية_المكون', 'كمية_bom'])
+            col_alt_header_bom = find_col(['alternative_header_bom_no', 'alt_header_bom_no', 'رقم_bom_الصنف_الام'])
 
             created_count = 0
             updated_count = 0
@@ -308,6 +330,29 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                         if act_val in ['0', 'false', 'no', 'إيقاف', 'معطل', 'غير نشط']:
                             is_active = False
 
+                    has_bom = False
+                    if col_has_bom:
+                        hb_val = str(row.get(col_has_bom, '')).strip().lower()
+                        if hb_val in ['1', 'true', 'yes', 'نعم']:
+                            has_bom = True
+
+                    alt_bom_no = None
+                    if col_alt_bom:
+                        try:
+                            alt_bom_val = int(safe_decimal(row.get(col_alt_bom)))
+                            if alt_bom_val > 0:
+                                alt_bom_no = alt_bom_val
+                        except Exception:
+                            pass
+                    if has_bom and not alt_bom_no:
+                        alt_bom_no = 1
+
+                    is_component = False
+                    if col_is_component:
+                        ic_val = str(row.get(col_is_component, '')).strip().lower()
+                        if ic_val in ['1', 'true', 'yes', 'نعم']:
+                            is_component = True
+
                     defaults = {
                         'name': name_val,
                         'base_uom': uom_val,
@@ -320,6 +365,9 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                         'alternate_uom': alt_uom_val or None,
                         'uom_conversion_factor': conv_ratio,
                         'is_active': is_active,
+                        'has_bom': has_bom,
+                        'alternative_bom_no': alt_bom_no,
+                        'is_component': is_component,
                     }
 
                     if category_obj:
@@ -337,6 +385,21 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                         defaults=defaults,
                         **lookup_kwargs
                     )
+
+                    # معالجة ارتباط المكون بالصنف الأم (Header Material)
+                    if is_component and col_header_mat:
+                        h_sku = str(row.get(col_header_mat, '')).strip()
+                        if h_sku:
+                            h_mat = Material.all_objects.filter(sku=h_sku, opco=target_opco).first()
+                            if h_mat:
+                                b_qty = safe_decimal(row.get(col_bom_qty), default=Decimal('1.0000')) if col_bom_qty else Decimal('1.0000')
+                                alt_h_no = int(safe_decimal(row.get(col_alt_header_bom), default=Decimal('1'))) if col_alt_header_bom else (h_mat.alternative_bom_no or 1)
+                                MaterialComponent.objects.update_or_create(
+                                    component_material=material,
+                                    header_material=h_mat,
+                                    alternative_header_bom_no=alt_h_no,
+                                    defaults={'bom_qty': b_qty}
+                                )
 
                     if created:
                         created_count += 1

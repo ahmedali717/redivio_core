@@ -190,11 +190,21 @@ export const itemMasterModule = {
                 vendor_part_number: material.vendor_part_number || '',
                 lead_time_days: material.lead_time_days !== undefined ? material.lead_time_days : 1,
 
+                // 🏗️ BOM & Component Integration
+                has_bom: material.has_bom || false,
+                alternative_bom_no: material.alternative_bom_no || 1,
+                is_component: material.is_component || false,
+                component_definitions: material.component_definitions ? JSON.parse(JSON.stringify(material.component_definitions)) : [],
+
                 // 🚀 البيانات الجديدة لعرض الأرصدة (Odoo 19 Modal)
                 on_hand: material.on_hand || 0,
                 stock_details: material.stock_details || []
             };
             
+            if (typeof instance.fetchHeaderMaterials === 'function') {
+                instance.fetchHeaderMaterials();
+            }
+
             instance.imagePreview = instance.fixImagePath(material.image); 
             instance.selectedFile = null;
         }

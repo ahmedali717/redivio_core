@@ -48,6 +48,13 @@
                     class="py-3 px-4 border-b-2 font-medium text-sm transition-all text-right" dir="rtl">
                 <i class="fas fa-info-circle ml-1"></i> [[ isArabic ? 'بيانات عامة' : 'General' ]]
             </button>
+            <button @click="materialTab = 'component'" 
+                    v-if="forms.material.is_component"
+                    :class="materialTab === 'component' ? 'border-amber-600 text-amber-600 font-bold' : 'border-transparent text-slate-500'"
+                    class="py-3 px-4 border-b-2 font-medium text-sm transition-all text-right" dir="rtl">
+                <i class="fas fa-sitemap ml-1 text-amber-500"></i> [[ isArabic ? 'تعريف المكوّن (Component)' : 'Component' ]]
+                <span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1 animate-pulse"></span>
+            </button>
             <button @click="materialTab = 'inventory'" 
                     :class="materialTab === 'inventory' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'"
                     class="py-3 px-4 border-b-2 font-medium text-sm transition-all text-right" dir="rtl">
@@ -151,22 +158,28 @@
                     <!-- Main Fields -->
                     <div class="md:col-span-2 grid grid-cols-2 gap-4">
                         <div class="col-span-2 md:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">SKU *</label>
-                            <input v-model="forms.material.sku" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. ITEM-1001">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                SKU <span class="text-amber-500 font-black">(*)</span>
+                            </label>
+                            <input v-model="forms.material.sku" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="e.g. ITEM 1001">
                         </div>
                         <div class="col-span-2 md:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'الاسم' : 'Name' ]] *</label>
-                            <input v-model="forms.material.name" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                [[ isArabic ? 'اسم الصنف' : 'Name' ]] <span class="text-amber-500 font-black">(*)</span>
+                            </label>
+                            <input v-model="forms.material.name" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" :placeholder="isArabic ? 'اسم الصنف...' : 'Material/item name'">
                         </div>
                         
                         <div v-if="isAdvancedMode" class="col-span-2 md:col-span-1">
                             <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'الباركود' : 'Barcode' ]]</label>
-                            <input v-model="forms.material.barcode" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <input v-model="forms.material.barcode" type="text" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Scannable item barcode">
                         </div>
 
                         <div class="col-span-2 md:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'وحدة القياس الأساسية' : 'Base UOM' ]]</label>
-                            <select v-model="forms.material.base_uom" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-xs">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                [[ isArabic ? 'وحدة القياس الأساسية' : 'Base UOM' ]] <span class="text-amber-500 font-black">(*)</span>
+                            </label>
+                            <select v-model="forms.material.base_uom" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-xs font-bold">
                                 <option value="PCS">Pieces (Pcs)</option>
                                 <option value="KG">Kilograms (Kg)</option>
                                 <option value="MTR">Meters (m)</option>
@@ -183,7 +196,7 @@
                                     <option value="">[[ isArabic ? '-- بدون فئة --' : '-- No Category --' ]]</option>
                                     <option v-for="c in categories" :key="c.id" :value="c.id">[[ c.name ]]</option>
                                 </select>
-                                <button type="button" @click="openCategoryModal()" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-all font-bold text-xs" :title="isArabic ? 'إضافة مجموعة جديدة' : 'Add Category'">
+                                <button type="button" @click="openCategoryModal()" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-all font-bold text-xs" :title="isArabic ? 'إضافة فئة جديدة' : 'Add Category'">
                                     <i class="fas fa-plus"></i>
                                 </button>
                             </div>
@@ -213,18 +226,24 @@
 
                         <!-- 🚀 Item 11: Material Description Field -->
                         <div class="col-span-2">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'وصف الصنف' : 'Description' ]]</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                [[ isArabic ? 'وصف الصنف' : 'Description' ]] <span class="text-amber-500 font-black">(*)</span>
+                            </label>
                             <textarea v-model="forms.material.description" rows="2" class="w-full px-4 py-2 border rounded-lg text-xs focus:ring-2 focus:ring-blue-500" :placeholder="isArabic ? 'أدخل وصفاً تفصيلياً للصنف...' : 'Enter item description...'"></textarea>
                         </div>
 
                         <!-- 🚀 Item 09: Alternate UOM (AUOM) & Transformation Ratio -->
                         <div class="col-span-2 md:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'وحدة القياس البديلة (AUOM)' : 'Alternate UOM' ]]</label>
-                            <input v-model="forms.material.alternate_uom" type="text" class="w-full px-4 py-2 border rounded-lg text-xs focus:ring-2 focus:ring-blue-500" placeholder="e.g. CARTON, DOZEN">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                [[ isArabic ? 'وحدة القياس البديلة (Alternate UOM)' : 'Alternate UOM' ]] <span class="text-amber-500 font-black">(*)</span>
+                            </label>
+                            <input v-model="forms.material.alternate_uom" type="text" class="w-full px-4 py-2 border rounded-lg text-xs font-bold focus:ring-2 focus:ring-blue-500" placeholder="e.g. CARTON, DOZEN">
                         </div>
                         <div class="col-span-2 md:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'معامل التحويل (Transformation Ratio)' : 'Conversion Ratio' ]]</label>
-                            <input v-model.number="forms.material.uom_conversion_factor" type="number" step="0.0001" class="w-full px-4 py-2 border rounded-lg text-xs focus:ring-2 focus:ring-blue-500" placeholder="e.g. 12">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">
+                                [[ isArabic ? 'معامل التحويل (Conversion Ratio)' : 'Conversion Ratio' ]] <span class="text-amber-500 font-black">(*)</span>
+                            </label>
+                            <input v-model.number="forms.material.uom_conversion_factor" type="number" step="0.0001" class="w-full px-4 py-2 border rounded-lg text-xs font-mono font-bold focus:ring-2 focus:ring-blue-500" placeholder="e.g. 12">
                         </div>
 
                         <div v-if="isAdvancedMode" class="col-span-2 border-t pt-4 mt-2 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -332,6 +351,139 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-2 uppercase tracking-wide">[[ isArabic ? 'الحد الأقصى (Max)' : 'Max Level' ]]</label>
                         <input type="number" step="0.01" v-model.number="forms.material.max_level" class="w-full text-sm border-slate-300 rounded-lg p-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 bg-slate-50">
+                    </div>
+                </div>
+
+                <!-- 🏗️ BOM & Component Integration (Matrix Requirements) -->
+                <div class="mt-6 p-5 bg-gradient-to-r from-amber-50/60 to-orange-50/40 border border-amber-200/90 rounded-2xl shadow-sm" dir="rtl">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-amber-200/60">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center text-sm shadow-sm">
+                                <i class="fas fa-layer-group"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-black text-amber-900 uppercase tracking-wider">
+                                    [[ isArabic ? 'إعدادات قوائم المواد والتصنيع (BOM & Component)' : 'BOM & Component Settings' ]]
+                                </h4>
+                                <p class="text-[10px] text-amber-700/80">
+                                    [[ isArabic ? 'تحديد ما إذا كان الصنف منتجاً مجمعاً له قائمة مواد، أو مكوّناً يدخل في تصنيع منتج آخر' : 'Configure whether this item has a BOM or acts as a component' ]]
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Has BOM -->
+                        <div class="p-3.5 bg-white rounded-xl border border-amber-200 shadow-sm flex flex-col justify-between">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="text-xs font-black text-slate-800 block">[[ isArabic ? 'له قائمة مواد (Has BOM)' : 'Has BOM' ]]</span>
+                                    <span class="text-[10px] text-slate-400 block mt-0.5">[[ isArabic ? 'تحديد ما إذا كان هذا الصنف له قائمة مواد تصنيعية' : 'Marks whether this Material has BOM' ]]</span>
+                                </div>
+                                <input type="checkbox" v-model="forms.material.has_bom" class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                            </label>
+
+                            <!-- Alternative BOM No. (Mandatory when Has BOM is checked) -->
+                            <div v-if="forms.material.has_bom" class="mt-3 pt-3 border-t border-amber-100 animate-in fade-in duration-200">
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                                    [[ isArabic ? 'رقم قائمة المواد البديلة (Alternative BOM No.)' : 'Alternative BOM No.' ]] 
+                                    <span class="text-amber-500 font-black">(*)</span>
+                                </label>
+                                <input type="number" min="1" v-model.number="forms.material.alternative_bom_no" placeholder="1"
+                                       class="w-full px-3 py-1.5 border border-amber-300 rounded-lg text-xs font-mono font-bold bg-amber-50/30 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                <p class="text-[9px] text-amber-600 mt-1">[[ isArabic ? 'إلزامي عند تفعيل خيار Has BOM' : 'Mandatory when Has BOM is checked' ]]</p>
+                            </div>
+                        </div>
+
+                        <!-- Is Component -->
+                        <div class="p-3.5 bg-white rounded-xl border border-amber-200 shadow-sm flex flex-col justify-between">
+                            <label class="flex items-center justify-between cursor-pointer">
+                                <div>
+                                    <span class="text-xs font-black text-slate-800 block">[[ isArabic ? 'مكوّن في صنف آخر (Is Component)' : 'Is Component' ]]</span>
+                                    <span class="text-[10px] text-slate-400 block mt-0.5">[[ isArabic ? 'تحديد ما إذا كان هذا الصنف مكوّناً يدخل في تصنيع أصناف أخرى' : 'Marks whether this Material is a component in another BOM' ]]</span>
+                                </div>
+                                <input type="checkbox" v-model="forms.material.is_component" @change="onToggleIsComponent" class="w-4 h-4 text-amber-600 rounded focus:ring-amber-500">
+                            </label>
+
+                            <div v-if="forms.material.is_component" class="mt-3 pt-3 border-t border-amber-100 flex items-center justify-between animate-in fade-in duration-200">
+                                <span class="text-[10px] font-bold text-amber-700">
+                                    <i class="fas fa-check-circle ml-1 text-emerald-500"></i>
+                                    [[ isArabic ? 'تم تفعيل تبويب المكوّن (Component Tab) في الأعلى' : 'Component Tab is now visible above' ]]
+                                </span>
+                                <button type="button" @click="materialTab = 'component'" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[10px] font-bold transition-all shadow-sm">
+                                    [[ isArabic ? 'انتقل إلى التبويب' : 'Open Tab' ]] &larr;
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🧱 Component Tab (Visible when is_component is checked) -->
+            <div v-show="materialTab === 'component'" class="space-y-6 animate-in slide-in-from-right-4" dir="rtl">
+                <div class="bg-gradient-to-r from-amber-50 to-orange-50 p-6 rounded-2xl border border-amber-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center text-lg font-bold shadow-md shadow-amber-500/20">
+                                <i class="fas fa-sitemap"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-amber-900 uppercase tracking-widest">
+                                    [[ isArabic ? 'تعريف المكوّن في قوائم المواد (Component Definition)' : 'Component Definition' ]]
+                                </h4>
+                                <p class="text-[10px] text-amber-700 font-medium">
+                                    [[ isArabic ? 'ربط هذا الصنف كمكوّن داخل قائمة مواد الصنف المجمّع/الأم (Header Material)' : 'Link this item as a component in another material BOM' ]]
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" @click="addComponentRow" 
+                                class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                            <i class="fas fa-plus"></i> [[ isArabic ? 'إضافة ارتباط صنف أم' : 'Add Header Material' ]]
+                        </button>
+                    </div>
+
+                    <div class="border border-amber-200 rounded-xl overflow-hidden bg-white shadow-sm">
+                        <table class="min-w-full divide-y divide-amber-100 text-right">
+                            <thead class="bg-amber-50/60 text-slate-700 text-[10px] font-black uppercase">
+                                <tr>
+                                    <th class="px-4 py-3">[[ isArabic ? 'الصنف الأم (Header Material)' : 'Header Material' ]] <span class="text-amber-500 font-black">(*)</span></th>
+                                    <th class="px-3 py-3 text-center w-36">[[ isArabic ? 'الكمية في الـ BOM' : 'BOM Qty' ]] <span class="text-amber-500 font-black">(*)</span></th>
+                                    <th class="px-3 py-3 text-center w-48">[[ isArabic ? 'رقم BOM البديل للصنف الأم' : 'Alt. Header BOM No.' ]] <span class="text-amber-500 font-black">(*)</span></th>
+                                    <th class="px-3 py-3 text-center w-16">[[ isArabic ? 'حذف' : 'Action' ]]</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr v-for="(compRow, cIdx) in (forms.material.component_definitions || [])" :key="cIdx" class="hover:bg-amber-50/20 transition-colors">
+                                    <td class="px-4 py-3 align-middle">
+                                        <select v-model="compRow.header_material_id" @change="onHeaderMaterialChange(compRow)"
+                                                class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 bg-white focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                            <option value="">[[ isArabic ? '-- اختر الصنف الأم (الذي له BOM) --' : '-- Select Header Material (Has BOM) --' ]]</option>
+                                            <option v-for="hm in headerMaterials" :key="hm.id" :value="hm.id">
+                                                [[ hm.sku ]] - [[ hm.name ]] (BOM #[[ hm.alternative_bom_no || 1 ]])
+                                            </option>
+                                        </select>
+                                    </td>
+                                    <td class="px-3 py-3 align-middle text-center">
+                                        <input type="number" step="0.0001" min="0.0001" v-model.number="compRow.bom_qty" placeholder="1.0000"
+                                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono font-bold text-center focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-slate-50">
+                                    </td>
+                                    <td class="px-3 py-3 align-middle text-center">
+                                        <input type="number" min="1" v-model.number="compRow.alternative_header_bom_no" placeholder="1"
+                                               class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono font-bold text-center focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-slate-50">
+                                    </td>
+                                    <td class="px-3 py-3 align-middle text-center">
+                                        <button type="button" @click="removeComponentRow(cIdx)" class="text-slate-300 hover:text-red-500 transition-colors p-1" :title="isArabic ? 'حذف هذا السطر' : 'Delete Row'">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr v-if="!forms.material.component_definitions || forms.material.component_definitions.length === 0">
+                                    <td colspan="4" class="py-6 text-center text-xs text-slate-400 font-bold italic">
+                                        [[ isArabic ? 'لم يتم إضافة أصناف أم حتى الآن. اضغط على "+ إضافة ارتباط صنف أم" بالأعلى.' : 'No header materials linked yet. Click "+ Add Header Material" above.' ]]
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

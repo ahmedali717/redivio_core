@@ -92,6 +92,11 @@ class Material(TenantBaseModel):
         help_text='نقاط البيع المسموح بظهور هذا الصنف فيها'
     )
     
+    # --- 🏗️ BOM & Component Integration ---
+    has_bom = models.BooleanField(default=False, verbose_name="له قائمة مواد (Has BOM)")
+    alternative_bom_no = models.PositiveIntegerField(null=True, blank=True, verbose_name="رقم BOM البديل (Alternative BOM No.)")
+    is_component = models.BooleanField(default=False, verbose_name="مكون في صنف آخر (Is Component)")
+    
     # التزامن مع القابضة
     is_template = models.BooleanField(default=False) # هل هذا صنف مرجعي للقابضة؟
     
@@ -138,6 +143,24 @@ class ComboItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.item.name} in {self.parent_material.name}"
+
+# 2.8. مكونات الصنف في قوائم المواد (Material BOM Component)
+class MaterialComponent(models.Model):
+    """
+    تحديد الصنف كمكون داخل قائمة مواد لصنف آخر (Header Material)
+    """
+    component_material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='as_components', verbose_name="المكون (Component Material)")
+    header_material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='bom_components', verbose_name="الصنف الأم (Header Material)")
+    bom_qty = models.DecimalField(max_digits=12, decimal_places=4, default=1.0000, verbose_name="الكمية المطلوبة (BOM Qty)")
+    alternative_header_bom_no = models.PositiveIntegerField(default=1, verbose_name="رقم BOM البديل للصنف الأم")
+
+    class Meta:
+        verbose_name = "مكون صنف (Material Component)"
+        verbose_name_plural = "مكونات الأصناف (Material Components)"
+        unique_together = ('component_material', 'header_material', 'alternative_header_bom_no')
+
+    def __str__(self):
+        return f"{self.component_material.sku} -> {self.header_material.sku} (BOM #{self.alternative_header_bom_no}): {self.bom_qty}"
 
 # 3. 🛡️ محرك قواعد التوجيه (Putaway Rules / MaterialLocation)
 class MaterialLocation(models.Model):
