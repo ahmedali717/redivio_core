@@ -994,8 +994,15 @@ createApp({
 
         filteredReceivablePOs() {
             let list = (this.pending_pos || []).filter(po => {
+                // 🚀 لو الأمر محدد حالياً في عملية الاستلام نحافظ عليه دائماً بالقائمة
+                if (this.forms?.stock_entry?.po_id && Number(po.id) === Number(this.forms.stock_entry.po_id)) {
+                    return true;
+                }
                 const st = (po.status || '').toUpperCase();
-                if (['RECEIVED', 'CANCELLED'].includes(st)) return false;
+                if (['CANCELLED'].includes(st)) return false;
+                if (['RECEIVED'].includes(st) && (!po.lines || !po.lines.some(l => (parseFloat(l.quantity || 0) - parseFloat(l.received_qty || 0)) > 0))) {
+                    return false;
+                }
                 if (po.lines && po.lines.length > 0) {
                     const hasRemaining = po.lines.some(l => {
                         const rem = parseFloat(l.remaining_quantity !== undefined ? l.remaining_quantity : ((l.quantity || 0) - (l.received_qty || 0)));
@@ -6590,7 +6597,7 @@ createApp({
             this.loading = false;
         },
 
-        // 🚀 إضافة اللوجيك الذكي لجلب الـ PO وتحديد الرف بناءً على الشركة
+        // 🚀 إضافة اللوجيك الذكي لجلب الـ PO وتحديد الرف بناءً على الشركة وتعبئة البيانات بالكامل
         async fetchPODetails() {
             const poId = this.forms.stock_entry.po_id;
             if (!poId) return;
@@ -6604,8 +6611,9 @@ createApp({
                 // 🚀 تحديد نوع الحركة "إضافة" فور اختيار الأمر
                 this.forms.stock_entry.move_type = 'IN';
 
-                this.forms.stock_entry.items = data.lines.map(i => {
-                    const material = this.materials_list.find(m => m.id === i.material);
+                this.forms.stock_entry.items = (data.lines || []).map(i => {
+                    const materialId = typeof i.material === 'object' ? i.material.id : i.material;
+                    const material = (this.materials_list || []).find(m => m.id === materialId);
 
                     // استخراج الرف الافتراضي
                     let autoSelectedBin = i.default_bin || '';
@@ -6613,19 +6621,27 @@ createApp({
                         const assign = material.company_assignments.find(a => parseInt(a.opco_id) === currentOpcoId);
                         autoSelectedBin = assign?.primary_bin || (assign?.bins?.length > 0 ? assign.bins[0] : '');
                     }
+                    if (!autoSelectedBin && this.bins && this.bins.length > 0) {
+                        const opcoBins = this.bins.filter(b => !b.plant_details || !b.plant_details.opco || Number(b.plant_details.opco) === currentOpcoId);
+                        autoSelectedBin = (opcoBins.length > 0 ? opcoBins[0].id : this.bins[0].id);
+                    }
+
+                    const ordered = parseFloat(i.quantity || 0);
+                    const recBefore = parseFloat(i.received_qty !== undefined ? i.received_qty : (i.received_quantity || 0));
+                    const remaining = i.remaining_quantity !== undefined ? parseFloat(i.remaining_quantity) : Math.max(0, ordered - recBefore);
 
                     return {
-                        material_id: i.material,
+                        material_id: materialId,
                         material_name: i.material_name || material?.name || 'Unknown',
                         sku: i.material_sku || material?.sku || 'N/A',
-                        ordered_qty: parseFloat(i.quantity),          // الطلب الأصلي
-                        received_before: parseFloat(i.received_qty || 0), // المستلم سابقاً (من السيرفر)
-                        received_qty: 0,                               // الكمية الحالية (صفر مؤقتاً)
+                        ordered_qty: ordered,          // الطلب الأصلي
+                        received_before: recBefore,    // المستلم سابقاً (من السيرفر)
+                        received_qty: remaining > 0 ? remaining : ordered, // 🚀 تعبئة الكمية الحالية بالكمية المتبقية تلقائياً لتكون الداتا كاملة وجاهزة
                         bin_id: autoSelectedBin
                     };
                 });
 
-                this.showToast(this.isArabic ? "تم تحميل تفاصيل الأمر والكميات السابقة" : "PO details and history loaded", 'success');
+                this.showToast(this.isArabic ? "تم تحميل تفاصيل الأمر والكميات المتبقية بالكامل" : "PO details and remaining quantities loaded", 'success');
             } catch (e) {
                 this.showToast(this.isArabic ? "خطأ في جلب البيانات" : "Fetch error", 'error');
             } finally {
@@ -6647,8 +6663,9 @@ createApp({
                 // تحديد نوع الحركة "صرف" فور اختيار الأمر
                 this.forms.stock_entry.move_type = 'OUT';
 
-                this.forms.stock_entry.items = data.items.map(i => {
-                    const material = this.materials_list.find(m => m.id === i.material_id);
+                this.forms.stock_entry.items = (data.items || []).map(i => {
+                    const materialId = typeof i.material_id === 'object' ? i.material_id.id : (i.material_id || i.material);
+                    const material = (this.materials_list || []).find(m => m.id === materialId);
 
                     // استخراج الرف الرئيسي لجلبه كافتراضي للصرف
                     let autoSelectedBin = '';
@@ -6656,14 +6673,22 @@ createApp({
                         const assign = material.company_assignments.find(a => parseInt(a.opco_id) === currentOpcoId);
                         autoSelectedBin = assign?.primary_bin || (assign?.bins?.length > 0 ? assign.bins[0] : '');
                     }
+                    if (!autoSelectedBin && this.bins && this.bins.length > 0) {
+                        const opcoBins = this.bins.filter(b => !b.plant_details || !b.plant_details.opco || Number(b.plant_details.opco) === currentOpcoId);
+                        autoSelectedBin = (opcoBins.length > 0 ? opcoBins[0].id : this.bins[0].id);
+                    }
+
+                    const ordered = parseFloat(i.ordered_qty || 0);
+                    const recBefore = parseFloat(i.received_qty || 0);
+                    const remaining = Math.max(0, ordered - recBefore);
 
                     return {
-                        material_id: i.material_id,
+                        material_id: materialId,
                         material_name: i.material_name || material?.name || 'Unknown',
                         sku: i.sku || material?.sku || 'N/A',
-                        ordered_qty: parseFloat(i.ordered_qty),          // الطلب الأصلي
-                        received_before: parseFloat(i.received_qty || 0), // المصروف سابقاً (من السيرفر)
-                        received_qty: 0,                                  // الكمية الحالية (صفر مؤقتاً)
+                        ordered_qty: ordered,          // الطلب الأصلي
+                        received_before: recBefore,    // المصروف سابقاً (من السيرفر)
+                        received_qty: remaining > 0 ? remaining : ordered, // تعبئة المتبقي تلقائياً
                         bin_id: autoSelectedBin
                     };
                 });
@@ -8871,25 +8896,76 @@ createApp({
         },
 
         // 🚀 وظائف لوحة التحكم الحية وربط استلام أمر الشراء مع شاشة المخازن الرسمية
-        openReceiptModal(poId) {
-            this.modalType = 'stock_entry';
+        async openReceiptModal(poId) {
+            const numericPoId = Number(poId) || poId;
+
+            // 1. إغلاق المودال المنبثق الحالي (سواء كان شاشة تعديل أمر الشراء أو غيره)
+            this.showModal = false;
+            this.modalType = null;
+
+            // 2. الانتقال إلى موديول المستودعات RIMS وشاشة حركات المخزن وعملية استلام التوريد PO Receipt
+            this.view = 'inventory_module';
+            this.inventoryTab = 'item_ledger';
             this.activeOperation = 'po_receipt';
+            this.poSearchQuery = '';
+
+            // 3. تهيئة كائن stock_entry
             if (!this.forms.stock_entry) {
                 this.forms.stock_entry = { items: [], po_id: '', so_id: '', move_type: 'IN', receipt_type: 'PURCHASE' };
             }
             this.forms.stock_entry.receipt_type = 'PURCHASE';
             this.forms.stock_entry.move_type = 'IN';
-            this.forms.stock_entry.po_id = poId;
-            this.showModal = true;
-            this.fetchPODetails();
+            this.forms.stock_entry.po_id = numericPoId;
+
+            // 4. تحميل أوامر التوريد والتأكد من وجود الأمر الحالي ضمن القائمة
+            await this.fetchPendingPOs();
+
+            if (!Array.isArray(this.pending_pos)) {
+                this.pending_pos = [];
+            }
+            
+            // التأكد من أن الأمر الحالي مضاف لقائمة الاختيار حتى لو كانت حالته RECEIVED سابقاً
+            if (numericPoId && !this.pending_pos.some(p => Number(p.id) === Number(numericPoId))) {
+                if (this.forms.po && Number(this.forms.po.id) === Number(numericPoId)) {
+                    this.pending_pos.unshift({
+                        id: numericPoId,
+                        po_number: this.forms.po.po_number,
+                        vendor_name: this.forms.po.vendor_name || (this.forms.po.vendor && typeof this.forms.po.vendor === 'object' ? this.forms.po.vendor.name : 'Vendor'),
+                        status: this.forms.po.status,
+                        lines: this.forms.po.lines || []
+                    });
+                } else {
+                    try {
+                        const singleRes = await fetch(`/api/orders/${numericPoId}/`);
+                        if (singleRes.ok) {
+                            const singlePo = await singleRes.json();
+                            this.pending_pos.unshift(singlePo);
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            // 5. جلب تفاصيل الأمر وتعبئة أصنافه والكميات المتبقية والأرفف كاملة
+            await this.fetchPODetails();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
-        openDeliveryModal(soId) {
-            this.modalType = 'stock_entry';
-            this.activeOperation = 'so_delivery'; // وضع الصرف لأمر بيع
-            this.forms.stock_entry.so_id = soId;
-            this.showModal = true;
-            this.fetchSODetailsForDelivery(); // جلب بيانات الأصناف للأمر
+        async openDeliveryModal(soId) {
+            const numericSoId = Number(soId) || soId;
+            this.showModal = false;
+            this.modalType = null;
+            this.view = 'inventory_module';
+            this.inventoryTab = 'item_ledger';
+            this.activeOperation = 'so_delivery';
+            if (!this.forms.stock_entry) {
+                this.forms.stock_entry = { items: [], po_id: '', so_id: '', move_type: 'OUT', receipt_type: 'DELIVERY' };
+            }
+            this.forms.stock_entry.move_type = 'OUT';
+            this.forms.stock_entry.so_id = numericSoId;
+            await this.fetchPendingSOs();
+            await this.fetchSODetailsForDelivery();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         printInventoryReport() {
