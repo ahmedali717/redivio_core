@@ -1,40 +1,39 @@
 {% verbatim %}
 <div class="wms-dashboard-wrapper space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-10">
     
-    <!-- 🏁 1. Header Control Bar (60-30-10 Design - Symmetrical Blueprint) -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 shadow-xs gap-6">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20 flex items-center justify-center text-xl shrink-0">
-                <i class="fas fa-warehouse"></i>
+    <!-- 🏁 1. Header Control Bar -->
+    <div class="brand-surface bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
+                </svg>
             </div>
             <div>
-                <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight" v-text="isArabic ? 'RIMS - إدارة المخازن والمستودعات' : 'RIMS Control Center'"></h1>
-                <p class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-2 mt-1">
-                    <span class="flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-                    </span>
-                    <span v-text="isArabic ? 'نظام إدارة المخزون وسلاسل الإمداد والتخزين الذكي' : 'Redivio Inventory Management System'"></span>
-                </p>
+                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'RIMS · الأرصدة والمستودعات' : 'RIMS · Stock Levels'"></h1>
+                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'مراقبة المخزون الفعلي وتنبيهات إعادة الطلب' : 'Real-time stock levels and reorder alerts'"></p>
             </div>
         </div>
         
         <!-- Quick Control Actions -->
-        <div class="flex flex-wrap gap-2.5">
-            <button @click="openModal('stock_entry')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-truck-loading"></i> <span v-text="isArabic ? 'إذن مخزني جديد' : 'Stock Move'"></span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="openModal('stock_entry')" style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'" class="text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2 text-xs font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span v-text="isArabic ? 'إذن مخزني جديد' : 'Stock move'"></span>
             </button>
-            <button @click="openModal('material')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-barcode"></i> <span v-text="isArabic ? 'تعريف صنف جديد' : 'New SKU'"></span>
+            <button type="button" @click="openModal('material')" class="brand-hover px-4 py-2 rounded-lg border border-gray-200 dark:border-white/10 transition-colors flex items-center gap-2 text-xs font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+                <span v-text="isArabic ? 'تعريف صنف جديد' : 'New item'"></span>
             </button>
-            <button @click="printInventoryReport()" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-print"></i> <span v-text="isArabic ? 'طباعة تقرير الجرد' : 'Print Audit'"></span>
+            <button type="button" @click="printInventoryReport()" class="brand-hover px-4 py-2 rounded-lg border border-gray-200 dark:border-white/10 transition-colors flex items-center gap-2 text-xs font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span v-text="isArabic ? 'طباعة تقرير الجرد' : 'Print audit'"></span>
             </button>
         </div>
     </div>
 
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher -->
-    <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
+    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI to eliminate competing duplicate menus) -->
+    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
         <button @click="inventoryTab = 'levels'" :class="inventoryTab === 'levels' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
             <i class="fas fa-chart-pie"></i> <span v-text="isArabic ? 'نظرة عامة / المؤشرات' : 'Levels & Overview'"></span>
         </button>
@@ -59,57 +58,57 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         <!-- Metric 1: Low Stock Reorder -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+        <div class="brand-surface bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all">
             <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-triangle-exclamation"></i>
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(217,119,6,0.10); color: #B45309;">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">Action Required</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">[[ isArabic ? 'يتطلب إجراء' : 'Action required' ]]</span>
             </div>
             <div class="mt-3">
-                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums" v-text="wms_stats.low_stock || 0"></h3>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'أصناف تجاوزت حد إعادة الطلب' : 'SKUs below reorder point'"></p>
-                <button @click="createPOFromLowStock()" class="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
-                    <span v-text="isArabic ? 'إنشاء أمر شراء الآن' : 'Create PO Now'"></span> 
-                    <i class="fas fa-arrow-right text-[10px] transition-transform group-hover/btn:translate-x-1" :class="isArabic ? 'rotate-180' : ''"></i>
+                <h3 class="text-2xl font-bold tabular-nums" v-text="wms_stats.low_stock || 0"></h3>
+                <p class="text-xs brand-muted mt-1" v-text="isArabic ? 'أصناف تجاوزت حد إعادة الطلب' : 'SKUs below reorder point'"></p>
+                <button type="button" @click="createPOFromLowStock()" class="mt-4 text-xs font-semibold hover:underline flex items-center gap-1" style="color: #3360BC;">
+                    <span v-text="isArabic ? 'إنشاء أمر شراء الآن' : 'Create PO now'"></span>
+                    <svg class="w-3.5 h-3.5" :class="isArabic ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
             </div>
         </div>
 
         <!-- Metric 2: Stagnant Stock -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+        <div class="brand-surface bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all">
             <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-hourglass-half"></i>
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">Review</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gray-500/10 brand-muted">[[ isArabic ? 'للمراجعة' : 'Review' ]]</span>
             </div>
             <div class="mt-3">
-                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums" v-text="wms_stats.stagnant_count || 0"></h3>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'أصناف راكدة لأكثر من 90 يوم' : 'Stagnant items > 90 days'"></p>
-                <button @click="viewStagnantStock()" class="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
-                    <span v-text="isArabic ? 'مراجعة الأصناف الراكدة' : 'Review Stagnant SKUs'"></span> 
-                    <i class="fas fa-arrow-right text-[10px] transition-transform group-hover/btn:translate-x-1" :class="isArabic ? 'rotate-180' : ''"></i>
+                <h3 class="text-2xl font-bold tabular-nums" v-text="wms_stats.stagnant_count || 0"></h3>
+                <p class="text-xs brand-muted mt-1" v-text="isArabic ? 'أصناف راكدة لأكثر من 90 يوم' : 'Stagnant items > 90 days'"></p>
+                <button type="button" @click="viewStagnantStock()" class="mt-4 text-xs font-semibold hover:underline flex items-center gap-1" style="color: #3360BC;">
+                    <span v-text="isArabic ? 'مراجعة الأصناف الراكدة' : 'Review stagnant SKUs'"></span>
+                    <svg class="w-3.5 h-3.5" :class="isArabic ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
             </div>
         </div>
 
         <!-- Metric 3: Fulfillment Rate -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
+        <div class="brand-surface bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-all">
             <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-bullseye"></i>
+                <div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(16,185,129,0.10); color: #059669;">
+                    <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">Optimal</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">[[ isArabic ? 'مثالي' : 'Optimal' ]]</span>
             </div>
             <div class="mt-3">
                 <div class="flex items-baseline gap-1">
-                    <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums" v-text="wms_stats.fulfillment_rate || 0"></h3>
-                    <span class="text-lg font-bold text-slate-500">%</span>
+                    <h3 class="text-2xl font-bold tabular-nums" v-text="wms_stats.fulfillment_rate || 0"></h3>
+                    <span class="text-sm font-semibold brand-muted">%</span>
                 </div>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'معدل تلبية أوامر المبيعات' : 'Order Fulfillment Rate'"></p>
-                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 mt-4 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full rounded-full transition-all duration-500" :style="{ width: (wms_stats.fulfillment_rate || 0) + '%' }"></div>
+                <p class="text-xs brand-muted mt-1" v-text="isArabic ? 'معدل تلبية أوامر المبيعات' : 'Order fulfillment rate'"></p>
+                <div class="w-full bg-gray-100 dark:bg-white/10 h-1.5 mt-4 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-500" style="background-color: #3360BC;" :style="{ width: (wms_stats.fulfillment_rate || 0) + '%' }"></div>
                 </div>
             </div>
         </div>

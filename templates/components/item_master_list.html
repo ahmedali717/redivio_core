@@ -1,59 +1,70 @@
 <div class="liquid-glass-surface rounded-[2rem] overflow-hidden flex flex-col h-full animate-in fade-in duration-500" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & MAIN ACTIONS -->
-    <div class="px-6 py-5 border-b border-white/[0.08] flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div class="px-6 py-5 border-b border-gray-200 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-blue-500/25 border border-white/20">
-                <i class="fas fa-boxes"></i>
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
+                </svg>
             </div>
             <div>
                 <div class="flex items-center gap-2">
-                    <h2 class="text-xl md:text-2xl font-black text-white tracking-tight" v-text="isArabic ? 'سجل الأصناف الرئيسي' : 'Master Item Registry'"></h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 backdrop-blur-md">
+                    <h2 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'سجل الأصناف الرئيسي' : 'Item Master'"></h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         [[ filteredMaterials.length ]]
                     </span>
                 </div>
-                <p class="text-slate-300 text-[11px] font-bold uppercase tracking-widest mt-0.5" v-text="isArabic ? 'كتالوج المنتجات، الأرصدة، شروط الموردين والتسعير المعتمد' : 'Product catalog, pricing, vendor terms & valuation'"></p>
+                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'كتالوج المنتجات، الأرصدة، شروط الموردين والتسعير' : 'Product catalog, pricing, vendor terms & valuation'"></p>
             </div>
         </div>
         
-        <div class="flex items-center flex-wrap gap-2.5">
+        <div class="flex items-center flex-wrap gap-2">
             <!-- View Mode Switcher -->
-            <div class="flex items-center gap-1 bg-white/[0.03] p-1 rounded-xl border border-white/10">
+            <div class="flex items-center gap-1 p-1 rounded-lg border border-gray-200 dark:border-white/10">
                 <button type="button" @click="materialViewMode = 'cards'" 
-                        :class="materialViewMode === 'cards' ? 'bg-blue-600 text-white shadow-sm font-black' : 'text-slate-400 hover:text-white font-bold'" 
-                        class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1 cursor-pointer border-0">
-                    <i class="fas fa-th-large"></i> <span>[[ isArabic ? 'كروت' : 'Cards' ]]</span>
+                        :style="materialViewMode === 'cards' ? 'background-color: #3360BC; color: #fff;' : ''"
+                        :class="materialViewMode === 'cards' ? 'font-semibold' : 'brand-muted'" 
+                        class="px-3 py-1.5 rounded-md text-xs transition-all flex items-center gap-1.5 cursor-pointer border-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                    <span>[[ isArabic ? 'كروت' : 'Cards' ]]</span>
                 </button>
                 <button type="button" @click="materialViewMode = 'list'" 
-                        :class="materialViewMode === 'list' ? 'bg-blue-600 text-white shadow-sm font-black' : 'text-slate-400 hover:text-white font-bold'" 
-                        class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1 cursor-pointer border-0">
-                    <i class="fas fa-list"></i> <span>[[ isArabic ? 'جدول' : 'List' ]]</span>
+                        :style="materialViewMode === 'list' ? 'background-color: #3360BC; color: #fff;' : ''"
+                        :class="materialViewMode === 'list' ? 'font-semibold' : 'brand-muted'" 
+                        class="px-3 py-1.5 rounded-md text-xs transition-all flex items-center gap-1.5 cursor-pointer border-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                    <span>[[ isArabic ? 'جدول' : 'List' ]]</span>
                 </button>
             </div>
 
             <!-- Manage Categories Button -->
-            <button @click="inventoryTab = 'categories'" 
-                    class="liquid-glass-btn text-cyan-400 hover:text-white px-4 py-2 rounded-xl transition-all font-bold text-xs flex items-center gap-2 shadow-sm">
-                <i class="fas fa-folder-tree"></i> [[ isArabic ? 'المجموعات المخزنية' : 'Item Groups' ]]
+            <button type="button" @click="inventoryTab = 'categories'" 
+                    class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors font-semibold text-xs flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                <span>[[ isArabic ? 'المجموعات المخزنية' : 'Item Groups' ]]</span>
             </button>
 
             <!-- Import / Upload -->
             <button type="button" @click="$refs.importFileInput ? $refs.importFileInput.click() : triggerImport()" 
-                    class="liquid-glass-btn text-slate-300 hover:text-white px-3.5 py-2 rounded-xl transition-all font-bold text-xs flex items-center gap-1.5 shadow-sm">
-                <i class="fas fa-file-upload text-cyan-400"></i> [[ isArabic ? 'استيراد' : 'Import' ]]
+                    class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors font-semibold text-xs flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                <span>[[ isArabic ? 'استيراد' : 'Import' ]]</span>
             </button>
             <input type="file" ref="importFileInput" @change="handleImportFile" class="hidden" accept=".csv,.xlsx,.xls">
 
             <button type="button" @click="downloadTemplate" 
-                    class="liquid-glass-btn text-slate-300 hover:text-white px-3 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1">
-                <i class="fas fa-download text-emerald-400"></i> [[ isArabic ? 'القالب' : 'Template' ]]
+                    class="brand-hover border border-gray-200 dark:border-white/10 px-3 py-2 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>[[ isArabic ? 'القالب' : 'Template' ]]</span>
             </button>
             
             <!-- Create Material Button -->
-            <button @click="openModal('material')" 
-                    class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white px-5 py-2.5 rounded-xl font-black transition-all flex items-center gap-2 text-xs shadow-md shadow-blue-500/25">
-                <i class="fas fa-plus"></i> [[ isArabic ? 'إضافة صنف' : 'New Item' ]]
+            <button type="button" @click="openModal('material')" 
+                    style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
+                    class="text-white px-4 py-2 rounded-lg font-semibold transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span>[[ isArabic ? 'إضافة صنف' : 'New item' ]]</span>
             </button>
         </div>
     </div>

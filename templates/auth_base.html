@@ -32,10 +32,10 @@
                 extend: {
                     colors: {
                         brand: {
-                            DEFAULT: '#2c82f0', // The Sky Blue Egypt color
-                            hover: '#2563eb',
-                            dark: '#1d4ed8',
-                            light: '#60a5fa'
+                            DEFAULT: '#3360BC',
+                            hover: '#284F9E',
+                            dark: '#1E3A8A',
+                            light: '#5A82D6'
                         }
                     }
                 }
@@ -44,39 +44,38 @@
     </script>
     
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;600&display=swap');
-        .tech-font { font-family: 'Rajdhani', sans-serif; }
-        body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #2c82f0 0%, #1e73e1 100%); min-height: 100vh; }
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700&display=swap');
+        .tech-font { font-family: 'Montserrat', 'Cairo', sans-serif; }
+        body { font-family: 'Montserrat', 'Cairo', sans-serif; background: #F8FAFC; color: #000000; min-height: 100vh; }
         
-        /* Global Styles for Inputs (Light Theme for Cards) */
+        /* Global Styles for Inputs (Redivio Brand Flat Inputs) */
         .input-field { 
             width: 100%; 
-            background-color: #f8fafc; 
-            border: 1px solid #e2e8f0; 
-            color: #0f172a; 
-            padding: 0.85rem 1rem; 
-            border-radius: 0.75rem; 
+            background-color: #FFFFFF; 
+            border: 1px solid #D1D5DB; 
+            color: #000000; 
+            padding: 0.75rem 0.95rem; 
+            border-radius: 0.5rem; 
             outline: none; 
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            transition: border-color 0.2s ease, box-shadow 0.2s ease; 
             font-size: 0.875rem;
         }
         .input-field:focus { 
-            border-color: #2c82f0; 
-            background-color: #ffffff;
-            box-shadow: 0 0 0 4px rgba(44, 130, 240, 0.15); 
+            border-color: #3360BC; 
+            background-color: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(51, 96, 188, 0.14); 
         }
         .input-field::placeholder {
-            color: #94a3b8;
+            color: #9CA3AF;
         }
     </style>
 </head>
 <body class="flex items-center justify-center min-h-screen p-4 overflow-x-hidden relative">
     
-    <!-- Sky Blue Premium Pattern -->
-    <div class="fixed inset-0 z-0 opacity-10 pointer-events-none" 
-         style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 32px 32px;">
+    <!-- Subtle Neutral Brand Dot Grid -->
+    <div class="fixed inset-0 z-0 opacity-40 pointer-events-none" 
+         style="background-image: radial-gradient(circle at 1px 1px, #CBD5E1 1px, transparent 0); background-size: 28px 28px;">
     </div>
-    <div class="fixed top-0 left-0 w-full h-96 bg-gradient-to-b from-white/10 to-transparent pointer-events-none"></div>
 
     {% block content %}{% endblock %}
 

@@ -1,64 +1,60 @@
 {% verbatim %}
 <div class="h-full flex flex-col space-y-8 p-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-    <div v-if="!activeOperation" key="selection-grid" class="grid grid-cols-1 md:grid-cols-2 gap-10">
+    <div v-if="!activeOperation" key="selection-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto w-full">
 
-        <div class="space-y-6">
-            <div class="flex items-center gap-3 mb-2 px-2">
-                <div class="w-2 h-8 bg-cyan-400 rounded-full shadow-lg shadow-cyan-400/50"></div>
-                <h3 class="text-xl font-black text-white tracking-tight">[[ isArabic ? 'عمليات الإضافة المخزنية' : 'Incoming Operations' ]]</h3>
+        <div class="space-y-4">
+            <div class="flex items-center gap-2.5 mb-2 px-1">
+                <div class="w-1.5 h-6 rounded-full" style="background-color: #3360BC;"></div>
+                <h3 class="text-base font-bold tracking-tight">[[ isArabic ? 'عمليات الإضافة المخزنية' : 'Incoming operations' ]]</h3>
             </div>
-            <div class="grid gap-4">
+            <div class="grid gap-3">
                 <button
-                    v-for="op in [{id:'po_receipt', ar:'إضافة من أمر توريد (PO Receipt)', en:'PO Receipt', icon:'fa-file-import'}, {id:'mrp_receipt', ar:'إضافة من أمر تصنيع', en:'Production Receipt', icon:'fa-industry'}, {id:'so_return', ar:'مرتجع من أمر بيع', en:'Sales Return', icon:'fa-undo-alt'}]"
+                    v-for="op in [{id:'po_receipt', ar:'إضافة من أمر توريد (PO Receipt)', en:'PO Receipt'}, {id:'mrp_receipt', ar:'إضافة من أمر تصنيع', en:'Production Receipt'}, {id:'so_return', ar:'مرتجع من أمر بيع', en:'Sales Return'}]"
                     :key="op.id" @click="startOperation(op.id)"
-                    class="liquid-glass-card group relative flex items-center justify-between p-5 border border-white/10 rounded-[1.8rem] hover:border-cyan-400/50 hover:shadow-[0_20px_40px_-15px_rgba(0,210,255,0.2)] transition-all duration-500 hover:-translate-y-1">
-                    <div class="glass-sheen"></div>
-                    <div class="relative z-10 flex items-center gap-4">
-                        <div
-                            class="w-12 h-12 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 rounded-2xl flex items-center justify-center text-xl group-hover:bg-gradient-to-tr group-hover:from-blue-600 group-hover:to-cyan-400 group-hover:text-white transition-all duration-500 shadow-md">
-                            <i :class="'fas ' + op.icon"></i>
+                    class="brand-surface group flex items-center justify-between p-4 rounded-xl hover:border-[#3360BC]/50 transition-all">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                            <svg v-if="op.id === 'po_receipt'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                            <svg v-else-if="op.id === 'mrp_receipt'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+                            <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
                         </div>
-                        <div class="text-right">
-                            <span class="block font-bold text-white group-hover:text-cyan-300 transition-colors">[[ isArabic ?
-                                op.ar : op.en ]]</span>
-                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Inbound • Operation Mode</span>
+                        <div :class="isArabic ? 'text-right' : 'text-left'">
+                            <span class="block text-sm font-semibold">[[ isArabic ? op.ar : op.en ]]</span>
+                            <span class="text-[11px] brand-muted">Inbound · Operation mode</span>
                         </div>
                     </div>
-                    <div
-                        class="relative z-10 w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:bg-cyan-500 group-hover:text-white transition-all">
-                        <i class="fas fa-arrow-left text-xs"></i>
-                    </div>
+                    <svg class="w-4 h-4 brand-muted group-hover:text-[#3360BC] transition-colors" :class="isArabic ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                    </svg>
                 </button>
             </div>
         </div>
 
-        <div class="space-y-6">
-            <div class="flex items-center gap-3 mb-2 px-2">
-                <div class="w-2 h-8 bg-rose-500 rounded-full shadow-lg shadow-rose-500/50"></div>
-                <h3 class="text-xl font-black text-white tracking-tight">[[ isArabic ? 'عمليات الصرف المخزني' : 'Outgoing Operations' ]]</h3>
+        <div class="space-y-4">
+            <div class="flex items-center gap-2.5 mb-2 px-1">
+                <div class="w-1.5 h-6 bg-slate-400 rounded-full"></div>
+                <h3 class="text-base font-bold tracking-tight">[[ isArabic ? 'عمليات الصرف المخزني' : 'Outgoing operations' ]]</h3>
             </div>
-            <div class="grid gap-4">
+            <div class="grid gap-3">
                 <button
-                    v-for="op in [{id:'so_delivery', ar:'صرف لأمر بيع (Sales Delivery)', en:'Sales Delivery', icon:'fa-shipping-fast'}, {id:'internal_transfer', ar:'تحويل داخلي بين الفروع', en:'Internal Transfer', icon:'fa-exchange-alt'}, {id:'scrap', ar:'تسجيل هالك وتالف', en:'Scrap Management', icon:'fa-dumpster'}]"
+                    v-for="op in [{id:'so_delivery', ar:'صرف لأمر بيع (Sales Delivery)', en:'Sales Delivery'}, {id:'internal_transfer', ar:'تحويل داخلي بين الفروع', en:'Internal Transfer'}, {id:'scrap', ar:'تسجيل هالك وتالف', en:'Scrap Management'}]"
                     :key="op.id" @click="startOperation(op.id)"
-                    class="liquid-glass-card group relative flex items-center justify-between p-5 border border-white/10 rounded-[1.8rem] hover:border-rose-400/50 hover:shadow-[0_20px_40px_-15px_rgba(244,63,94,0.2)] transition-all duration-500 hover:-translate-y-1">
-                    <div class="glass-sheen"></div>
-                    <div class="relative z-10 flex items-center gap-4">
-                        <div
-                            class="w-12 h-12 bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded-2xl flex items-center justify-center text-xl group-hover:bg-gradient-to-tr group-hover:from-rose-600 group-hover:to-amber-500 group-hover:text-white transition-all duration-500 shadow-md">
-                            <i :class="'fas ' + op.icon"></i>
+                    class="brand-surface group flex items-center justify-between p-4 rounded-xl hover:border-[#3360BC]/50 transition-all">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.08); color: #3360BC;">
+                            <svg v-if="op.id === 'so_delivery'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                            <svg v-else-if="op.id === 'internal_transfer'" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                            <svg v-else class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
                         </div>
-                        <div class="text-right">
-                            <span class="block font-bold text-white group-hover:text-rose-300 transition-colors">[[ isArabic ? op.ar :
-                                op.en ]]</span>
-                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-widest">Outbound • Inventory Issue</span>
+                        <div :class="isArabic ? 'text-right' : 'text-left'">
+                            <span class="block text-sm font-semibold">[[ isArabic ? op.ar : op.en ]]</span>
+                            <span class="text-[11px] brand-muted">Outbound · Inventory issue</span>
                         </div>
                     </div>
-                    <div
-                        class="relative z-10 w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:bg-rose-500 group-hover:text-white transition-all">
-                        <i class="fas fa-arrow-left text-xs"></i>
-                    </div>
+                    <svg class="w-4 h-4 brand-muted group-hover:text-[#3360BC] transition-colors" :class="isArabic ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                    </svg>
                 </button>
             </div>
         </div>

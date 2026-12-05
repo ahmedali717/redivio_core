@@ -1,52 +1,54 @@
 <aside class="brand-sidebar shrink-0 hidden md:flex flex-col h-[calc(100vh-4rem)] sticky top-16 z-30 select-none transition-all duration-200 ease-out"
+       @mouseenter="brandSidebarHovered = true"
+       @mouseleave="brandSidebarHovered = false"
        :class="[
            isArabic ? 'border-l border-r-0' : 'border-r',
-           brandSidebarCollapsed ? 'w-[68px]' : 'w-64'
+           !isBrandSidebarOpen ? 'w-[68px]' : 'w-64'
        ]" v-cloak>
 
-    <nav class="flex-1 overflow-y-auto py-4 space-y-1" :class="brandSidebarCollapsed ? 'px-2' : 'px-3'">
+    <nav class="flex-1 overflow-y-auto py-4 space-y-1" :class="!isBrandSidebarOpen ? 'px-2' : 'px-3'">
         <!-- Home / Overview -->
         <button type="button"
                 @click="navigateTo('dashboard')"
-                :title="brandSidebarCollapsed ? (isArabic ? 'الرئيسية' : 'Home') : ''"
+                :title="!isBrandSidebarOpen ? (isArabic ? 'الرئيسية' : 'Home') : ''"
                 :class="[
                     view === 'dashboard' ? 'brand-nav-active' : 'brand-hover',
-                    brandSidebarCollapsed ? 'justify-center px-0' : 'px-3 gap-3'
+                    !isBrandSidebarOpen ? 'justify-center px-0' : 'px-3 gap-3'
                 ]"
                 class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
             <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
-            <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'الرئيسية' : 'Home' ]]</span>
+            <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'الرئيسية' : 'Home' ]]</span>
         </button>
 
         <!-- Modules Label -->
-        <div v-show="!brandSidebarCollapsed" class="px-3 pt-4 pb-1.5">
+        <div v-show="isBrandSidebarOpen" class="px-3 pt-4 pb-1.5">
             <span class="text-[11px] font-semibold brand-muted">[[ isArabic ? 'الموديولات' : 'Modules' ]]</span>
         </div>
-        <div v-show="brandSidebarCollapsed" class="my-3 border-t mx-2" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-200'"></div>
+        <div v-show="!isBrandSidebarOpen" class="my-3 border-t mx-2" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-200'"></div>
 
         <!-- 1. RIMS · Inventory -->
         <div v-if="canAccess('inventory_module') && isModulePurchased('inventory_module')">
             <button type="button"
                     @click="navigateTo('inventory_module', 'levels')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'RIMS · المخزون' : 'RIMS · Inventory') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'RIMS · المخزون' : 'RIMS · Inventory') : ''"
                     :class="[
                         view === 'inventory_module' ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
-                <span class="flex items-center" :class="brandSidebarCollapsed ? '' : 'gap-3 min-w-0'">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
                     <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
                     </svg>
-                    <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'RIMS · المخزون' : 'RIMS · Inventory' ]]</span>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'RIMS · المخزون' : 'RIMS · Inventory' ]]</span>
                 </span>
-                <svg v-show="!brandSidebarCollapsed" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'inventory_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'inventory_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'inventory_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'inventory_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('inventory_module', 'levels')" :class="inventoryTab === 'levels' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الأرصدة والنظرة العامة' : 'Stock Levels' ]]</button>
                 <button type="button" @click="navigateTo('inventory_module', 'items')" :class="inventoryTab === 'items' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'سجل الأصناف' : 'Item Master' ]]</button>
                 <button type="button" @click="navigateTo('inventory_module', 'categories')" :class="inventoryTab === 'categories' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المجموعات المخزنية' : 'Item Groups' ]]</button>
@@ -61,23 +63,23 @@
         <div v-if="canAccess('procurement_module') && isModulePurchased('procurement_module')">
             <button type="button"
                     @click="navigateTo('procurement_module')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'RPMS · المشتريات' : 'RPMS · Procurement') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'RPMS · المشتريات' : 'RPMS · Procurement') : ''"
                     :class="[
                         ['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
-                <span class="flex items-center" :class="brandSidebarCollapsed ? '' : 'gap-3 min-w-0'">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
                     <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>
                     </svg>
-                    <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'RPMS · المشتريات' : 'RPMS · Procurement' ]]</span>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'RPMS · المشتريات' : 'RPMS · Procurement' ]]</span>
                 </span>
-                <svg v-show="!brandSidebarCollapsed" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('procurement_module')" :class="view === 'procurement_module' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'أوامر الشراء والطلبات' : 'Purchase Orders' ]]</button>
                 <button type="button" @click="navigateTo('vendors_list')" :class="view === 'vendors_list' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الموردين' : 'Vendors' ]]</button>
             </div>
@@ -87,23 +89,23 @@
         <div v-if="canAccess('sales_module') && isModulePurchased('sales_module')">
             <button type="button"
                     @click="navigateTo('sales_module', 'dashboard')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM') : ''"
                     :class="[
                         view === 'sales_module' ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
-                <span class="flex items-center" :class="brandSidebarCollapsed ? '' : 'gap-3 min-w-0'">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
                     <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                     </svg>
-                    <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM' ]]</span>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM' ]]</span>
                 </span>
-                <svg v-show="!brandSidebarCollapsed" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'sales_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'sales_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'sales_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'sales_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('sales_module', 'dashboard')" :class="salesTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'نظرة عامة للمبيعات' : 'Sales Overview' ]]</button>
                 <button type="button" @click="navigateTo('sales_module', 'orders')" :class="salesTab === 'orders' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'أوامر البيع' : 'Sales Orders' ]]</button>
             </div>
@@ -113,23 +115,23 @@
         <div v-if="canAccess('accounting_module') && isModulePurchased('accounting_module')">
             <button type="button"
                     @click="navigateTo('accounting_module', 'dashboard')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance') : ''"
                     :class="[
                         view === 'accounting_module' ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
-                <span class="flex items-center" :class="brandSidebarCollapsed ? '' : 'gap-3 min-w-0'">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
                     <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>
                     </svg>
-                    <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance' ]]</span>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance' ]]</span>
                 </span>
-                <svg v-show="!brandSidebarCollapsed" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'accounting_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'accounting_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'accounting_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'accounting_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('accounting_module', 'dashboard')" :class="accountingTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المالية' : 'Overview' ]]</button>
                 <button type="button" @click="navigateTo('accounting_module', 'invoices')" :class="accountingTab === 'invoices' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'فواتير المبيعات' : 'Sales Invoices' ]]</button>
                 <button type="button" @click="navigateTo('accounting_module', 'purchase_invoices')" :class="accountingTab === 'purchase_invoices' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'فواتير المشتريات' : 'Purchase Bills' ]]</button>
@@ -146,23 +148,23 @@
         <div v-if="canAccess('contracting_module') && isModulePurchased('contracting_module')">
             <button type="button"
                     @click="navigateTo('contracting_module', 'dashboard')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'المقاولات والمشاريع' : 'Contracting') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'المقاولات والمشاريع' : 'Contracting') : ''"
                     :class="[
                         view === 'contracting_module' ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
-                <span class="flex items-center" :class="brandSidebarCollapsed ? '' : 'gap-3 min-w-0'">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
                     <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
                     </svg>
-                    <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'المقاولات والمشاريع' : 'Contracting' ]]</span>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'المقاولات والمشاريع' : 'Contracting' ]]</span>
                 </span>
-                <svg v-show="!brandSidebarCollapsed" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'contracting_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'contracting_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'contracting_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'contracting_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('contracting_module', 'dashboard')" :class="contractingTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المشاريع' : 'Overview' ]]</button>
                 <button type="button" @click="navigateTo('contracting_module', 'projects')" :class="contractingTab === 'projects' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المشاريع' : 'Projects' ]]</button>
                 <button type="button" @click="navigateTo('contracting_module', 'contracts')" :class="contractingTab === 'contracts' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'العقود' : 'Contracts' ]]</button>
@@ -177,43 +179,43 @@
         <div v-if="canAccess('restaurant_pos_module') && isModulePurchased('restaurant_pos_module')">
             <button type="button"
                     @click="navigateTo('restaurant_pos_module', 'cashier')"
-                    :title="brandSidebarCollapsed ? (isArabic ? 'نقاط البيع · POS' : 'POS') : ''"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'نقاط البيع · POS' : 'POS') : ''"
                     :class="[
                         view === 'restaurant_pos_module' ? 'brand-nav-active' : 'brand-hover',
-                        brandSidebarCollapsed ? 'justify-center px-0' : 'px-3 gap-3'
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'px-3 gap-3'
                     ]"
                     class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
                 <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
                 </svg>
-                <span v-show="!brandSidebarCollapsed" class="truncate">[[ isArabic ? 'نقاط البيع · POS' : 'POS' ]]</span>
+                <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'نقاط البيع · POS' : 'POS' ]]</span>
             </button>
         </div>
     </nav>
 
     <!-- Bottom Pinned: Settings & Plan -->
-    <div class="border-t space-y-2" :class="[theme === 'dark' ? 'border-white/10' : 'border-gray-200', brandSidebarCollapsed ? 'p-2' : 'p-3']">
+    <div class="border-t space-y-2" :class="[theme === 'dark' ? 'border-white/10' : 'border-gray-200', !isBrandSidebarOpen ? 'p-2' : 'p-3']">
         <button type="button"
                 @click="navigateTo('global_config')"
-                :title="brandSidebarCollapsed ? (isArabic ? 'الإعدادات' : 'Settings') : ''"
+                :title="!isBrandSidebarOpen ? (isArabic ? 'الإعدادات' : 'Settings') : ''"
                 :class="[
                     ['global_config', 'users', 'org_builder'].includes(view) ? 'brand-nav-active' : 'brand-hover',
-                    brandSidebarCollapsed ? 'justify-center px-0' : 'px-3 gap-3'
+                    !isBrandSidebarOpen ? 'justify-center px-0' : 'px-3 gap-3'
                 ]"
                 class="w-full flex items-center py-2 rounded-lg text-[13px] font-medium transition-colors">
             <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
-            <span v-show="!brandSidebarCollapsed">[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
+            <span v-show="isBrandSidebarOpen">[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
         </button>
 
-        <div v-if="['global_config', 'users', 'org_builder'].includes(view) && !brandSidebarCollapsed" class="space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+        <div v-if="['global_config', 'users', 'org_builder'].includes(view) && isBrandSidebarOpen" class="space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
             <button type="button" @click="navigateTo('global_config')" :class="view === 'global_config' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الإعدادات العامة' : 'General Settings' ]]</button>
             <button type="button" @click="navigateTo('org_builder')" :class="view === 'org_builder' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الهيكل التنظيمي' : 'Org Structure' ]]</button>
             <button type="button" @click="navigateTo('users')" :class="view === 'users' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المستخدمين' : 'Users' ]]</button>
         </div>
 
-        <div v-show="!brandSidebarCollapsed" class="px-3 pt-1 flex items-center justify-between text-[11px]">
+        <div v-show="isBrandSidebarOpen" class="px-3 pt-1 flex items-center justify-between text-[11px]">
             <span class="brand-muted capitalize">[[ isArabic ? planLimits.nameAr : (planLimits.nameEn + ' plan') ]]</span>
             <button type="button" @click="showSubscriptionModal = true" class="font-semibold hover:underline" style="color: #3360BC;">
                 [[ isArabic ? 'إدارة' : 'Manage' ]]

@@ -26,8 +26,13 @@ createApp({
             globalSearchQuery: '',
             showGlobalSearchResults: false,
             brandSidebarCollapsed: (() => {
-                try { return localStorage.getItem('redivio_brand_sidebar_collapsed') === 'true'; } catch(e) { return false; }
+                try {
+                    const saved = localStorage.getItem('redivio_brand_sidebar_collapsed');
+                    if (saved !== null) return saved === 'true';
+                } catch(e) {}
+                return true;
             })(),
+            brandSidebarHovered: false,
 
             // 🎨 UI Design Version ('brand' = New Redivio Brand UI, 'classic' = Classic Glass UI)
             uiVersion: (() => {
@@ -1064,6 +1069,10 @@ createApp({
         },
 
         // 🎨 Redivio Brand UI Computed Helpers
+        isBrandSidebarOpen() {
+            return !this.brandSidebarCollapsed || this.brandSidebarHovered;
+        },
+
         userInitials() {
             const name = (this.user && this.user.name) || 'Admin';
             const parts = name.trim().split(/\s+/);
@@ -3187,6 +3196,7 @@ createApp({
     methods: {
         toggleBrandSidebar() {
             this.brandSidebarCollapsed = !this.brandSidebarCollapsed;
+            this.brandSidebarHovered = false;
             try { localStorage.setItem('redivio_brand_sidebar_collapsed', String(this.brandSidebarCollapsed)); } catch(e) {}
         },
 

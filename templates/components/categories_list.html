@@ -1,57 +1,44 @@
 <div class="liquid-glass-card rounded-[2rem] border p-4 md:p-8 animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & NAVIGATION BAR -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-white/[0.08]">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-5 border-b border-gray-200 dark:border-white/10">
         <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center font-black text-xl shadow-lg shadow-blue-500/25 border border-white/20">
-                <i class="fas fa-folder-tree"></i>
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
             </div>
             <div>
                 <div class="flex items-center gap-2">
-                    <h2 class="text-xl md:text-2xl font-black text-white" v-text="isArabic ? 'المجموعات المخزنية وفئات الأصناف' : 'Item Groups & Categories'"></h2>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 backdrop-blur-md">
+                    <h2 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'المجموعات المخزنية' : 'Item Groups'"></h2>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         [[ filteredCategories.length ]]
                     </span>
                 </div>
-                <p class="text-xs text-slate-400 font-medium mt-0.5" v-text="isArabic ? 'الهيكل الشجري للأصناف، استراتيجيات التخزين وقواعد التوجيه الآلي' : 'Hierarchical item classification, putaway strategies & auto-routing rules'"></p>
+                <p class="text-xs brand-muted mt-0.5" v-text="isArabic ? 'الهيكل الشجري للأصناف وقواعد التوجيه والتخزين' : 'Hierarchical item classification & putaway rules'"></p>
             </div>
         </div>
 
         <div class="flex items-center flex-wrap gap-2 w-full md:w-auto">
             <!-- New Category Button -->
-            <button @click="openCategoryModal()" 
-                    class="bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white px-4 py-2.5 rounded-xl font-black text-xs shadow-md shadow-blue-600/25 hover:shadow-lg transition-all flex items-center gap-2">
-                <i class="fas fa-plus"></i>
-                <span v-text="isArabic ? 'مجموعة جديدة' : 'New Category'"></span>
+            <button type="button" @click="openCategoryModal()" 
+                    style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
+                    class="text-white px-4 py-2 rounded-lg font-semibold text-xs shadow-sm transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span v-text="isArabic ? 'مجموعة جديدة' : 'New group'"></span>
             </button>
 
             <!-- Download Category & UOM Templates -->
-            <button @click="downloadCategoryTemplate()" 
-                    class="liquid-glass-btn px-3 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5"
+            <button type="button" @click="downloadCategoryTemplate()" 
+                    class="brand-hover border border-gray-200 dark:border-white/10 px-3 py-2 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5"
                     :title="isArabic ? 'تحميل قالب استيراد المجموعات' : 'Download Category Template'">
-                <i class="fas fa-file-excel text-emerald-400"></i>
-                <span v-text="isArabic ? 'قالب المجموعات' : 'Cat Template'"></span>
+                <svg class="w-3.5 h-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span v-text="isArabic ? 'قالب المجموعات' : 'Group template'"></span>
             </button>
 
-            <button @click="downloadUOMTemplate()" 
-                    class="liquid-glass-btn px-3 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5"
+            <button type="button" @click="downloadUOMTemplate()" 
+                    class="brand-hover border border-gray-200 dark:border-white/10 px-3 py-2 rounded-lg font-semibold text-xs transition-colors flex items-center gap-1.5"
                     :title="isArabic ? 'تحميل قالب استيراد وحدات القياس' : 'Download UOM Template'">
-                <i class="fas fa-ruler-combined text-cyan-400"></i>
-                <span v-text="isArabic ? 'قالب الوحدات' : 'UOM Template'"></span>
-            </button>
-
-            <!-- Switch to Item Master -->
-            <button @click="inventoryTab = 'items'" 
-                    class="liquid-glass-btn px-3.5 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5">
-                <i class="fas fa-boxes text-cyan-400"></i>
-                <span v-text="isArabic ? 'سجل الأصناف' : 'Item Master'"></span>
-            </button>
-
-            <!-- Back to Stock Levels -->
-            <button @click="inventoryTab = 'levels'" 
-                    class="liquid-glass-btn px-3.5 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5">
-                <i class="fas" :class="isArabic ? 'fa-arrow-right' : 'fa-arrow-left'"></i>
-                <span v-text="isArabic ? 'الأرصدة المخزنية' : 'Stock Levels'"></span>
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/></svg>
+                <span v-text="isArabic ? 'قالب الوحدات' : 'UOM template'"></span>
             </button>
         </div>
     </div>
