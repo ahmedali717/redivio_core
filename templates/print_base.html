@@ -8,18 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --brand: #3360BC;
-            --brand-dark: #284F9E;
-            --brand-soft: #EEF2FA;
-            --ink: #000000;
-            --text: #1E293B;
-            --muted: #64748B;
-            --border: #E2E8F0;
-            --surface: #F8FAFC;
-            --paper: #FFFFFF;
-        }
-
         @page {
             size: A4;
             margin: 12mm;
@@ -32,7 +20,7 @@
         body {
             font-family: 'Cairo', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
             background: #F1F5F9;
-            color: var(--text);
+            color: #1E293B;
             margin: 0;
             padding: 24px 16px 48px;
             line-height: 1.55;
@@ -54,11 +42,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: var(--paper);
-            border: 1px solid var(--border);
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
             border-radius: 12px;
             padding: 10px 16px;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            
         }
 
         .toolbar-brand {
@@ -66,11 +54,11 @@
             font-weight: 800;
             font-size: 15px;
             letter-spacing: 0.06em;
-            color: var(--ink);
+            color: #000000;
         }
 
         .toolbar-brand span {
-            color: var(--brand);
+            color: #3360BC;
         }
 
         .toolbar-actions {
@@ -83,7 +71,7 @@
             display: inline-flex;
             align-items: center;
             gap: 7px;
-            background: var(--brand);
+            background: #3360BC;
             color: #FFFFFF;
             border: none;
             border-radius: 8px;
@@ -96,7 +84,7 @@
         }
 
         .btn-print:hover {
-            background: var(--brand-dark);
+            background: #284F9E;
         }
 
         .btn-close {
@@ -104,8 +92,8 @@
             align-items: center;
             gap: 6px;
             background: #FFFFFF;
-            color: var(--text);
-            border: 1px solid var(--border);
+            color: #1E293B;
+            border: 1px solid #E2E8F0;
             border-radius: 8px;
             padding: 8px 14px;
             font-family: inherit;
@@ -115,7 +103,7 @@
         }
 
         .btn-close:hover {
-            background: var(--surface);
+            background: #F8FAFC;
         }
 
         /* A4 Paper Container */
@@ -123,11 +111,11 @@
             max-width: 210mm;
             min-height: 270mm;
             margin: 0 auto;
-            background: var(--paper);
-            border: 1px solid var(--border);
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
             border-radius: 12px;
             padding: 28px 32px;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+            
             display: flex;
             flex-direction: column;
         }
@@ -140,7 +128,7 @@
             gap: 20px;
             padding-bottom: 18px;
             margin-bottom: 22px;
-            border-bottom: 2px solid var(--brand);
+            border-bottom: 2px solid #3360BC;
         }
 
         .company-block {
@@ -160,14 +148,14 @@
             margin: 0;
             font-size: 20px;
             font-weight: 800;
-            color: var(--ink);
+            color: #000000;
             line-height: 1.25;
         }
 
         .company-meta {
             margin-top: 4px;
             font-size: 11px;
-            color: var(--muted);
+            color: #64748B;
             line-height: 1.5;
         }
 
@@ -180,7 +168,7 @@
             margin: 0;
             font-size: 20px;
             font-weight: 800;
-            color: var(--brand);
+            color: #3360BC;
             line-height: 1.25;
         }
 
@@ -190,7 +178,7 @@
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--muted);
+            color: #64748B;
             margin-top: 2px;
         }
 
@@ -199,13 +187,13 @@
             font-family: 'Montserrat', sans-serif;
             font-size: 14px;
             font-weight: 700;
-            color: var(--ink);
+            color: #000000;
             direction: ltr;
         }
 
         .doc-date {
             font-size: 11px;
-            color: var(--muted);
+            color: #64748B;
             margin-top: 2px;
         }
 
@@ -216,9 +204,9 @@
             border-radius: 999px;
             font-size: 10px;
             font-weight: 700;
-            background: var(--brand-soft);
-            color: var(--brand);
-            border: 1px solid rgba(51, 96, 188, 0.2);
+            background: #EEF2FA;
+            color: #3360BC;
+            border: 1px solid #CBD5E1;
         }
 
         /* Info Cards Grid */
@@ -230,8 +218,8 @@
         }
 
         .info-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
             border-radius: 8px;
             padding: 12px 15px;
         }
@@ -239,7 +227,7 @@
         .info-label {
             font-size: 10px;
             font-weight: 700;
-            color: var(--muted);
+            color: #64748B;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             margin-bottom: 4px;
@@ -248,12 +236,12 @@
         .info-value {
             font-size: 14px;
             font-weight: 700;
-            color: var(--ink);
+            color: #000000;
         }
 
         .info-sub {
             font-size: 11px;
-            color: var(--muted);
+            color: #64748B;
             margin-top: 2px;
         }
 
@@ -275,22 +263,22 @@
         }
 
         .doc-table th {
-            background: var(--surface);
-            color: var(--ink);
+            background: #F8FAFC;
+            color: #000000;
             font-weight: 700;
             font-size: 11px;
             padding: 10px 10px;
-            border-top: 1px solid var(--border);
-            border-bottom: 2px solid var(--brand);
+            border-top: 1px solid #E2E8F0;
+            border-bottom: 2px solid #3360BC;
             text-align: right;
             white-space: nowrap;
         }
 
         .doc-table td {
             padding: 9px 10px;
-            border-bottom: 1px solid var(--border);
+            border-bottom: 1px solid #E2E8F0;
             vertical-align: middle;
-            color: var(--text);
+            color: #1E293B;
         }
 
         .doc-table tbody tr:nth-child(even) {
@@ -300,8 +288,8 @@
         .text-center { text-align: center !important; }
         .text-left { text-align: left !important; }
         .text-right { text-align: right !important; }
-        .font-bold { font-weight: 700; color: var(--ink); }
-        .sku-sub { display: block; font-family: 'Montserrat', sans-serif; font-size: 10px; color: var(--muted); direction: ltr; text-align: right; }
+        .font-bold { font-weight: 700; color: #000000; }
+        .sku-sub { display: block; font-family: 'Montserrat', sans-serif; font-size: 10px; color: #64748B; direction: ltr; text-align: right; }
 
         /* Financial Summary Box */
         .summary-row-wrap {
@@ -312,7 +300,7 @@
 
         .summary-box {
             width: 290px;
-            border: 1px solid var(--border);
+            border: 1px solid #E2E8F0;
             border-radius: 8px;
             overflow: hidden;
             page-break-inside: avoid;
@@ -325,12 +313,12 @@
             align-items: center;
             padding: 8px 14px;
             font-size: 12px;
-            border-bottom: 1px solid var(--border);
-            background: var(--paper);
+            border-bottom: 1px solid #E2E8F0;
+            background: #FFFFFF;
         }
 
         .summary-line.total {
-            background: var(--brand);
+            background: #3360BC;
             color: #FFFFFF;
             font-weight: 800;
             font-size: 14px;
@@ -357,7 +345,7 @@
         .sig-title {
             font-size: 12px;
             font-weight: 700;
-            color: var(--ink);
+            color: #000000;
             margin-bottom: 36px;
         }
 
@@ -367,30 +355,30 @@
             margin: 0 auto;
             padding-top: 4px;
             font-size: 10px;
-            color: var(--muted);
+            color: #64748B;
         }
 
         /* Clean Non-Overlapping Footer */
         .doc-footer {
             margin-top: 24px;
             padding-top: 10px;
-            border-top: 1px solid var(--border);
+            border-top: 1px solid #E2E8F0;
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-size: 10px;
-            color: var(--muted);
+            color: #64748B;
         }
 
         .footer-brand {
             font-family: 'Montserrat', sans-serif;
             font-weight: 800;
             letter-spacing: 0.05em;
-            color: var(--ink);
+            color: #000000;
         }
 
         .footer-brand span {
-            color: var(--brand);
+            color: #3360BC;
         }
 
         @media print {
@@ -404,7 +392,7 @@
             .paper {
                 border: none;
                 border-radius: 0;
-                box-shadow: none;
+                
                 padding: 0;
                 max-width: 100%;
                 min-height: auto;

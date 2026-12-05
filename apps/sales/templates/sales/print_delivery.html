@@ -54,7 +54,7 @@
                     <td class="text-center num">{{ forloop.counter }}</td>
                     <td class="font-bold num">{{ item.material.sku|default:"-" }}</td>
                     <td>{{ item.material.name|default:"-" }}</td>
-                    <td class="text-center font-bold num" style="color: var(--brand);">{{ item.quantity|floatformat:2 }}</td>
+                    <td class="text-center font-bold num" style="color: #3360BC;">{{ item.quantity|floatformat:2 }}</td>
                     <td class="text-center">{{ item.source_bin.code|default:"-" }}</td>
                 </tr>
                 {% endfor %}
@@ -64,12 +64,12 @@
                     <td class="text-center num">{{ forloop.counter }}</td>
                     <td class="font-bold num">{{ move.material.sku|default:"-" }}</td>
                     <td>{{ move.material.name|default:"-" }}</td>
-                    <td class="text-center font-bold num" style="color: var(--brand);">{{ move.quantity|floatformat:2 }}</td>
+                    <td class="text-center font-bold num" style="color: #3360BC;">{{ move.quantity|floatformat:2 }}</td>
                     <td class="text-center">{{ move.source_bin.code|default:"-" }}</td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="5" class="text-center" style="padding: 20px; color: var(--muted);">لا توجد أصناف في هذا الإذن</td>
+                    <td colspan="5" class="text-center" style="padding: 20px; color: #64748B;">لا توجد أصناف في هذا الإذن</td>
                 </tr>
                 {% endfor %}
             {% endif %}

@@ -31,7 +31,7 @@
                 <th>الصنف (Material)</th>
                 <th style="width: 120px;">رمز الصنف (SKU)</th>
                 <th class="text-center" style="width: 120px;">الرف الافتراضي</th>
-                <th class="text-center" style="width: 130px; border-left: 1px solid var(--border); border-right: 1px solid var(--border);">الكمية الفعلية</th>
+                <th class="text-center" style="width: 130px; border-left: 1px solid #E2E8F0; border-right: 1px solid #E2E8F0;">الكمية الفعلية</th>
                 <th class="text-center" style="width: 170px;">ملاحظات</th>
             </tr>
         </thead>
@@ -42,12 +42,12 @@
                 <td class="font-bold">{{ item.name }}</td>
                 <td class="num">{{ item.sku|default:"-" }}</td>
                 <td class="text-center">{{ item.bin_code|default:"-" }}</td>
-                <td style="border-left: 1px solid var(--border); border-right: 1px solid var(--border); height: 34px;"></td>
+                <td style="border-left: 1px solid #E2E8F0; border-right: 1px solid #E2E8F0; height: 34px;"></td>
                 <td></td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="6" class="text-center" style="padding: 24px; color: var(--muted);">لا توجد أصناف مسجلة حالياً في النظام</td>
+                <td colspan="6" class="text-center" style="padding: 24px; color: #64748B;">لا توجد أصناف مسجلة حالياً في النظام</td>
             </tr>
             {% endfor %}
         </tbody>

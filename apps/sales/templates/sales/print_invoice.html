@@ -10,13 +10,13 @@
         gap: 20px;
         margin-top: auto;
         padding-top: 20px;
-        border-top: 1px solid var(--border);
+        border-top: 1px solid #E2E8F0;
         page-break-inside: avoid;
     }
     .qr-box {
         width: 104px;
         height: 104px;
-        border: 1px solid var(--border);
+        border: 1px solid #E2E8F0;
         border-radius: 8px;
         padding: 4px;
         background: #FFFFFF;
@@ -97,7 +97,7 @@
             {% endif %}
             {% empty %}
             <tr>
-                <td colspan="5" class="text-center" style="padding: 20px; color: var(--muted);">لا توجد بنود في هذه الفاتورة</td>
+                <td colspan="5" class="text-center" style="padding: 20px; color: #64748B;">لا توجد بنود في هذه الفاتورة</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -121,8 +121,8 @@
     </div>
 
     <div class="qr-footer-grid">
-        <div style="font-size: 11px; color: var(--muted); max-width: 460px;">
-            <p style="margin: 0 0 4px; color: var(--text); font-weight: 700;">ملاحظات وشروط السداد</p>
+        <div style="font-size: 11px; color: #64748B; max-width: 460px;">
+            <p style="margin: 0 0 4px; color: #1E293B; font-weight: 700;">ملاحظات وشروط السداد</p>
             <p style="margin: 0 0 4px;">شكراً لتعاملكم معنا. يرجى سداد مستحقات الفاتورة خلال المدة المتفق عليها من تاريخ الإصدار.</p>
             <p style="margin: 0;">هذه الفاتورة صادرة إلكترونياً ولا تتطلب توقيعاً يدوياً.</p>
         </div>
