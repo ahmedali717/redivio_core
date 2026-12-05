@@ -41,7 +41,7 @@
                 <td class="font-bold">{{ item.material }}</td>
                 <td class="num">{{ item.sku|default:"-" }}</td>
                 <td class="text-center">{{ item.bin|default:"-" }}</td>
-                <td class="text-center font-bold num" style="color: #3360BC;">{{ item.quantity|floatformat:2 }}</td>
+                <td class="text-center font-bold num" style="color: #3360BC;">{{ item.quantity|floatformat:"2g" }}</td>
             </tr>
             {% empty %}
             <tr>

@@ -54,9 +54,9 @@
                     <span class="font-bold">{{ move.material.name }}</span>
                     <span class="sku-sub">SKU: {{ move.material.sku|default:"-" }}</span>
                 </td>
-                <td class="text-center font-bold num">{{ move.quantity|floatformat:2 }}</td>
-                <td class="text-center num">{{ opco.currency|default:"EGP" }} {% if move.unit_cost %}{{ move.unit_cost|floatformat:2 }}{% elif move.sales_price %}{{ move.sales_price|floatformat:2 }}{% else %}0.00{% endif %}</td>
-                <td class="text-left font-bold num">{{ opco.currency|default:"EGP" }} {{ move.subtotal|floatformat:2 }}</td>
+                <td class="text-center font-bold num">{{ move.quantity|floatformat:"2g" }}</td>
+                <td class="text-center num">{{ opco.currency|default:"EGP" }} {% if move.unit_cost %}{{ move.unit_cost|floatformat:"2g" }}{% elif move.sales_price %}{{ move.sales_price|floatformat:"2g" }}{% else %}0.00{% endif %}</td>
+                <td class="text-left font-bold num">{{ opco.currency|default:"EGP" }} {{ move.subtotal|floatformat:"2g" }}</td>
             </tr>
             {% empty %}
             <tr>
@@ -70,15 +70,15 @@
         <div class="summary-box">
             <div class="summary-line">
                 <span>الإجمالي قبل الضريبة</span>
-                <span class="font-bold num">{{ opco.currency|default:"EGP" }} {{ total_val|floatformat:2 }}</span>
+                <span class="font-bold num">{{ opco.currency|default:"EGP" }} {{ total_val|floatformat:"2g" }}</span>
             </div>
             <div class="summary-line">
                 <span>ضريبة القيمة المضافة</span>
-                <span class="font-bold num">{{ opco.currency|default:"EGP" }} {{ vat_amount|floatformat:2 }}</span>
+                <span class="font-bold num">{{ opco.currency|default:"EGP" }} {{ vat_amount|floatformat:"2g" }}</span>
             </div>
             <div class="summary-line total">
                 <span>الإجمالي النهائي</span>
-                <span class="num">{{ opco.currency|default:"EGP" }} {{ grand_total|floatformat:2 }}</span>
+                <span class="num">{{ opco.currency|default:"EGP" }} {{ grand_total|floatformat:"2g" }}</span>
             </div>
         </div>
     </div>

@@ -57,9 +57,9 @@
                     <span class="font-bold">{{ line.material.name }}</span>
                     {% if line.material.sku %}<span class="sku-sub">SKU: {{ line.material.sku }}</span>{% endif %}
                 </td>
-                <td class="text-center num">{{ line.quantity|floatformat:2 }}</td>
-                <td class="text-center num">{{ line.unit_price|floatformat:2 }}</td>
-                <td class="text-left font-bold num">{{ line.total|floatformat:2 }}</td>
+                <td class="text-center num">{{ line.quantity|floatformat:"2g" }}</td>
+                <td class="text-center num">{{ line.unit_price|floatformat:"2g" }}</td>
+                <td class="text-left font-bold num">{{ line.total|floatformat:"2g" }}</td>
             </tr>
             {% empty %}
             <tr>
@@ -73,15 +73,15 @@
         <div class="summary-box">
             <div class="summary-line">
                 <span>الإجمالي الفرعي</span>
-                <span class="font-bold num">{{ so.total_amount|floatformat:2 }}</span>
+                <span class="font-bold num">{{ so.total_amount|floatformat:"2g" }}</span>
             </div>
             <div class="summary-line">
                 <span>الضريبة</span>
-                <span class="font-bold num">{{ so.tax_amount|default:"0.00"|floatformat:2 }}</span>
+                <span class="font-bold num">{{ so.tax_amount|default:"0.00"|floatformat:"2g" }}</span>
             </div>
             <div class="summary-line total">
                 <span>الإجمالي النهائي</span>
-                <span class="num">{{ so.opco.currency|default:"EGP" }} {% if so.grand_total %}{{ so.grand_total|floatformat:2 }}{% elif so.total_amount %}{{ so.total_amount|floatformat:2 }}{% else %}0.00{% endif %}</span>
+                <span class="num">{{ so.opco.currency|default:"EGP" }} {% if so.grand_total %}{{ so.grand_total|floatformat:"2g" }}{% elif so.total_amount %}{{ so.total_amount|floatformat:"2g" }}{% else %}0.00{% endif %}</span>
             </div>
         </div>
     </div>

@@ -90,9 +90,9 @@
                     <span class="font-bold">{{ line.material.name }}</span>
                     {% if line.material.sku %}<span class="sku-sub">SKU: {{ line.material.sku }}</span>{% endif %}
                 </td>
-                <td class="text-center num">{{ line.shipped_quantity|floatformat:2 }}</td>
-                <td class="text-center num">{{ company.currency|default:"EGP" }} {{ line.unit_price|floatformat:2 }}</td>
-                <td class="text-left font-bold num">{{ company.currency|default:"EGP" }} {% if line.unbilled_quantity_total %}{{ line.unbilled_quantity_total|floatformat:2 }}{% elif line.total %}{{ line.total|floatformat:2 }}{% else %}0.00{% endif %}</td>
+                <td class="text-center num">{{ line.shipped_quantity|floatformat:"2g" }}</td>
+                <td class="text-center num">{{ company.currency|default:"EGP" }} {{ line.unit_price|floatformat:"2g" }}</td>
+                <td class="text-left font-bold num">{{ company.currency|default:"EGP" }} {% if line.unbilled_quantity_total %}{{ line.unbilled_quantity_total|floatformat:"2g" }}{% elif line.total %}{{ line.total|floatformat:"2g" }}{% else %}0.00{% endif %}</td>
             </tr>
             {% endif %}
             {% empty %}
@@ -107,7 +107,7 @@
         <div class="summary-box">
             <div class="summary-line">
                 <span>المجموع الفرعي</span>
-                <span class="font-bold num">{{ company.currency|default:"EGP" }} {{ invoice.total_amount|floatformat:2 }}</span>
+                <span class="font-bold num">{{ company.currency|default:"EGP" }} {{ invoice.total_amount|floatformat:"2g" }}</span>
             </div>
             <div class="summary-line">
                 <span>ضريبة القيمة المضافة</span>
@@ -115,7 +115,7 @@
             </div>
             <div class="summary-line total">
                 <span>الإجمالي المستحق</span>
-                <span class="num">{{ company.currency|default:"EGP" }} {{ invoice.total_amount|floatformat:2 }}</span>
+                <span class="num">{{ company.currency|default:"EGP" }} {{ invoice.total_amount|floatformat:"2g" }}</span>
             </div>
         </div>
     </div>

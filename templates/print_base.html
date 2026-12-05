@@ -32,7 +32,16 @@
             font-family: 'Montserrat', 'Cairo', sans-serif;
             font-variant-numeric: tabular-nums;
             direction: ltr;
+            white-space: nowrap;
+        }
+
+        span.num {
             display: inline-block;
+        }
+
+        td.num, th.num {
+            display: table-cell;
+            white-space: nowrap;
         }
 
         /* Print Action Toolbar (Hidden on Paper/PDF) */

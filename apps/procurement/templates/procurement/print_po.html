@@ -58,10 +58,10 @@
                     <span class="font-bold">{{ line.material.name }}</span>
                     <span class="sku-sub">SKU: {{ line.material.sku|default:"-" }}</span>
                 </td>
-                <td class="text-center num">{{ line.quantity|floatformat:2 }}</td>
-                <td class="text-center num">{{ line.unit_price|floatformat:2 }}</td>
+                <td class="text-center num">{{ line.quantity|floatformat:"2g" }}</td>
+                <td class="text-center num">{{ line.unit_price|floatformat:"2g" }}</td>
                 <td class="text-left font-bold num">
-                    {% if line.line_total %}{{ line.line_total|floatformat:2 }}{% else %}{% widthratio line.quantity 1 line.unit_price %}{% endif %}
+                    {% if line.line_total %}{{ line.line_total|floatformat:"2g" }}{% else %}{% widthratio line.quantity 1 line.unit_price %}{% endif %}
                 </td>
             </tr>
             {% empty %}
@@ -76,15 +76,15 @@
         <div class="summary-box">
             <div class="summary-line">
                 <span>الإجمالي قبل الضريبة</span>
-                <span class="font-bold num">{% if po.subtotal %}{{ po.subtotal|floatformat:2 }}{% elif po.extra_data.subtotal %}{{ po.extra_data.subtotal|floatformat:2 }}{% else %}0.00{% endif %}</span>
+                <span class="font-bold num">{% if po.subtotal %}{{ po.subtotal|floatformat:"2g" }}{% elif po.extra_data.subtotal %}{{ po.extra_data.subtotal|floatformat:"2g" }}{% else %}0.00{% endif %}</span>
             </div>
             <div class="summary-line">
                 <span>الضريبة ({% if po.tax_rate %}{{ po.tax_rate }}{% elif po.extra_data.tax_rate %}{{ po.extra_data.tax_rate }}{% else %}0{% endif %}%)</span>
-                <span class="font-bold num">{% if po.tax_amount %}{{ po.tax_amount|floatformat:2 }}{% elif po.extra_data.tax_amount %}{{ po.extra_data.tax_amount|floatformat:2 }}{% else %}0.00{% endif %}</span>
+                <span class="font-bold num">{% if po.tax_amount %}{{ po.tax_amount|floatformat:"2g" }}{% elif po.extra_data.tax_amount %}{{ po.extra_data.tax_amount|floatformat:"2g" }}{% else %}0.00{% endif %}</span>
             </div>
             <div class="summary-line total">
                 <span>الإجمالي النهائي</span>
-                <span class="num">{% if po.currency %}{{ po.currency }}{% elif po.opco.currency %}{{ po.opco.currency }}{% else %}EGP{% endif %} {% if po.grand_total %}{{ po.grand_total|floatformat:2 }}{% elif po.extra_data.grand_total %}{{ po.extra_data.grand_total|floatformat:2 }}{% elif po.total_amount %}{{ po.total_amount|floatformat:2 }}{% else %}0.00{% endif %}</span>
+                <span class="num">{% if po.currency %}{{ po.currency }}{% elif po.opco.currency %}{{ po.opco.currency }}{% else %}EGP{% endif %} {% if po.grand_total %}{{ po.grand_total|floatformat:"2g" }}{% elif po.extra_data.grand_total %}{{ po.extra_data.grand_total|floatformat:"2g" }}{% elif po.total_amount %}{{ po.total_amount|floatformat:"2g" }}{% else %}0.00{% endif %}</span>
             </div>
         </div>
     </div>
