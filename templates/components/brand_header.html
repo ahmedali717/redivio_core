@@ -174,9 +174,9 @@
         <!-- User Avatar Dropdown -->
         <div class="relative brand-user-container">
             <button type="button" @click="showUserMenu = !showUserMenu"
-                    class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white transition-transform active:scale-95"
-                    :style="theme === 'dark' ? 'background-color: #3360BC;' : 'background-color: #000000;'">
-                [[ userInitials ]]
+                    class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-transform active:scale-95 shadow-sm"
+                    style="background-color: #3360BC !important; color: #FFFFFF !important;">
+                <span style="color: #FFFFFF !important;">[[ userInitials ]]</span>
             </button>
 
             <div v-if="showUserMenu"
