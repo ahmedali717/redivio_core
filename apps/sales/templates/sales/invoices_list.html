@@ -22,46 +22,37 @@
     </div>
 
     <!-- Summary KPI Cards (Unified 3-Color: Blue, Gray, White) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- 1. Total Receivables / Unpaid -->
-        <div class="liquid-glass-card rounded-[2rem] p-6 relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'المتبقي للتحصيل (مديونيات)' : 'Unpaid Balance' ]]</h4>
-                    <p class="text-2xl font-black text-blue-400 tech-font">[[ formatNumber(totalUnpaidInvoices) ]] <span class="text-xs">EGP</span></p>
-                </div>
-                <div class="w-12 h-12 bg-blue-600/15 border border-blue-500/30 rounded-2xl flex items-center justify-center text-blue-400 shadow-md">
-                    <i class="fas fa-hand-holding-dollar text-xl text-blue-400"></i>
-                </div>
+        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'المتبقي للتحصيل (مديونيات)' : 'Unpaid balance' ]]</h4>
+                <p class="text-2xl font-bold tabular-nums" style="color: #3360BC;">[[ formatNumber(totalUnpaidInvoices) ]] <span class="text-xs font-semibold">EGP</span></p>
+            </div>
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
             </div>
         </div>
 
         <!-- 2. Total Paid / Collected -->
-        <div class="liquid-glass-card rounded-[2rem] p-6 relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'إجمالي ما تم تحصيله' : 'Total Paid / Collected' ]]</h4>
-                    <p class="text-2xl font-black text-[var(--heading-color)] tech-font">[[ formatNumber(totalPaidInvoices) ]] <span class="text-xs">EGP</span></p>
-                </div>
-                <div class="w-12 h-12 bg-slate-800/80 border border-slate-600/30 rounded-2xl flex items-center justify-center text-white shadow-md">
-                    <i class="fas fa-shield-check text-xl text-slate-200"></i>
-                </div>
+        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'إجمالي ما تم تحصيله' : 'Total paid / collected' ]]</h4>
+                <p class="text-2xl font-bold tabular-nums">[[ formatNumber(totalPaidInvoices) ]] <span class="text-xs font-semibold brand-muted">EGP</span></p>
+            </div>
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(16,185,129,0.12); color: #059669;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
             </div>
         </div>
 
         <!-- 3. Invoices Count -->
-        <div class="liquid-glass-card rounded-[2rem] p-6 relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between">
-                <div>
-                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'إجمالي الفواتير الصادرة' : 'Total Invoices' ]]</h4>
-                    <p class="text-2xl font-black text-[var(--heading-color)] tech-font">[[ salesInvoices ? salesInvoices.length : 0 ]]</p>
-                </div>
-                <div class="w-12 h-12 bg-blue-600/15 border border-blue-500/30 rounded-2xl flex items-center justify-center text-blue-400 shadow-md">
-                    <i class="fas fa-receipt text-xl text-blue-400"></i>
-                </div>
+        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
+            <div>
+                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'إجمالي الفواتير الصادرة' : 'Total invoices' ]]</h4>
+                <p class="text-2xl font-bold tabular-nums">[[ salesInvoices ? salesInvoices.length : 0 ]]</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
             </div>
         </div>
     </div>
