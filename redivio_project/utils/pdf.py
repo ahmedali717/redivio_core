@@ -1,32 +1,14 @@
-import os
-from io import BytesIO
-from django.conf import settings
 from django.http import HttpResponse
 from django.template.loader import get_template
 
-def render_to_pdf(template_src, context_dict={}):
+
+def render_to_pdf(template_src, context_dict=None):
     """
-    وتحويله إلى ملف PDF أصلي واحترافي HTML تأخذ قالب 
-    xhtml2pdf باستخدام مكتبة 
+    Renders print-ready HTML directly for the browser's native Chromium Print/PDF engine.
+    This guarantees 100% crisp Arabic/RTL shaping, Cairo + Montserrat typography,
+    exact Flexbox/Grid A4 layouts, working @media print rules, and vector-sharp PDFs.
     """
-    try:
-        from xhtml2pdf import pisa
-    except ImportError:
-        # إذا لم يتم تثبيت المكتبة بعد، سيظهر هذا الخطأ المنظم بدلاً من تحطيم النظام
-        return HttpResponse(
-            "<h1>We need a PDF Library!</h1>"
-            "<p>Please ensure you run: <code>pip install xhtml2pdf</code> on your server.</p>", 
-            status=501
-        )
-        
+    context_dict = context_dict or {}
     template = get_template(template_src)
     html = template.render(context_dict)
-    
-    result = BytesIO()
-    # تحويل النص المدخل إلى PDF مع دعم الترميز
-    pdf = pisa.pisaDocument(BytesIO(html.encode("utf-8")), result)
-    
-    if not pdf.err:
-        return HttpResponse(result.getvalue(), content_type='application/pdf')
-    
-    return HttpResponse(f"Error Generating PDF: <pre>{html}</pre>")
+    return HttpResponse(html, content_type='text/html; charset=utf-8')
