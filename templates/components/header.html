@@ -232,44 +232,12 @@
                 </div>
             </div>
 
-            <!-- ✨ Switch to New Brand UI Button -->
-            <button @click="toggleUiVersion()"
-                    :title="isArabic ? 'التبديل لتصميم Redivio Brand الجديد' : 'Switch to New Redivio Brand UI'"
-                    class="hidden sm:inline-flex items-center gap-1.5 px-3 h-10 rounded-full bg-[#3360BC]/20 hover:bg-[#3360BC] text-blue-300 hover:text-white border border-[#3360BC]/40 text-xs font-bold transition-all shadow-sm backdrop-blur-md">
-                <i class="fas fa-sparkles text-[11px]"></i>
-                <span>[[ isArabic ? 'التصميم الجديد' : 'Brand UI' ]]</span>
-            </button>
-
-            <!-- ✨ Instant Switch to New Brand UI -->
-            <button @click="toggleUiVersion()"
-                    :title="isArabic ? 'التبديل إلى التصميم المؤسسي الجديد (Redivio Brand UI)' : 'Switch to New Redivio Brand UI'"
-                    class="hidden md:inline-flex items-center gap-2 h-10 px-3.5 rounded-full bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold transition-all shadow-md border border-white/15">
-                <i class="fas fa-sparkles text-[11px]"></i>
-                <span>[[ isArabic ? 'التصميم الجديد' : 'New Brand UI' ]]</span>
-            </button>
-
-            <!-- 🎨 Switch to New Brand UI Button -->
-            <button @click="toggleUiVersion()"
-                    :title="isArabic ? 'تجربة التصميم الجديد (Redivio Brand UI)' : 'Switch to New Brand UI'"
-                    class="hidden md:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[#3360BC]/20 hover:bg-[#3360BC] text-blue-300 hover:text-white transition-all border border-[#3360BC]/40 shadow-sm text-xs font-bold backdrop-blur-md">
-                <i class="fas fa-sparkles text-[11px]"></i>
-                <span>[[ isArabic ? 'التصميم الجديد' : 'New Brand UI' ]]</span>
-            </button>
-
-            <!-- 🎨 Instant Switch to New Redivio Brand UI -->
+            <!-- ✨ Instant Switch to New Redivio Brand UI -->
             <button type="button" @click="toggleUiVersion()"
                     :title="isArabic ? 'التبديل إلى التصميم الجديد (Redivio Brand UI)' : 'Switch to New Redivio Brand UI'"
-                    class="hidden md:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold transition-all shadow-sm">
+                    class="hidden sm:inline-flex items-center gap-1.5 px-3.5 h-10 rounded-full bg-[#3360BC] hover:bg-[#284F9E] text-white transition-all shadow-sm text-xs font-bold border border-white/15">
                 <i class="fas fa-sparkles text-[11px]"></i>
                 <span>[[ isArabic ? 'التصميم الجديد' : 'New Brand UI' ]]</span>
-            </button>
-
-            <!-- ✨ Switch to New Brand UI Button -->
-            <button @click="toggleUiVersion()"
-                    :title="isArabic ? 'التبديل إلى التصميم الجديد (Redivio Brand UI)' : 'Switch to New Redivio Brand UI'"
-                    class="px-3 h-10 rounded-full bg-[#3360BC]/20 hover:bg-[#3360BC] text-blue-300 hover:text-white transition-all flex items-center gap-1.5 border border-[#3360BC]/40 shadow-sm text-xs font-bold backdrop-blur-md">
-                <i class="fas fa-sparkles text-xs"></i>
-                <span class="hidden xl:inline">[[ isArabic ? 'التصميم الجديد' : 'New UI' ]]</span>
             </button>
 
             <!-- 🌓 Dark / Light Mode Toggle Button -->
