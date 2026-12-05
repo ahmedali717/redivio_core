@@ -55,7 +55,7 @@
                     <span class="sku-sub">SKU: {{ move.material.sku|default:"-" }}</span>
                 </td>
                 <td class="text-center font-bold num">{{ move.quantity|floatformat:2 }}</td>
-                <td class="text-center num">{{ opco.currency|default:"EGP" }} {{ move.unit_cost|default:move.sales_price|floatformat:2 }}</td>
+                <td class="text-center num">{{ opco.currency|default:"EGP" }} {% if move.unit_cost %}{{ move.unit_cost|floatformat:2 }}{% elif move.sales_price %}{{ move.sales_price|floatformat:2 }}{% else %}0.00{% endif %}</td>
                 <td class="text-left font-bold num">{{ opco.currency|default:"EGP" }} {{ move.subtotal|floatformat:2 }}</td>
             </tr>
             {% empty %}

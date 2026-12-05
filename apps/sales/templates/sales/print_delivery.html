@@ -1,5 +1,5 @@
 {% extends "print_base.html" %}
-{% block doc_title %}إذن صرف مخزني - {{ delivery.delivery_number|default:delivery.id }}{% endblock %}
+{% block doc_title %}إذن صرف مخزني - {% if delivery.delivery_number %}{{ delivery.delivery_number }}{% else %}{{ delivery.id }}{% endif %}{% endblock %}
 
 {% block paper_content %}
     <div class="doc-header">
@@ -19,7 +19,7 @@
         <div class="doc-meta">
             <h2 class="doc-title">إذن صرف مخزني</h2>
             <div class="doc-subtitle">Delivery Note (GDN)</div>
-            <div class="doc-number">#{{ delivery.delivery_number|default:delivery.id }}</div>
+            <div class="doc-number">#{% if delivery.delivery_number %}{{ delivery.delivery_number }}{% else %}{{ delivery.id }}{% endif %}</div>
             <div class="doc-date">التاريخ: <span class="num">{{ delivery.date|date:"Y-m-d H:i" }}</span></div>
         </div>
     </div>

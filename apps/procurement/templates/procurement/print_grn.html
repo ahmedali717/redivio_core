@@ -27,7 +27,7 @@
     <div class="info-grid">
         <div class="info-card">
             <div class="info-label">المورد (Vendor)</div>
-            <div class="info-value">{{ receipt.po.vendor.name|default:receipt.manual_contact_name|default:"-" }}</div>
+            <div class="info-value">{% if receipt.po.vendor.name %}{{ receipt.po.vendor.name }}{% elif receipt.manual_contact_name %}{{ receipt.manual_contact_name }}{% else %}-{% endif %}</div>
             {% if receipt.po.vendor.tax_number %}
                 <div class="info-sub">الرقم الضريبي: <span class="num">{{ receipt.po.vendor.tax_number }}</span></div>
             {% endif %}

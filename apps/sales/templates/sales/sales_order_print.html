@@ -81,7 +81,7 @@
             </div>
             <div class="summary-line total">
                 <span>الإجمالي النهائي</span>
-                <span class="num">{{ so.opco.currency|default:"EGP" }} {{ so.grand_total|default:so.total_amount|floatformat:2 }}</span>
+                <span class="num">{{ so.opco.currency|default:"EGP" }} {% if so.grand_total %}{{ so.grand_total|floatformat:2 }}{% elif so.total_amount %}{{ so.total_amount|floatformat:2 }}{% else %}0.00{% endif %}</span>
             </div>
         </div>
     </div>

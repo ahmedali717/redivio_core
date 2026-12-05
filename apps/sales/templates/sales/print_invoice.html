@@ -52,7 +52,7 @@
             <div class="doc-subtitle">Tax Invoice</div>
             <div class="doc-number">#{{ invoice.invoice_number }}</div>
             <div class="doc-date">التاريخ: <span class="num">{{ invoice.date|date:"Y-m-d" }}</span></div>
-            <span class="status-badge">{{ invoice.get_status_display|default:invoice.status }}</span>
+            <span class="status-badge">{% if invoice.get_status_display %}{{ invoice.get_status_display }}{% else %}{{ invoice.status }}{% endif %}</span>
         </div>
     </div>
 
@@ -67,7 +67,7 @@
             <div class="info-label">تفاصيل الفاتورة (Invoice Details)</div>
             <div class="info-value num">{{ invoice.invoice_number }}</div>
             <div class="info-sub">تاريخ الإصدار: <span class="num">{{ invoice.date|date:"Y-m-d" }}</span></div>
-            <div class="info-sub">حالة السداد: {{ invoice.get_status_display|default:invoice.status }}</div>
+            <div class="info-sub">حالة السداد: {% if invoice.get_status_display %}{{ invoice.get_status_display }}{% else %}{{ invoice.status }}{% endif %}</div>
         </div>
     </div>
 
@@ -92,7 +92,7 @@
                 </td>
                 <td class="text-center num">{{ line.shipped_quantity|floatformat:2 }}</td>
                 <td class="text-center num">{{ company.currency|default:"EGP" }} {{ line.unit_price|floatformat:2 }}</td>
-                <td class="text-left font-bold num">{{ company.currency|default:"EGP" }} {{ line.unbilled_quantity_total|default:line.total|floatformat:2 }}</td>
+                <td class="text-left font-bold num">{{ company.currency|default:"EGP" }} {% if line.unbilled_quantity_total %}{{ line.unbilled_quantity_total|floatformat:2 }}{% elif line.total %}{{ line.total|floatformat:2 }}{% else %}0.00{% endif %}</td>
             </tr>
             {% endif %}
             {% empty %}
