@@ -1,10 +1,15 @@
-<aside class="brand-sidebar shrink-0 hidden md:flex flex-col h-[calc(100vh-4rem)] sticky top-16 z-30 select-none transition-all duration-200 ease-out"
+<!-- Zero-Jitter Sidebar Wrapper: Fixed 68px rail spacer when auto-hiding, floats smoothly over content on hover without pushing/squeezing main screen -->
+<div class="hidden md:block shrink-0 relative transition-all duration-200"
+     :class="brandSidebarCollapsed ? 'w-[68px]' : 'w-64'" v-cloak>
+<aside class="brand-sidebar flex flex-col select-none transition-all duration-200 ease-out"
        @mouseenter="brandSidebarHovered = true"
        @mouseleave="brandSidebarHovered = false"
        :class="[
-           isArabic ? 'border-l border-r-0' : 'border-r',
-           !isBrandSidebarOpen ? 'w-[68px]' : 'w-64'
-       ]" v-cloak>
+           isArabic ? 'border-l border-r-0 right-0' : 'border-r left-0',
+           brandSidebarCollapsed && brandSidebarHovered
+               ? 'fixed top-16 bottom-0 z-40 w-64 shadow-2xl'
+               : (brandSidebarCollapsed ? 'w-[68px] h-[calc(100vh-4rem)] sticky top-16 z-30' : 'w-64 h-[calc(100vh-4rem)] sticky top-16 z-30')
+       ]">
 
     <nav class="flex-1 overflow-y-auto py-4 space-y-1" :class="!isBrandSidebarOpen ? 'px-2' : 'px-3'">
         <!-- Home / Overview -->
@@ -223,3 +228,4 @@
         </div>
     </div>
 </aside>
+</div>

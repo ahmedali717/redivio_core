@@ -1,10 +1,11 @@
-<header class="brand-header h-16 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 transition-colors" v-cloak>
+<header class="brand-header h-16 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-50 transition-colors" v-cloak>
     <!-- Left: Sidebar Toggle + Official REDIVIO Wordmark + Global Search -->
     <div class="flex items-center gap-3 lg:gap-5 flex-1 min-w-0">
-        <!-- Sidebar Collapse / Expand Toggle Button (2D Lucide PanelLeft) -->
+        <!-- Sidebar Pin / Auto-Collapse Toggle Button (2D Lucide PanelLeft) -->
         <button type="button" @click="toggleBrandSidebar()"
-                :title="brandSidebarCollapsed ? (isArabic ? 'إظهار القائمة الجانبية' : 'Expand sidebar') : (isArabic ? 'إخفاء القائمة الجانبية' : 'Collapse sidebar')"
+                :title="brandSidebarCollapsed ? (isArabic ? 'تثبيت القائمة الجانبية مفتوحة' : 'Pin sidebar open') : (isArabic ? 'تفعيل الإخفاء التلقائي للقائمة' : 'Enable auto-hide sidebar')"
                 class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors brand-hover"
+                :style="!brandSidebarCollapsed ? 'background: rgba(51,96,188,0.10); color: #3360BC; border-color: rgba(51,96,188,0.35);' : ''"
                 :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
             <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <rect width="18" height="18" x="3" y="3" rx="2"/>

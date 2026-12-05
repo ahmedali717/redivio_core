@@ -1,10 +1,10 @@
-﻿<div v-if="showModal" class="fixed inset-0 z-[20000] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" :dir="isArabic ? 'rtl' : 'ltr'" v-cloak>
+<div v-if="showModal" class="fixed inset-0 z-[20000] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-fade-in" :dir="isArabic ? 'rtl' : 'ltr'" v-cloak>
     
     <template v-if="modalType === 'material'">
         {% include "components/item_master_modal.html" %}
     </template>
 
-    <div v-else :class="['bg-white dark:bg-slate-900 transform transition-all scale-100 overflow-y-auto', ['stock_entry', 'po', 'pr', 'rfq', 'sq', 'matrix', 'rtv', 'transfer', 'scrap', 'view_po', 'salesorder', 'delivery', 'receive_goods', 'journal_entry', 'payment_entry', 'purchase_invoice', 'sales_invoice', 'vendor', 'category', 'customer', 'contracting_project', 'contracting_contract', 'contracting_abstract', 'contracting_check', 'contracting_custody', 'contracting_payment_request', 'contracting_fabrication', 'contracting_mo', 'contracting_loading_note'].includes(modalType) ? 'fixed inset-0 w-full h-full min-h-screen max-w-full rounded-none p-6 md:p-10 z-[10000] m-0 border-0 bg-slate-50 dark:bg-slate-950' : 'w-full max-w-4xl rounded-3xl shadow-2xl p-6 md:p-8 max-h-[92vh]']">
+    <div v-else :class="['bg-white dark:bg-[#0D0F12] transform transition-all scale-100 overflow-y-auto', ['stock_entry', 'po', 'pr', 'rfq', 'sq', 'matrix', 'rtv', 'transfer', 'scrap', 'view_po', 'salesorder', 'so', 'delivery', 'receive_goods', 'journal_entry', 'payment_entry', 'purchase_invoice', 'sales_invoice', 'vendor', 'category', 'customer', 'contracting_project', 'contracting_contract', 'contracting_abstract', 'contracting_check', 'contracting_custody', 'contracting_payment_request', 'contracting_fabrication', 'contracting_mo', 'contracting_loading_note'].includes(modalType) ? 'fixed inset-0 w-screen h-screen max-w-none rounded-none p-6 md:p-10 z-[20050] m-0 border-0 bg-[#F8FAFC] dark:bg-[#0D0F12]' : 'w-full max-w-4xl rounded-2xl shadow-2xl p-6 md:p-8 max-h-[92vh]']">
         
         <div class="flex justify-between items-center mb-6 border-b border-gray-200 dark:border-white/10 pb-4">
             <h3 class="text-lg font-bold flex items-center gap-2.5">
