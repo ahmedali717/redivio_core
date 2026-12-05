@@ -1,34 +1,32 @@
 <div class="space-y-6 animate-in slide-in-from-bottom-4 duration-500 pb-10">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl font-black shadow-sm border border-teal-100">
-                <i class="fas fa-money-check-dollar"></i>
+    <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
             </div>
             <div>
-                <div class="flex items-center gap-2">
-                    <h2 class="text-2xl font-black text-slate-800 tracking-tight">[[ isArabic ? "سندات القبض والصرف (Payment Entries)" : "Payment Entries" ]]</h2>
-                    <i class="fas fa-circle-info text-slate-400 hover:text-slate-600 text-xs cursor-help"
-                       :title="isArabic ? 'إدارة تحصيلات العملاء، سدادات الموردين، والتحويلات النقدية بين الصناديق والبنوك' : 'Customer receipts, vendor payments, and cash/bank internal transfers'"></i>
-                </div>
+                <h2 class="text-xl font-bold tracking-tight">[[ isArabic ? "سندات القبض والصرف" : "Payments" ]]</h2>
+                <p class="text-xs brand-muted mt-0.5">[[ isArabic ? 'تحصيلات العملاء، سدادات الموردين، والتحويلات النقدية' : 'Customer receipts, vendor payments, and cash/bank transfers' ]]</p>
             </div>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-            <button @click="openNewPaymentModal('RECEIVE')"
-                class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
-                <i class="fas fa-arrow-down"></i>
-                <span>[[ isArabic ? "سند قبض (عميل)" : "Receive" ]]</span>
+            <button type="button" @click="openNewPaymentModal('RECEIVE')"
+                style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
+                class="text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                <span>[[ isArabic ? "سند قبض" : "Receive" ]]</span>
             </button>
-            <button @click="openNewPaymentModal('PAY')"
-                class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
-                <i class="fas fa-arrow-up"></i>
-                <span>[[ isArabic ? "سند صرف (مورد)" : "Pay" ]]</span>
+            <button type="button" @click="openNewPaymentModal('PAY')"
+                class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                <span>[[ isArabic ? "سند صرف" : "Pay" ]]</span>
             </button>
-            <button @click="openNewPaymentModal('INTERNAL_TRANSFER')"
-                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
-                <i class="fas fa-exchange-alt"></i>
-                <span>[[ isArabic ? "تحويل نقدية / بنك" : "Transfer" ]]</span>
+            <button type="button" @click="openNewPaymentModal('INTERNAL_TRANSFER')"
+                class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                <span>[[ isArabic ? "تحويل نقدية" : "Transfer" ]]</span>
             </button>
         </div>
     </div>

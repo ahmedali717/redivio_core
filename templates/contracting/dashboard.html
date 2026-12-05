@@ -1,46 +1,44 @@
 {% verbatim %}
 <div class="contracting-dashboard-wrapper space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-10" :dir="isArabic ? 'rtl' : 'ltr'">
     
-    <!-- 🏁 1. Header Control Bar (60-30-10 Design - Symmetrical Blueprint) -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 shadow-xs gap-6">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20 flex items-center justify-center text-xl shrink-0">
-                <i class="fas fa-city"></i>
+    <!-- 🏁 1. Header Control Bar -->
+    <div class="brand-surface bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
             </div>
             <div>
-                <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight" v-text="isArabic ? 'إدارة المقاولات والمشاريع (RCMS)' : 'RCMS Control Center'"></h1>
-                <p class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-2 mt-1">
-                    <span class="flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-                    </span>
-                    <span v-text="isArabic ? 'متابعة المشاريع الإنشائية، المقايسات، أوامر التصنيع، المستخلصات والعهد' : 'Contracting & Project Management System'"></span>
-                </p>
+                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'المقاولات والمشاريع' : 'Contracting'"></h1>
+                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'متابعة المشاريع الإنشائية، المقايسات، أوامر التصنيع، المستخلصات والعهد' : 'Projects, contracts, fabrication, loading notes & abstracts'"></p>
             </div>
         </div>
         
         <!-- Quick Control Actions -->
-        <div class="flex flex-wrap gap-2.5">
-            <button @click="openModal('contracting_project')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-plus"></i> <span v-text="isArabic ? 'مشروع جديد' : 'New Project'"></span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="openModal('contracting_project')" style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'" class="text-white px-4 py-2 rounded-lg shadow-sm transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span v-text="isArabic ? 'مشروع جديد' : 'New project'"></span>
             </button>
-            <button @click="openModal('contracting_contract')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-file-contract"></i> <span v-text="isArabic ? 'عقد مقاولة' : 'Contract'"></span>
+            <button type="button" @click="openModal('contracting_contract')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span v-text="isArabic ? 'عقد مقاولة' : 'Contract'"></span>
             </button>
-            <button @click="contractingTab = 'fabrication'; openModal('contracting_fabrication')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-industry"></i> <span v-text="isArabic ? 'أمر تصنيع' : 'Fabrication'"></span>
+            <button type="button" @click="contractingTab = 'fabrication'; openModal('contracting_fabrication')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>
+                <span v-text="isArabic ? 'أمر تصنيع' : 'Fabrication'"></span>
             </button>
-            <button @click="contractingTab = 'loading_notes'; openModal('contracting_loading_note')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-truck-fast"></i> <span v-text="isArabic ? 'إذن تحميل' : 'Loading Note'"></span>
+            <button type="button" @click="contractingTab = 'loading_notes'; openModal('contracting_loading_note')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                <span v-text="isArabic ? 'إذن تحميل' : 'Loading note'"></span>
             </button>
-            <button @click="fetchContractingData" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 p-2.5 rounded-xl shadow-xs transition-all text-xs font-bold active:scale-[0.98]" :title="isArabic ? 'تحديث البيانات' : 'Refresh Data'">
-                <i class="fas fa-rotate" :class="loading ? 'animate-spin' : ''"></i>
+            <button type="button" @click="fetchContractingData" class="brand-hover border border-gray-200 dark:border-white/10 p-2 rounded-lg transition-colors text-xs" :title="isArabic ? 'تحديث البيانات' : 'Refresh'">
+                <svg class="w-4 h-4" :class="loading ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
             </button>
         </div>
     </div>
 
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher -->
-    <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
+    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI — available in Brand Sidebar) -->
+    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
         <button @click="contractingTab = 'dashboard'" :class="contractingTab === 'dashboard' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
             <i class="fas fa-chart-pie"></i> <span v-text="isArabic ? 'نظرة عامة' : 'Overview'"></span>
         </button>

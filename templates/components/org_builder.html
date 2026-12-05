@@ -7,20 +7,22 @@
         <div class="bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200/80 p-4 mb-8 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm z-30">
             <!-- Left: View Mode Segmented Controls & Mass Upload Dropdown (Item 05) -->
             <div class="flex items-center gap-2">
-                <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200/50">
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-gray-200">
                     <button type="button" 
                             @click="orgViewMode = 'tree'" 
-                            :class="orgViewMode === 'tree' ? 'bg-blue-600 text-white shadow-sm font-bold' : 'text-slate-600 hover:bg-slate-200/50'" 
-                            class="px-4 py-2 rounded-lg text-xs transition-all flex items-center gap-2 cursor-pointer border-0">
-                        <i class="fas fa-sitemap"></i> 
-                        <span>[[ isArabic ? 'المخطط الهيكلي' : 'Tree View' ]]</span>
+                            :style="orgViewMode === 'tree' ? 'background-color: #3360BC; color: #fff;' : ''"
+                            :class="orgViewMode === 'tree' ? 'font-semibold shadow-sm' : 'text-gray-600 hover:bg-gray-200/60'" 
+                            class="px-3.5 py-1.5 rounded-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer border-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="6" height="6" x="9" y="2" rx="1"/><rect width="6" height="6" x="2" y="16" rx="1"/><rect width="6" height="6" x="16" y="16" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+                        <span>[[ isArabic ? 'المخطط الهيكلي' : 'Tree view' ]]</span>
                     </button>
                     <button type="button" 
                             @click="orgViewMode = 'list'" 
-                            :class="orgViewMode === 'list' ? 'bg-blue-600 text-white shadow-sm font-bold' : 'text-slate-600 hover:bg-slate-200/50'" 
-                            class="px-4 py-2 rounded-lg text-xs transition-all flex items-center gap-2 cursor-pointer border-0">
-                        <i class="fas fa-list-ul"></i> 
-                        <span>[[ isArabic ? 'عرض الجدول' : 'List View' ]]</span>
+                            :style="orgViewMode === 'list' ? 'background-color: #3360BC; color: #fff;' : ''"
+                            :class="orgViewMode === 'list' ? 'font-semibold shadow-sm' : 'text-gray-600 hover:bg-gray-200/60'" 
+                            class="px-3.5 py-1.5 rounded-md text-xs transition-colors flex items-center gap-1.5 cursor-pointer border-0">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                        <span>[[ isArabic ? 'عرض الجدول' : 'List view' ]]</span>
                     </button>
                 </div>
 
