@@ -1,119 +1,99 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+{% extends "print_base.html" %}
+{% block doc_title %}أمر بيع - {{ so.so_number }}{% endblock %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>أمر بيع رقم {{ so.so_number }}</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            padding: 20px;
-        }
-
-        .header {
-            display: flex;
-            justify-content: space-between;
-            border-bottom: 2px solid #333;
-            padding-bottom: 10px;
-        }
-
-        .info-section {
-            margin-top: 20px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 30px;
-        }
-
-        th,
-        td {
-            border: 1px solid #ddd;
-            padding: 10px;
-            text-align: center;
-        }
-
-        th {
-            background-color: #f8f9fa;
-        }
-
-        .totals {
-            margin-top: 20px;
-            text-align: left;
-            padding-left: 50px;
-        }
-
-        @media print {
-            .no-print {
-                display: none;
-            }
-        }
-    </style>
-</head>
-
-<body>
-    <div class="no-print" style="margin-bottom: 20px;">
-        <button onclick="window.print()"
-            style="padding: 10px 20px; background: #28a745; color: white; border: none; cursor: pointer;">طباعة
-            الآن</button>
-    </div>
-
-    <div class="header">
-        <div>
-            <h1>أمر بيع (Sales Order)</h1>
-            <p>رقم الأمر: <strong>{{ so.so_number }}</strong></p>
-            <p>التاريخ: {{ so.date|date:"Y-m-d" }}</p>
-        </div>
-        <div style="text-align: left;">
+{% block paper_content %}
+    <div class="doc-header">
+        <div class="company-block">
             {% if so.opco.logo %}
-            <img src="{{ so.opco.logo.url }}" style="max-height: 80px;">
+                <img src="{{ so.opco.logo.url }}" class="company-logo" alt="{{ so.opco.name }}">
             {% endif %}
-            <h3>{{ so.opco.name }}</h3>
+            <div>
+                <h1 class="company-name">{{ so.opco.name }}</h1>
+                <div class="company-meta">
+                    {% if so.opco.cr_number %}<div>سجل تجاري: <span class="num">{{ so.opco.cr_number }}</span></div>{% endif %}
+                    {% if so.opco.tax_id %}<div>رقم ضريبي: <span class="num">{{ so.opco.tax_id }}</span></div>{% endif %}
+                    {% if so.opco.address %}<div>{{ so.opco.address }}</div>{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="doc-meta">
+            <h2 class="doc-title">أمر بيع</h2>
+            <div class="doc-subtitle">Sales Order</div>
+            <div class="doc-number">#{{ so.so_number }}</div>
+            <div class="doc-date">التاريخ: <span class="num">{{ so.date|date:"Y-m-d" }}</span></div>
+            {% if so.status %}<span class="status-badge">{{ so.status }}</span>{% endif %}
         </div>
     </div>
 
-    <div class="info-section">
-        <div>
-            <h4>بيانات العميل:</h4>
-            <p>الاسم: {{ so.customer.name }}</p>
-            <p>الهاتف: {{ so.customer.phone|default:"---" }}</p>
+    <div class="info-grid">
+        <div class="info-card">
+            <div class="info-label">بيانات العميل (Customer)</div>
+            <div class="info-value">{{ so.customer.name }}</div>
+            <div class="info-sub">هاتف: <span class="num">{{ so.customer.phone|default:"-" }}</span></div>
+            {% if so.customer.tax_id %}<div class="info-sub">الرقم الضريبي: <span class="num">{{ so.customer.tax_id }}</span></div>{% endif %}
         </div>
-        <div style="text-align: left;">
-            <h4>الحالة:</h4>
-            <p>{{ so.status }}</p>
+        <div class="info-card">
+            <div class="info-label">تفاصيل الطلب (Order Info)</div>
+            <div class="info-value num">{{ so.so_number }}</div>
+            <div class="info-sub">الحالة: {{ so.status }}</div>
         </div>
     </div>
 
-    <table>
+    <table class="doc-table">
         <thead>
             <tr>
-                <th>الصنف</th>
-                <th>الكمية</th>
-                <th>سعر الوحدة</th>
-                <th>الإجمالي</th>
+                <th class="text-center" style="width: 44px;">#</th>
+                <th>الصنف (Material)</th>
+                <th class="text-center" style="width: 90px;">الكمية</th>
+                <th class="text-center" style="width: 120px;">سعر الوحدة</th>
+                <th class="text-left" style="width: 135px;">الإجمالي</th>
             </tr>
         </thead>
         <tbody>
             {% for line in lines %}
             <tr>
-                <td>{{ line.material.name }}</td>
-                <td>{{ line.quantity }}</td>
-                <td>{{ line.unit_price }}</td>
-                <td>{{ line.total }}</td>
+                <td class="text-center num">{{ forloop.counter }}</td>
+                <td>
+                    <span class="font-bold">{{ line.material.name }}</span>
+                    {% if line.material.sku %}<span class="sku-sub">SKU: {{ line.material.sku }}</span>{% endif %}
+                </td>
+                <td class="text-center num">{{ line.quantity|floatformat:2 }}</td>
+                <td class="text-center num">{{ line.unit_price|floatformat:2 }}</td>
+                <td class="text-left font-bold num">{{ line.total|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="text-center" style="padding: 20px; color: var(--muted);">لا توجد أصناف في أمر البيع</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    <div class="totals">
-        <p>الإجمالي الفرعي: {{ so.total_amount }}</p>
-        <p>الضريبة (15%): {{ so.tax_amount }}</p>
-        <h2 style="color: #d9534f;">الإجمالي النهائي: {{ so.grand_total }}</h2>
+    <div class="summary-row-wrap">
+        <div class="summary-box">
+            <div class="summary-line">
+                <span>الإجمالي الفرعي</span>
+                <span class="font-bold num">{{ so.total_amount|floatformat:2 }}</span>
+            </div>
+            <div class="summary-line">
+                <span>الضريبة</span>
+                <span class="font-bold num">{{ so.tax_amount|default:"0.00"|floatformat:2 }}</span>
+            </div>
+            <div class="summary-line total">
+                <span>الإجمالي النهائي</span>
+                <span class="num">{{ so.opco.currency|default:"EGP" }} {{ so.grand_total|default:so.total_amount|floatformat:2 }}</span>
+            </div>
+        </div>
     </div>
-</body>
 
-</html>
+    <div class="sig-block cols-2">
+        <div>
+            <div class="sig-title">توقيع العميل</div>
+            <div class="sig-line">الاسم والتوقيع</div>
+        </div>
+        <div>
+            <div class="sig-title">اعتماد إدارة المبيعات</div>
+            <div class="sig-line">التوقيع والختم</div>
+        </div>
+    </div>
+{% endblock %}

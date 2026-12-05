@@ -1,128 +1,68 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <style>
-        @page { size: A4; margin: 20px; }
-        body { font-family: 'Arial', sans-serif; color: #333; line-height: 1.6; }
-        .header-table { width: 100%; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; margin-bottom: 20px; }
-        .company-logo { width: 150px; height: auto; }
-        .report-title { color: #3b82f6; font-size: 24px; font-weight: bold; }
-        
-        .info-section { width: 100%; margin-bottom: 30px; }
-        .label { color: #666; font-size: 12px; font-weight: bold; }
-        .value { font-size: 14px; font-weight: bold; }
+{% extends "print_base.html" %}
+{% block doc_title %}تقرير جرد المخزون - {{ opco.name }}{% endblock %}
 
-        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
-        .items-table th { background: #f8fafc; border-bottom: 2px solid #e2e8f0; padding: 12px; text-align: right; font-size: 12px; }
-        .items-table td { border-bottom: 1px solid #f1f5f9; padding: 12px; font-size: 13px; }
-        
-        .footer { position: fixed; bottom: 0; width: 100%; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 5px; }
-        @media print {
-            body { -webkit-print-color-adjust: exact; }
-        }
-    </style>
-</head>
-<body>
-
-    <table class="header-table">
-        <tr>
-            <td style="width: 60%;">
-                <div style="display: flex; align-items: center; gap: 20px;">
-                    {% if opco.logo %}
-                        <img src="{{ opco.logo.url }}" class="company-logo" style="max-height: 80px; width: auto; margin-left: 15px;">
-                    {% endif %}
-                    <div style="display: inline-block; vertical-align: top;">
-                        <h1 style="color: #3b82f6; margin: 0; font-size: 22px;">{{ opco.name }}</h1>
-                        <div style="font-size: 10px; color: #666; margin-top: 5px;">
-                            سجل تجاري: {{ opco.cr_number|default:"---" }} | رقم ضريبي: {{ opco.tax_id|default:"---" }}
-                        </div>
-                    </div>
+{% block paper_content %}
+    <div class="doc-header">
+        <div class="company-block">
+            {% if opco.logo %}
+                <img src="{{ opco.logo.url }}" class="company-logo" alt="{{ opco.name }}">
+            {% endif %}
+            <div>
+                <h1 class="company-name">{{ opco.name }}</h1>
+                <div class="company-meta">
+                    {% if opco.cr_number %}<div>سجل تجاري: <span class="num">{{ opco.cr_number }}</span></div>{% endif %}
+                    {% if opco.tax_id %}<div>رقم ضريبي: <span class="num">{{ opco.tax_id }}</span></div>{% endif %}
+                    {% if opco.address %}<div>{{ opco.address }}</div>{% endif %}
                 </div>
-            </td>
-            <td style="text-align: left; vertical-align: top;">
-                <div class="report-title">تقرير جرد المخزون</div>
-                <div class="label" style="margin-top: 5px;">تاريخ التقرير: {{ report_date|date:"d/m/Y H:i" }}</div>
-                <div class="label">الحالة: <span style="color: #10b981;">فعال (Live)</span></div>
-            </td>
-        </tr>
-    </table>
+            </div>
+        </div>
+        <div class="doc-meta">
+            <h2 class="doc-title">تقرير جرد المخزون</h2>
+            <div class="doc-subtitle">Inventory Audit Report</div>
+            <div class="doc-date">تاريخ التقرير: <span class="num">{{ report_date|date:"Y-m-d H:i" }}</span></div>
+            <span class="status-badge">جرد فعلي · Live</span>
+        </div>
+    </div>
 
-    <table class="items-table">
+    <table class="doc-table">
         <thead>
             <tr>
-                <th style="width: 50px;">#</th>
+                <th class="text-center" style="width: 44px;">#</th>
                 <th>الصنف (Material)</th>
-                <th>رقم الصنف (SKU)</th>
-                <th>الرف / الموقع</th>
-                <th style="text-align: center;">الكمية الحالية</th>
+                <th style="width: 135px;">رقم الصنف (SKU)</th>
+                <th class="text-center" style="width: 140px;">الرف / الموقع</th>
+                <th class="text-center" style="width: 115px;">الكمية الحالية</th>
             </tr>
         </thead>
         <tbody>
             {% for item in items %}
             <tr>
-                <td>{{ forloop.counter }}</td>
-                <td><strong>{{ item.material }}</strong></td>
-                <td style="font-family: monospace;">{{ item.sku }}</td>
-                <td>{{ item.bin }}</td>
-                <td style="text-align: center; font-weight: bold;">{{ item.quantity }}</td>
+                <td class="text-center num">{{ forloop.counter }}</td>
+                <td class="font-bold">{{ item.material }}</td>
+                <td class="num">{{ item.sku|default:"-" }}</td>
+                <td class="text-center">{{ item.bin|default:"-" }}</td>
+                <td class="text-center font-bold num" style="color: var(--brand);">{{ item.quantity|floatformat:2 }}</td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="5" style="text-align: center; padding: 30px; color: #999;">لا يوجد مخزون مسجل حالياً</td>
+                <td colspan="5" class="text-center" style="padding: 24px; color: var(--muted);">لا يوجد مخزون مسجل حالياً</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    <div style="margin-top: 100px;">
-        <table style="width: 100%;">
-            <tr>
-                <td style="width: 33%; text-align: center;">
-                    <div class="label">أمين المستودع</div>
-                    <div style="margin-top: 50px; border-bottom: 1px dashed #ccc; width: 120px; margin: 40px auto 0;"></div>
-                </td>
-                <td style="width: 33%; text-align: center;">
-                    <div class="label">المراجع المالي</div>
-                    <div style="margin-top: 50px; border-bottom: 1px dashed #ccc; width: 120px; margin: 40px auto 0;"></div>
-                </td>
-                <td style="width: 33%; text-align: center;">
-                    <div class="label">اعتماد الإدارة</div>
-                    <div style="margin-top: 50px; border-bottom: 1px dashed #ccc; width: 120px; margin: 40px auto 0;"></div>
-                </td>
-            </tr>
-        </table>
+    <div class="sig-block">
+        <div>
+            <div class="sig-title">أمين المستودع</div>
+            <div class="sig-line">الاسم والتوقيع</div>
+        </div>
+        <div>
+            <div class="sig-title">المراجع المالي</div>
+            <div class="sig-line">الاسم والتوقيع</div>
+        </div>
+        <div>
+            <div class="sig-title">اعتماد الإدارة</div>
+            <div class="sig-line">التوقيع والختم</div>
+        </div>
     </div>
-
-    <div class="footer no-print">
-        <button onclick="window.print()" style="background: #3b82f6; color: white; padding: 12px 30px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 16px; margin-bottom: 20px; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);">
-            <i class="fas fa-print"></i> طباعة التقرير (أو حفظ PDF)
-        </button>
-        <div style="margin-top: 10px;">تم إنشاء هذا التقرير آلياً بواسطة نظام REDIVIO ERP</div>
-    </div>
-
-    <script>
-        // فتح حوار الطباعة تلقائياً بعد ثانية واحدة
-        window.onload = function() {
-            setTimeout(function() {
-                window.print();
-            }, 1000);
-        };
-    </script>
-</body>
-</html>
-
-<style>
-    @media print {
-        .no-print { display: none !important; }
-        body { margin: 0; padding: 20px; background: white; }
-        .header-table { border-bottom: 2px solid #000 !important; }
-    }
-    .no-print {
-        text-align: center;
-        padding: 40px;
-        background: #f8fafc;
-        border-top: 2px solid #e2e8f0;
-        margin-top: 100px;
-    }
-</style>
+{% endblock %}
