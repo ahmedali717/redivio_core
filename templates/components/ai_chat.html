@@ -4,32 +4,42 @@
 {% else %}
 <div id="ai-chat-widget" class="fixed bottom-6 right-6 z-[9999] font-sans" dir="ltr">
 {% endif %}
-    <!-- Chat Button -->
-    <button id="ai-chat-btn" class="w-14 h-14 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full shadow-2xl shadow-blue-500/50 text-white flex items-center justify-center hover:scale-110 transition-transform cursor-pointer relative group p-2">
-        <img src="{% static 'brand/logo_r.png' %}" class="w-full h-full object-contain" alt="Redivio AI">
-        <div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse"></div>
+    <!-- Chat Button (Flat Egyptian Blue #3360BC + Clean 2D Line Icon — Zero distorted PNGs) -->
+    <button id="ai-chat-btn"
+            style="background-color: #3360BC;"
+            onmouseover="this.style.backgroundColor='#284F9E'"
+            onmouseout="this.style.backgroundColor='#3360BC'"
+            class="w-12 h-12 rounded-full shadow-lg text-white flex items-center justify-center hover:scale-105 transition-all cursor-pointer relative group">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+            <path d="M8 12h.01"/><path d="M12 12h.01"/><path d="M16 12h.01"/>
+        </svg>
         
         <!-- Tooltip -->
-        <div class="absolute -top-12 {% if LANGUAGE_CODE|slice:':2' == 'ar' %}right-0{% else %}left-0{% endif %} bg-slate-800 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-            {% if LANGUAGE_CODE|slice:':2' == 'ar' %}المساعد الذكي (Redivio AI){% else %}AI Assistant (Redivio AI){% endif %}
+        <div class="absolute -top-11 {% if LANGUAGE_CODE|slice:':2' == 'ar' %}right-0{% else %}left-0{% endif %} bg-black text-white text-xs font-medium px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
+            {% if LANGUAGE_CODE|slice:':2' == 'ar' %}المساعد الذكي (Redivio){% else %}Redivio Assistant{% endif %}
         </div>
     </button>
 
     <!-- Chat Window -->
     <div id="ai-chat-window" class="hidden absolute bottom-20 {% if LANGUAGE_CODE|slice:':2' == 'ar' %}left-0 origin-bottom-left{% else %}right-0 origin-bottom-right{% endif %} w-[380px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-300" style="height: 550px; max-height: 80vh;">
         <!-- Header -->
-        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 flex items-center justify-between text-white">
+        <div class="p-4 flex items-center justify-between text-white" style="background-color: #3360BC;">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center backdrop-blur-sm p-1.5 shadow-sm">
-                    <img src="{% static 'brand/logo_r.png' %}" class="w-full h-full object-contain" alt="Redivio AI">
+                <div class="w-9 h-9 bg-white/15 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>
+                    </svg>
                 </div>
                 <div>
-                    <h3 class="font-bold text-sm">{% if LANGUAGE_CODE|slice:':2' == 'ar' %}المساعد الذكي{% else %}AI Assistant{% endif %}</h3>
-                    <p class="text-xs text-blue-100">{% if LANGUAGE_CODE|slice:':2' == 'ar' %}مدعوم بـ Redivio AI{% else %}Powered by Redivio AI{% endif %}</p>
+                    <h3 class="font-bold text-sm">{% if LANGUAGE_CODE|slice:':2' == 'ar' %}المساعد الذكي{% else %}Redivio Assistant{% endif %}</h3>
+                    <p class="text-[11px] text-white/80">{% if LANGUAGE_CODE|slice:':2' == 'ar' %}مساعد النظام الفوري{% else %}Workspace help & insights{% endif %}</p>
                 </div>
             </div>
-            <button id="ai-chat-close" class="w-8 h-8 hover:bg-white/20 rounded-full flex items-center justify-center transition-colors">
-                <i class="fas fa-times"></i>
+            <button id="ai-chat-close" class="w-8 h-8 hover:bg-white/15 rounded-lg flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                </svg>
             </button>
         </div>
 

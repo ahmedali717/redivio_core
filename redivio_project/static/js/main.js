@@ -25,6 +25,9 @@ createApp({
             showUserMenu: false,
             globalSearchQuery: '',
             showGlobalSearchResults: false,
+            brandSidebarCollapsed: (() => {
+                try { return localStorage.getItem('redivio_brand_sidebar_collapsed') === 'true'; } catch(e) { return false; }
+            })(),
 
             // 🎨 UI Design Version ('brand' = New Redivio Brand UI, 'classic' = Classic Glass UI)
             uiVersion: (() => {
@@ -1213,7 +1216,7 @@ createApp({
                     icon: 'fas fa-truck',
                     tone: 'blue',
                     title: ar ? `أمر البيع ${so.so_number} بانتظار التسليم` : `${so.so_number} is waiting for delivery`,
-                    subtitle: `${so.customer_name || ''} · ${this.activeCurrency} ${this.formatCurrency(so.total_amount || so.grand_total || 0)}`,
+                    subtitle: `${so.customer_name || ''} · ${this.formatCurrency(so.total_amount || so.grand_total || 0)}`,
                     actionLabel: ar ? 'تسليم' : 'Deliver'
                 });
             }
@@ -3182,6 +3185,11 @@ createApp({
     },
 
     methods: {
+        toggleBrandSidebar() {
+            this.brandSidebarCollapsed = !this.brandSidebarCollapsed;
+            try { localStorage.setItem('redivio_brand_sidebar_collapsed', String(this.brandSidebarCollapsed)); } catch(e) {}
+        },
+
         // 🎨 UI Version Switcher (New Brand UI <-> Classic Glass UI)
         toggleUiVersion() {
             this.uiVersion = this.uiVersion === 'brand' ? 'classic' : 'brand';

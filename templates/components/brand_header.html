@@ -1,11 +1,22 @@
 <header class="brand-header h-16 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 transition-colors" v-cloak>
-    <!-- Left: Official REDIVIO Wordmark + Global Search -->
-    <div class="flex items-center gap-6 flex-1 min-w-0">
-        <!-- Official Wordmark (Clickable -> Home) -->
+    <!-- Left: Sidebar Toggle + Official REDIVIO Wordmark + Global Search -->
+    <div class="flex items-center gap-3 lg:gap-5 flex-1 min-w-0">
+        <!-- Sidebar Collapse / Expand Toggle Button (2D Lucide PanelLeft) -->
+        <button type="button" @click="toggleBrandSidebar()"
+                :title="brandSidebarCollapsed ? (isArabic ? 'إظهار القائمة الجانبية' : 'Expand sidebar') : (isArabic ? 'إخفاء القائمة الجانبية' : 'Collapse sidebar')"
+                class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors brand-hover"
+                :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                <path d="M9 3v18"/>
+            </svg>
+        </button>
+
+        <!-- Official REDIVIO Wordmark (Brand Guidelines p. 13: Black/White + Egyptian Blue V #3360BC) -->
         <button type="button" @click="navigateTo('dashboard')"
                 class="flex items-center gap-2 shrink-0 focus:outline-none group"
                 :title="isArabic ? 'العودة للرئيسية' : 'Go to Home'">
-            <span class="text-xl font-extrabold tracking-[0.06em] select-none"
+            <span class="text-xl font-extrabold tracking-[0.06em] select-none leading-none"
                   :class="theme === 'dark' ? 'text-white' : 'text-black'">
                 REDI<span style="color: #3360BC;">V</span>IO
             </span>
@@ -13,15 +24,18 @@
 
         <!-- Global Search Bar (⌘K) -->
         <div class="relative flex-1 max-w-md hidden sm:block brand-search-container">
-            <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-xs brand-muted pointer-events-none"
-               :class="isArabic ? 'right-3.5' : 'left-3.5'"></i>
+            <svg class="w-4 h-4 absolute top-1/2 -translate-y-1/2 brand-muted pointer-events-none"
+                 :class="isArabic ? 'right-3.5' : 'left-3.5'"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
             <input type="text"
                    ref="brandGlobalSearchInput"
                    v-model="globalSearchQuery"
                    @focus="showGlobalSearchResults = true"
                    @keydown.esc="showGlobalSearchResults = false; globalSearchQuery = ''"
                    :placeholder="isArabic ? 'ابحث في الأصناف، الأوامر، الفواتير، العملاء...' : 'Search items, orders, invoices, customers'"
-                   :class="isArabic ? 'pr-9 pl-12' : 'pl-9 pr-12'"
+                   :class="isArabic ? 'pr-10 pl-12' : 'pl-10 pr-12'"
                    class="brand-input w-full h-9 rounded-lg text-xs font-medium outline-none transition-all">
             <kbd class="absolute top-1/2 -translate-y-1/2 text-[10px] font-semibold px-1.5 py-0.5 rounded border brand-muted pointer-events-none"
                  :class="[isArabic ? 'left-2.5' : 'right-2.5', theme === 'dark' ? 'border-white/15 bg-white/5' : 'border-gray-200 bg-white']">
@@ -39,9 +53,11 @@
                             @click="selectGlobalSearchResult(res)"
                             class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left brand-hover transition-colors">
                         <div class="flex items-center gap-3 min-w-0">
-                            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0"
-                                  :class="theme === 'dark' ? 'bg-white/5 text-blue-400' : 'bg-blue-50 text-[#3360BC]'">
-                                <i :class="res.icon"></i>
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                                  style="background: rgba(51,96,188,0.1); color: #3360BC;">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                                </svg>
                             </span>
                             <div class="min-w-0">
                                 <p class="text-xs font-semibold truncate">[[ res.title ]]</p>
@@ -59,13 +75,15 @@
     </div>
 
     <!-- Right: UI Switcher, OpCo Switcher, Bell, Theme Toggle, User Avatar Menu -->
-    <div class="flex items-center gap-2.5 shrink-0">
+    <div class="flex items-center gap-2 shrink-0">
         <!-- Instant Design Switcher (Brand <-> Classic) -->
         <button type="button" @click="toggleUiVersion()"
-                :title="isArabic ? 'التبديل مؤقتاً للتصميم الكلاسيكي الزجاجي' : 'Switch to Classic Glass UI'"
+                :title="isArabic ? 'التبديل مؤقتاً للتصميم الكلاسيكي' : 'Switch to Classic UI'"
                 class="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors brand-hover"
                 :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-700'">
-            <i class="fas fa-layer-group text-[11px]" style="color: #3360BC;"></i>
+            <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+            </svg>
             <span>[[ isArabic ? 'التصميم الكلاسيكي' : 'Classic UI' ]]</span>
         </button>
 
@@ -75,7 +93,9 @@
                     class="h-9 px-3 rounded-lg border flex items-center gap-2 text-xs font-semibold transition-colors brand-hover"
                     :class="theme === 'dark' ? 'border-white/10 text-gray-200' : 'border-gray-200 text-gray-800'">
                 <span class="max-w-[140px] truncate" v-text="opcos.find(o => o.id === parseInt(activeOpcoId))?.name || '...'"></span>
-                <i class="fas fa-chevron-down text-[10px] brand-muted"></i>
+                <svg class="w-3.5 h-3.5 brand-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
             </button>
             <div v-if="showOpcoDropdown"
                  :class="isArabic ? 'left-0' : 'right-0'"
@@ -93,19 +113,23 @@
                             <p class="truncate" v-text="company.name"></p>
                             <p class="text-[10px] brand-muted" v-text="company.code"></p>
                         </div>
-                        <i v-if="company.id === parseInt(activeOpcoId)" class="fas fa-check text-xs" style="color: #3360BC;"></i>
+                        <svg v-if="company.id === parseInt(activeOpcoId)" class="w-4 h-4" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Notifications Bell -->
+        <!-- Notifications Bell (2D Lucide Bell) -->
         <div class="relative notif-area-container">
             <button type="button" @click="showNotificationsDropdown = !showNotificationsDropdown"
                     :title="isArabic ? 'الإشعارات والمهام' : 'Notifications & Tasks'"
                     class="w-9 h-9 rounded-lg border flex items-center justify-center relative transition-colors brand-hover"
                     :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
-                <i class="far fa-bell text-sm"></i>
+                <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                </svg>
                 <span v-if="totalNotificationsCount > 0"
                       class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white rounded-full flex items-center justify-center"
                       style="background-color: #3360BC;">
@@ -133,15 +157,20 @@
             </div>
         </div>
 
-        <!-- Light / Dark Theme Toggle -->
+        <!-- Light / Dark Theme Toggle (2D Lucide Sun / Moon) -->
         <button type="button" @click="toggleTheme()"
                 :title="theme === 'dark' ? (isArabic ? 'الوضع الفاتح' : 'Switch to light mode') : (isArabic ? 'الوضع الداكن' : 'Switch to dark mode')"
                 class="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors brand-hover"
                 :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
-            <i :class="theme === 'dark' ? 'far fa-sun' : 'far fa-moon'" class="text-sm"></i>
+            <svg v-if="theme === 'dark'" class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+            <svg v-else class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
         </button>
 
-        <!-- User Avatar Dropdown (Profile, Language, Plan, Classic UI, Logout) -->
+        <!-- User Avatar Dropdown -->
         <div class="relative brand-user-container">
             <button type="button" @click="showUserMenu = !showUserMenu"
                     class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white transition-transform active:scale-95"
@@ -160,19 +189,25 @@
                 <div class="p-1.5 space-y-0.5 text-xs">
                     <button type="button" @click="showSubscriptionModal = true; showUserMenu = false"
                             class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
-                        <i class="fas fa-crown w-4 text-center brand-muted"></i>
+                        <svg class="w-4 h-4 brand-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/>
+                        </svg>
                         <span>[[ isArabic ? 'إدارة الاشتراك والخطة' : 'Plan & Subscription' ]]</span>
                     </button>
 
                     <button type="button" @click="navigateTo('global_config'); showUserMenu = false"
                             class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
-                        <i class="fas fa-cog w-4 text-center brand-muted"></i>
+                        <svg class="w-4 h-4 brand-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                        </svg>
                         <span>[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
                     </button>
 
                     <button type="button" @click="toggleUiVersion(); showUserMenu = false"
                             class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
-                        <i class="fas fa-layer-group w-4 text-center" style="color: #3360BC;"></i>
+                        <svg class="w-4 h-4 shrink-0" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+                        </svg>
                         <span>[[ isArabic ? 'التبديل للتصميم الكلاسيكي' : 'Switch to Classic UI' ]]</span>
                     </button>
 
@@ -182,7 +217,9 @@
                         <input name="language" type="hidden" value="{% if LANGUAGE_CODE|slice:':2' == 'ar' %}en{% else %}ar{% endif %}">
                         <button type="submit"
                                 class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
-                            <i class="fas fa-globe w-4 text-center brand-muted"></i>
+                            <svg class="w-4 h-4 brand-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+                            </svg>
                             <span>[[ isArabic ? 'Switch to English' : 'التحويل للعربية' ]]</span>
                         </button>
                     </form>
@@ -190,8 +227,10 @@
 
                 <div class="p-1.5 border-t" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
                     <a href="/logout/"
-                       class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 transition-colors">
-                        <i class="fas fa-sign-out-alt w-4 text-center"></i>
+                       class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs font-semibold text-red-600 hover:bg-red-500/10 transition-colors">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>
+                        </svg>
                         <span>[[ isArabic ? 'تسجيل الخروج' : 'Sign out' ]]</span>
                     </a>
                 </div>
