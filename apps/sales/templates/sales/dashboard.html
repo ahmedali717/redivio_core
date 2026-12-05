@@ -1,37 +1,33 @@
 {% verbatim %}
 <div class="sales-dashboard-wrapper space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-10" :dir="isArabic ? 'rtl' : 'ltr'">
     
-    <!-- 🏁 1. Header Control Bar (60-30-10 Design - Symmetrical Blueprint) -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 shadow-xs gap-6">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20 flex items-center justify-center text-xl shrink-0">
-                <i class="fas fa-handshake"></i>
+    <!-- 🏁 1. Header Control Bar -->
+    <div class="brand-surface bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div>
-                <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight" v-text="isArabic ? 'إدارة المبيعات والعملاء (Sales CRM)' : 'Sales Command Center'"></h1>
-                <p class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-2 mt-1">
-                    <span class="flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-                    </span>
-                    <span v-text="isArabic ? 'دورة المبيعات المتكاملة والتحصيل المالي اللحظي' : 'Live Pipeline & Financial Receivables'"></span>
-                </p>
+                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM'"></h1>
+                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'دورة المبيعات المتكاملة والتحصيل المالي اللحظي' : 'Live sales pipeline & financial receivables'"></p>
             </div>
         </div>
         
         <!-- Quick Control Actions -->
-        <div class="flex flex-wrap gap-2.5">
-            <button @click="openModal('salesorder')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-plus"></i> <span v-text="isArabic ? 'إنشاء أمر بيع جديد' : 'New Sales Order'"></span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="openModal('salesorder')" style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'" class="text-white px-4 py-2 rounded-lg shadow-sm transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span v-text="isArabic ? 'أمر بيع جديد' : 'New sales order'"></span>
             </button>
-            <button @click="openModal('customer')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-user-plus"></i> <span v-text="isArabic ? 'تعريف عميل جديد' : 'New Customer'"></span>
+            <button type="button" @click="openModal('customer')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                <span v-text="isArabic ? 'عميل جديد' : 'New customer'"></span>
             </button>
         </div>
     </div>
 
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher -->
-    <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
+    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI to prevent duplicate navigation) -->
+    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
         <button @click="salesTab = 'dashboard'" :class="salesTab === 'dashboard' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
             <i class="fas fa-chart-line"></i> <span v-text="isArabic ? 'نظرة عامة / القمع' : 'Overview & Pipeline'"></span>
         </button>

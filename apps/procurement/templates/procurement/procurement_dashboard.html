@@ -1,54 +1,56 @@
 {% verbatim %}
 <div class="procurement-dashboard-wrapper space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-10">
     
-    <!-- 🏁 1. Header Control Bar (60-30-10 Design) -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 shadow-xs gap-6">
-        <div class="flex items-center gap-4">
-            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-500/20 flex items-center justify-center text-xl shrink-0">
-                <i class="fas fa-truck-ramp-box"></i>
+    <!-- 🏁 1. Header Control Bar -->
+    <div class="brand-surface bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 gap-4">
+        <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
             </div>
             <div>
-                <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight" v-text="isArabic ? 'RPMS - إدارة المشتريات والتموين' : 'RPMS Control Center'"></h1>
-                <p class="text-slate-500 dark:text-slate-400 text-xs font-semibold flex items-center gap-2 mt-1">
-                    <span class="flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-                    </span>
-                    <span v-text="isArabic ? 'نظام إدارة المشتريات وأوامر التوريد والموردين' : 'Redivio Procurement Management System'"></span>
-                </p>
+                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'RPMS · المشتريات والتموين' : 'RPMS · Procurement'"></h1>
+                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'أوامر التوريد، طلبات الشراء، عروض الأسعار والموردين' : 'Purchase orders, requisitions, RFQs & vendor management'"></p>
             </div>
         </div>
         
         <!-- Quick Control Actions -->
-        <div class="flex flex-wrap gap-2.5">
-            <button @click="openModal('po')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-plus"></i> <span v-text="isArabic ? 'إنشاء أمر توريد' : 'New Purchase Order'"></span>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="openModal('po')" style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'" class="text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold shadow-sm">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                <span v-text="isArabic ? 'أمر شراء جديد' : 'New purchase order'"></span>
             </button>
-            <button @click="openModal('pr')" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-file-lines"></i> <span v-text="isArabic ? 'طلب شراء جديد (PR)' : 'New PR'"></span>
+            <button type="button" @click="openModal('pr')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                <span v-text="isArabic ? 'طلب شراء (PR)' : 'New PR'"></span>
             </button>
-            <button @click="view = 'vendors_list'" class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 text-xs font-bold active:scale-[0.98]">
-                <i class="fas fa-handshake"></i> <span v-text="isArabic ? 'قائمة الموردين' : 'Vendors List'"></span>
+            <button type="button" @click="navigateTo('vendors_list')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
+                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span v-text="isArabic ? 'الموردين' : 'Vendors'"></span>
             </button>
         </div>
     </div>
 
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (No Rainbow Colors) -->
-    <div class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
-        <button @click="procTab = 'pos'" :class="procTab === 'pos' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-invoice"></i> <span v-text="isArabic ? 'أوامر التوريد (POs)' : 'Purchase Orders'"></span>
+    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher -->
+    <div class="brand-surface bg-white dark:bg-slate-900 p-1.5 rounded-xl flex flex-wrap gap-1 text-xs font-semibold border border-slate-200 dark:border-slate-800">
+        <button type="button" @click="procTab = 'pos'" :style="procTab === 'pos' ? 'background-color: #3360BC; color: #fff;' : ''" :class="procTab === 'pos' ? '' : 'brand-muted brand-hover'" class="px-3.5 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span v-text="isArabic ? 'أوامر الشراء (POs)' : 'Purchase orders'"></span>
         </button>
-        <button @click="procTab = 'prs'" :class="procTab === 'prs' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-clipboard-list"></i> <span v-text="isArabic ? 'طلبات الشراء (PR)' : 'Requisitions (PR)'"></span>
+        <button type="button" @click="procTab = 'prs'" :style="procTab === 'prs' ? 'background-color: #3360BC; color: #fff;' : ''" :class="procTab === 'prs' ? '' : 'brand-muted brand-hover'" class="px-3.5 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            <span v-text="isArabic ? 'طلبات الشراء (PR)' : 'Requisitions (PR)'"></span>
         </button>
-        <button @click="procTab = 'rfqs'" :class="procTab === 'rfqs' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-tags"></i> <span v-text="isArabic ? 'عروض الأسعار (RFQ)' : 'RFQs & Quotes'"></span>
+        <button type="button" @click="procTab = 'rfqs'" :style="procTab === 'rfqs' ? 'background-color: #3360BC; color: #fff;' : ''" :class="procTab === 'rfqs' ? '' : 'brand-muted brand-hover'" class="px-3.5 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+            <span v-text="isArabic ? 'عروض الأسعار (RFQ)' : 'RFQs & quotes'"></span>
         </button>
-        <button @click="procTab = 'matrix'" :class="procTab === 'matrix' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-scale-balanced"></i> <span v-text="isArabic ? 'مقارنة الأسعار (Matrix)' : 'Comparison Matrix'"></span>
+        <button type="button" @click="procTab = 'matrix'" :style="procTab === 'matrix' ? 'background-color: #3360BC; color: #fff;' : ''" :class="procTab === 'matrix' ? '' : 'brand-muted brand-hover'" class="px-3.5 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+            <span v-text="isArabic ? 'مقارنة الأسعار' : 'Comparison matrix'"></span>
         </button>
-        <button @click="procTab = 'rtv'" :class="procTab === 'rtv' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-rotate-left"></i> <span v-text="isArabic ? 'مردودات المشتريات (RTV)' : 'Purchase Returns'"></span>
+        <button type="button" @click="procTab = 'rtv'" :style="procTab === 'rtv' ? 'background-color: #3360BC; color: #fff;' : ''" :class="procTab === 'rtv' ? '' : 'brand-muted brand-hover'" class="px-3.5 py-2 rounded-lg transition-colors flex items-center gap-2">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+            <span v-text="isArabic ? 'مردودات المشتريات (RTV)' : 'Purchase returns'"></span>
         </button>
     </div>
 

@@ -6,27 +6,36 @@
 
     <div v-else :class="['bg-white dark:bg-slate-900 transform transition-all scale-100 overflow-y-auto', ['stock_entry', 'po', 'pr', 'rfq', 'sq', 'matrix', 'rtv', 'transfer', 'scrap', 'view_po', 'salesorder', 'delivery', 'receive_goods', 'journal_entry', 'payment_entry', 'purchase_invoice', 'sales_invoice', 'vendor', 'category', 'customer', 'contracting_project', 'contracting_contract', 'contracting_abstract', 'contracting_check', 'contracting_custody', 'contracting_payment_request', 'contracting_fabrication', 'contracting_mo', 'contracting_loading_note'].includes(modalType) ? 'fixed inset-0 w-full h-full min-h-screen max-w-full rounded-none p-6 md:p-10 z-[10000] m-0 border-0 bg-slate-50 dark:bg-slate-950' : 'w-full max-w-4xl rounded-3xl shadow-2xl p-6 md:p-8 max-h-[92vh]']">
         
-        <div class="flex justify-between items-center mb-6 border-b pb-4">
-            <h3 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                <i :class="modalType === 'vendor' ? 'fas fa-truck text-emerald-500' : (modalType.startsWith('contracting_') ? 'fas fa-hard-hat text-amber-500' : (modalType === 'category' ? 'fas fa-folder-tree text-blue-500' : (modalType === 'stock_entry' ? 'fas fa-exchange-alt text-emerald-500' : 'fas fa-plus-circle text-blue-500')))"></i>
-                <span v-text="isArabic ? modalTitles[modalType]?.ar : modalTitles[modalType]?.en"></span>
+        <div class="flex justify-between items-center mb-6 border-b border-gray-200 dark:border-white/10 pb-4">
+            <h3 class="text-lg font-bold flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+                <span v-if="modalType === 'po' && forms.po && forms.po.id">
+                    [[ forms.po.po_number || (isArabic ? 'تعديل أمر شراء' : 'Edit Purchase Order') ]]
+                </span>
+                <span v-else-if="(modalType === 'salesorder' || modalType === 'so') && forms.salesorder && forms.salesorder.id">
+                    [[ forms.salesorder.so_number || (isArabic ? 'تعديل أمر بيع' : 'Edit Sales Order') ]]
+                </span>
+                <span v-else v-text="isArabic ? modalTitles[modalType]?.ar : modalTitles[modalType]?.en"></span>
             </h3>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5">
                 <template v-if="modalType === 'po' && forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)">
-                    <span class="px-4 py-2 bg-slate-100 border border-slate-200 text-slate-500 rounded-xl font-black text-xs flex items-center gap-2 shadow-2xs">
-                        <i class="fas fa-lock text-slate-400"></i>
+                    <span class="px-3.5 py-2 bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 rounded-lg font-semibold text-xs flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                         <span>[[ isArabic ? 'أمر معتمد (للقراءة فقط)' : 'Approved (Read-Only)' ]]</span>
                     </span>
                 </template>
                 <template v-else>
                     <button type="button" @click.prevent="modalType === 'user' ? saveCompanyUser() : (modalType === 'stock_entry' && forms.stock_entry.receipt_type === 'TRANSFER' ? submitInternalTransfer() : submitForm())" 
-                            class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-md hover:shadow-lg transition-all flex items-center gap-2">
-                        <i class="fas fa-save"></i>
-                        <span v-text="isArabic ? 'حفظ البيانات' : 'Save Data'"></span>
+                            style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
+                            class="px-4 py-2 text-white rounded-lg font-semibold text-xs shadow-sm transition-colors flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span v-text="isArabic ? 'حفظ' : 'Save'"></span>
                     </button>
                 </template>
-                <button @click="showModal = false" class="text-slate-400 hover:text-red-500 transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-red-50">
-                    <i class="fas fa-times"></i>
+                <button type="button" @click="showModal = false" class="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/10">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
         </div>
