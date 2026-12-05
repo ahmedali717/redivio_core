@@ -1,0 +1,201 @@
+<header class="brand-header h-16 border-b flex items-center justify-between px-4 lg:px-6 sticky top-0 z-40 transition-colors" v-cloak>
+    <!-- Left: Official REDIVIO Wordmark + Global Search -->
+    <div class="flex items-center gap-6 flex-1 min-w-0">
+        <!-- Official Wordmark (Clickable -> Home) -->
+        <button type="button" @click="navigateTo('dashboard')"
+                class="flex items-center gap-2 shrink-0 focus:outline-none group"
+                :title="isArabic ? 'العودة للرئيسية' : 'Go to Home'">
+            <span class="text-xl font-extrabold tracking-[0.06em] select-none"
+                  :class="theme === 'dark' ? 'text-white' : 'text-black'">
+                REDI<span style="color: #3360BC;">V</span>IO
+            </span>
+        </button>
+
+        <!-- Global Search Bar (⌘K) -->
+        <div class="relative flex-1 max-w-md hidden sm:block brand-search-container">
+            <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-xs brand-muted pointer-events-none"
+               :class="isArabic ? 'right-3.5' : 'left-3.5'"></i>
+            <input type="text"
+                   ref="brandGlobalSearchInput"
+                   v-model="globalSearchQuery"
+                   @focus="showGlobalSearchResults = true"
+                   @keydown.esc="showGlobalSearchResults = false; globalSearchQuery = ''"
+                   :placeholder="isArabic ? 'ابحث في الأصناف، الأوامر، الفواتير، العملاء...' : 'Search items, orders, invoices, customers'"
+                   :class="isArabic ? 'pr-9 pl-12' : 'pl-9 pr-12'"
+                   class="brand-input w-full h-9 rounded-lg text-xs font-medium outline-none transition-all">
+            <kbd class="absolute top-1/2 -translate-y-1/2 text-[10px] font-semibold px-1.5 py-0.5 rounded border brand-muted pointer-events-none"
+                 :class="[isArabic ? 'left-2.5' : 'right-2.5', theme === 'dark' ? 'border-white/15 bg-white/5' : 'border-gray-200 bg-white']">
+                ⌘K
+            </kbd>
+
+            <!-- Live Global Search Results Dropdown -->
+            <div v-if="showGlobalSearchResults && globalSearchQuery && globalSearchQuery.trim().length >= 1"
+                 class="brand-surface absolute top-full mt-2 w-full rounded-xl shadow-xl z-50 overflow-hidden max-h-96 overflow-y-auto">
+                <div v-if="globalSearchResults.length === 0" class="p-6 text-center text-xs brand-muted">
+                    [[ isArabic ? 'لا توجد نتائج مطابقة' : 'No matching results found' ]]
+                </div>
+                <div v-else class="divide-y" :class="theme === 'dark' ? 'divide-white/5' : 'divide-gray-100'">
+                    <button v-for="(res, idx) in globalSearchResults" :key="idx" type="button"
+                            @click="selectGlobalSearchResult(res)"
+                            class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left brand-hover transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0"
+                                  :class="theme === 'dark' ? 'bg-white/5 text-blue-400' : 'bg-blue-50 text-[#3360BC]'">
+                                <i :class="res.icon"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold truncate">[[ res.title ]]</p>
+                                <p class="text-[11px] brand-muted truncate">[[ res.subtitle ]]</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
+                              :class="theme === 'dark' ? 'bg-white/5 text-gray-300' : 'bg-gray-100 text-gray-600'">
+                            [[ res.badge ]]
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: UI Switcher, OpCo Switcher, Bell, Theme Toggle, User Avatar Menu -->
+    <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Instant Design Switcher (Brand <-> Classic) -->
+        <button type="button" @click="toggleUiVersion()"
+                :title="isArabic ? 'التبديل مؤقتاً للتصميم الكلاسيكي الزجاجي' : 'Switch to Classic Glass UI'"
+                class="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors brand-hover"
+                :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-700'">
+            <i class="fas fa-layer-group text-[11px]" style="color: #3360BC;"></i>
+            <span>[[ isArabic ? 'التصميم الكلاسيكي' : 'Classic UI' ]]</span>
+        </button>
+
+        <!-- OpCo / Entity Switcher -->
+        <div class="relative brand-opco-container">
+            <button type="button" @click="showOpcoDropdown = !showOpcoDropdown"
+                    class="h-9 px-3 rounded-lg border flex items-center gap-2 text-xs font-semibold transition-colors brand-hover"
+                    :class="theme === 'dark' ? 'border-white/10 text-gray-200' : 'border-gray-200 text-gray-800'">
+                <span class="max-w-[140px] truncate" v-text="opcos.find(o => o.id === parseInt(activeOpcoId))?.name || '...'"></span>
+                <i class="fas fa-chevron-down text-[10px] brand-muted"></i>
+            </button>
+            <div v-if="showOpcoDropdown"
+                 :class="isArabic ? 'left-0' : 'right-0'"
+                 class="brand-surface absolute top-full mt-2 w-60 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div class="px-3 py-2 border-b text-[11px] font-semibold brand-muted"
+                     :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
+                    [[ isArabic ? 'اختر المنشأة' : 'Switch entity' ]]
+                </div>
+                <div class="max-h-64 overflow-y-auto py-1">
+                    <button v-for="company in allOpcos" :key="company.id" type="button"
+                            @click="switchCompany(company.id); showOpcoDropdown = false"
+                            class="w-full px-3 py-2 flex items-center justify-between text-xs brand-hover transition-colors"
+                            :class="company.id === parseInt(activeOpcoId) ? 'font-bold' : ''">
+                        <div class="text-left min-w-0">
+                            <p class="truncate" v-text="company.name"></p>
+                            <p class="text-[10px] brand-muted" v-text="company.code"></p>
+                        </div>
+                        <i v-if="company.id === parseInt(activeOpcoId)" class="fas fa-check text-xs" style="color: #3360BC;"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Bell -->
+        <div class="relative notif-area-container">
+            <button type="button" @click="showNotificationsDropdown = !showNotificationsDropdown"
+                    :title="isArabic ? 'الإشعارات والمهام' : 'Notifications & Tasks'"
+                    class="w-9 h-9 rounded-lg border flex items-center justify-center relative transition-colors brand-hover"
+                    :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
+                <i class="far fa-bell text-sm"></i>
+                <span v-if="totalNotificationsCount > 0"
+                      class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white rounded-full flex items-center justify-center"
+                      style="background-color: #3360BC;">
+                    [[ totalNotificationsCount ]]
+                </span>
+            </button>
+
+            <div v-if="showNotificationsDropdown"
+                 :class="isArabic ? 'left-0' : 'right-0'"
+                 class="brand-surface absolute top-full mt-2 w-80 max-w-[90vw] rounded-xl shadow-xl z-50 overflow-hidden">
+                <div class="px-4 py-3 border-b flex items-center justify-between"
+                     :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
+                    <span class="text-xs font-bold">[[ isArabic ? 'الإشعارات والمهام' : 'Notifications' ]]</span>
+                    <span class="text-[11px] brand-muted">[[ totalNotificationsCount ]]</span>
+                </div>
+                <div class="max-h-72 overflow-y-auto divide-y" :class="theme === 'dark' ? 'divide-white/5' : 'divide-gray-100'">
+                    <div v-for="(notif, idx) in (notifications || []).slice(0, 8)" :key="idx" class="p-3 text-xs">
+                        <p class="font-semibold">[[ notif.title || notif.message ]]</p>
+                        <p v-if="notif.description" class="text-[11px] brand-muted mt-0.5">[[ notif.description ]]</p>
+                    </div>
+                    <div v-if="!notifications || notifications.length === 0" class="p-6 text-center text-xs brand-muted">
+                        [[ isArabic ? 'لا توجد إشعارات جديدة' : 'All caught up!' ]]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button type="button" @click="toggleTheme()"
+                :title="theme === 'dark' ? (isArabic ? 'الوضع الفاتح' : 'Switch to light mode') : (isArabic ? 'الوضع الداكن' : 'Switch to dark mode')"
+                class="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors brand-hover"
+                :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
+            <i :class="theme === 'dark' ? 'far fa-sun' : 'far fa-moon'" class="text-sm"></i>
+        </button>
+
+        <!-- User Avatar Dropdown (Profile, Language, Plan, Classic UI, Logout) -->
+        <div class="relative brand-user-container">
+            <button type="button" @click="showUserMenu = !showUserMenu"
+                    class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white transition-transform active:scale-95"
+                    :style="theme === 'dark' ? 'background-color: #3360BC;' : 'background-color: #000000;'">
+                [[ userInitials ]]
+            </button>
+
+            <div v-if="showUserMenu"
+                 :class="isArabic ? 'left-0' : 'right-0'"
+                 class="brand-surface absolute top-full mt-2 w-60 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div class="px-4 py-3 border-b" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
+                    <p class="text-xs font-bold truncate" v-text="user.name || 'Admin'"></p>
+                    <p class="text-[11px] brand-muted capitalize" v-text="user.role || 'User'"></p>
+                </div>
+
+                <div class="p-1.5 space-y-0.5 text-xs">
+                    <button type="button" @click="showSubscriptionModal = true; showUserMenu = false"
+                            class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
+                        <i class="fas fa-crown w-4 text-center brand-muted"></i>
+                        <span>[[ isArabic ? 'إدارة الاشتراك والخطة' : 'Plan & Subscription' ]]</span>
+                    </button>
+
+                    <button type="button" @click="navigateTo('global_config'); showUserMenu = false"
+                            class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
+                        <i class="fas fa-cog w-4 text-center brand-muted"></i>
+                        <span>[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
+                    </button>
+
+                    <button type="button" @click="toggleUiVersion(); showUserMenu = false"
+                            class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
+                        <i class="fas fa-layer-group w-4 text-center" style="color: #3360BC;"></i>
+                        <span>[[ isArabic ? 'التبديل للتصميم الكلاسيكي' : 'Switch to Classic UI' ]]</span>
+                    </button>
+
+                    <form action="{% url 'set_language' %}" method="post" class="w-full">
+                        {% csrf_token %}
+                        <input name="next" type="hidden" value="{{ request.get_full_path }}">
+                        <input name="language" type="hidden" value="{% if LANGUAGE_CODE|slice:':2' == 'ar' %}en{% else %}ar{% endif %}">
+                        <button type="submit"
+                                class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
+                            <i class="fas fa-globe w-4 text-center brand-muted"></i>
+                            <span>[[ isArabic ? 'Switch to English' : 'التحويل للعربية' ]]</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="p-1.5 border-t" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
+                    <a href="/logout/"
+                       class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 text-xs font-semibold text-red-500 hover:bg-red-500/10 transition-colors">
+                        <i class="fas fa-sign-out-alt w-4 text-center"></i>
+                        <span>[[ isArabic ? 'تسجيل الخروج' : 'Sign out' ]]</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>

@@ -21,14 +21,29 @@ createApp({
             showBrandDropdown: false,
             showActivityLog: false,
             showNotificationsDropdown: false,
+            showOpcoDropdown: false,
+            showUserMenu: false,
+            globalSearchQuery: '',
+            showGlobalSearchResults: false,
 
-            // 🌓 Theme System (Dark / Light Mode)
+            // 🎨 UI Design Version ('brand' = New Redivio Brand UI, 'classic' = Classic Glass UI)
+            uiVersion: (() => {
+                try {
+                    const saved = localStorage.getItem('redivio_ui_version');
+                    if (saved === 'classic' || saved === 'brand') return saved;
+                } catch(e) {}
+                return 'brand';
+            })(),
+
+            // 🌓 Theme System (Dark / Light Mode — default Light for New Brand UI)
             theme: (() => {
                 try {
                     const saved = localStorage.getItem('redivio_theme');
                     if (saved) return saved;
+                    const uiVer = localStorage.getItem('redivio_ui_version') || 'brand';
+                    return uiVer === 'brand' ? 'light' : 'dark';
                 } catch(e) {}
-                return 'dark';
+                return 'light';
             })(),
             
             // Odoo Chatter & Collaboration System
@@ -1043,6 +1058,320 @@ createApp({
                 );
             }
             return list;
+        },
+
+        // 🎨 Redivio Brand UI Computed Helpers
+        userInitials() {
+            const name = (this.user && this.user.name) || 'Admin';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return name.substring(0, 2).toUpperCase();
+        },
+
+        brandFormattedDate() {
+            try {
+                return new Date().toLocaleDateString(this.isArabic ? 'ar-EG' : 'en-GB', {
+                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+                });
+            } catch(e) {
+                return this.currentDate || '';
+            }
+        },
+
+        isKnownView() {
+            const known = [
+                'dashboard', 'org_builder', 'procurement_module', 'vendors_list', 'vendor_ledger',
+                'accounting_module', 'accounting_reports', 'sales_module', 'contracting_module',
+                'restaurant_pos_module', 'global_config', 'users', 'inventory_module', 'opening_count'
+            ];
+            return known.includes(this.view);
+        },
+
+        brandBreadcrumbs() {
+            const ar = this.isArabic;
+            const home = { label: ar ? 'الرئيسية' : 'Home', view: 'dashboard', tab: null };
+            if (this.view === 'dashboard') {
+                return [home, { label: ar ? 'نظرة عامة' : 'Overview', view: 'dashboard', tab: null }];
+            }
+            if (this.view === 'inventory_module') {
+                const tabs = {
+                    levels: ar ? 'الأرصدة' : 'Stock Levels',
+                    items: ar ? 'سجل الأصناف' : 'Item Master',
+                    categories: ar ? 'المجموعات المخزنية' : 'Item Groups',
+                    item_ledger: ar ? 'العمليات المخزنية' : 'Inventory Moves',
+                    direct_move: ar ? 'الحركة المباشرة' : 'Direct Stock Move',
+                    opening_count: ar ? 'جرد الرصيد الافتتاحي' : 'Opening Count',
+                    reports: ar ? 'التقارير' : 'Reports',
+                    moves: ar ? 'سجل الحركات' : 'Stock Moves'
+                };
+                return [
+                    home,
+                    { label: ar ? 'RIMS · المخزون' : 'RIMS · Inventory', view: 'inventory_module', tab: 'levels' },
+                    { label: tabs[this.inventoryTab] || this.inventoryTab, view: 'inventory_module', tab: this.inventoryTab }
+                ];
+            }
+            if (['procurement_module', 'vendors_list', 'vendor_ledger'].includes(this.view)) {
+                const sub = this.view === 'vendors_list' ? (ar ? 'الموردين' : 'Vendors')
+                    : (this.view === 'vendor_ledger' ? (ar ? 'كشف حساب مورد' : 'Vendor Ledger') : (ar ? 'أوامر الشراء' : 'Purchase Orders'));
+                return [home, { label: ar ? 'RPMS · المشتريات' : 'RPMS · Procurement', view: 'procurement_module', tab: null }, { label: sub, view: this.view, tab: null }];
+            }
+            if (this.view === 'sales_module') {
+                const sub = this.salesTab === 'orders' ? (ar ? 'أوامر البيع' : 'Sales Orders') : (ar ? 'نظرة عامة' : 'Overview');
+                return [home, { label: ar ? 'RCMS · المبيعات' : 'RCMS · Sales & CRM', view: 'sales_module', tab: 'dashboard' }, { label: sub, view: 'sales_module', tab: this.salesTab }];
+            }
+            if (this.view === 'accounting_module') {
+                const tabs = {
+                    dashboard: ar ? 'نظرة عامة' : 'Overview',
+                    invoices: ar ? 'فواتير المبيعات' : 'Sales Invoices',
+                    purchase_invoices: ar ? 'فواتير المشتريات' : 'Purchase Bills',
+                    payments: ar ? 'المدفوعات' : 'Payments',
+                    customers: ar ? 'العملاء' : 'Customers',
+                    chart_of_accounts: ar ? 'دليل الحسابات' : 'Chart of Accounts',
+                    journal_entries: ar ? 'قيود اليومية' : 'Journal Entries',
+                    general_ledger: ar ? 'الأستاذ العام' : 'General Ledger',
+                    reports: ar ? 'التقارير المالية' : 'Financial Reports'
+                };
+                return [home, { label: ar ? 'RAMS · المالية' : 'RAMS · Finance', view: 'accounting_module', tab: 'dashboard' }, { label: tabs[this.accountingTab] || this.accountingTab, view: 'accounting_module', tab: this.accountingTab }];
+            }
+            if (this.view === 'contracting_module') {
+                return [home, { label: ar ? 'المقاولات والمشاريع' : 'Contracting', view: 'contracting_module', tab: 'dashboard' }, { label: this.contractingTab || 'Overview', view: 'contracting_module', tab: this.contractingTab }];
+            }
+            if (this.view === 'restaurant_pos_module') {
+                return [home, { label: 'POS', view: 'restaurant_pos_module', tab: 'cashier' }];
+            }
+            if (['global_config', 'users', 'org_builder'].includes(this.view)) {
+                const sub = this.view === 'users' ? (ar ? 'المستخدمين' : 'Users') : (this.view === 'org_builder' ? (ar ? 'الهيكل التنظيمي' : 'Org Structure') : (ar ? 'الإعدادات العامة' : 'General Settings'));
+                return [home, { label: ar ? 'الإعدادات' : 'Settings', view: 'global_config', tab: null }, { label: sub, view: this.view, tab: null }];
+            }
+            return [home];
+        },
+
+        brandOverviewStats() {
+            const invoices = this.salesInvoices || [];
+            const paidInvoices = invoices.filter(i => ['PAID', 'paid'].includes(i.status));
+            const collectedThisMonth = paidInvoices.reduce((s, i) => s + parseFloat(i.total_amount || i.grand_total || 0), 0);
+            const receivables = invoices
+                .filter(i => !['PAID', 'paid', 'CANCELLED', 'cancelled'].includes(i.status))
+                .reduce((s, i) => s + parseFloat(i.balance_due !== undefined ? i.balance_due : (i.total_amount || i.grand_total || 0)), 0);
+
+            const sos = (this.salesOrders || []).filter(so => !['DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
+            const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.total_amount || so.grand_total || 0), 0);
+
+            const pos = (this.purchase_orders || []).filter(po => !['RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
+            const openPOsValue = pos.reduce((s, po) => s + parseFloat(po.grand_total || po.total_amount || 0), 0);
+
+            const mats = this.materials_list || [];
+            const lowStock = mats.filter(m => {
+                const reorder = parseFloat(m.reorder_level || 0);
+                const onHand = parseFloat(m.on_hand !== undefined ? m.on_hand : (m.total_stock || 0));
+                return reorder > 0 && onHand <= reorder;
+            });
+
+            const projects = this.contractingProjects || [];
+            const avgProgress = projects.length > 0
+                ? Math.round(projects.reduce((s, p) => s + parseFloat(p.progress_percentage || p.completion_percentage || 0), 0) / projects.length)
+                : 0;
+
+            return {
+                collectedThisMonth,
+                paidInvoicesCount: paidInvoices.length,
+                receivables,
+                openSOsCount: sos.length,
+                openSOsValue,
+                openPOsCount: pos.length,
+                openPOsValue,
+                belowReorderCount: lowStock.length,
+                firstLowStockItem: lowStock[0] || null,
+                avgContractingProgress: avgProgress
+            };
+        },
+
+        brandNeedsAttention() {
+            const items = [];
+            const ar = this.isArabic;
+
+            // 1. Open POs waiting to be received
+            const openPOs = (this.purchase_orders || []).filter(po => !['RECEIVED', 'received', 'CANCELLED', 'cancelled', 'DRAFT', 'draft'].includes(po.status)).slice(0, 2);
+            for (const po of openPOs) {
+                items.push({
+                    type: 'receive_po',
+                    id: po.id,
+                    icon: 'fas fa-box-open',
+                    tone: 'blue',
+                    title: ar ? `أمر الشراء ${po.po_number} بانتظار الاستلام` : `${po.po_number} is waiting to be received`,
+                    subtitle: `${po.vendor_name || ''} · ${po.date || ''}`,
+                    actionLabel: ar ? 'استلام' : 'Receive'
+                });
+            }
+
+            // 2. Open SOs waiting for delivery
+            const openSOs = (this.salesOrders || []).filter(so => !['DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'DRAFT', 'draft'].includes(so.status)).slice(0, 2);
+            for (const so of openSOs) {
+                items.push({
+                    type: 'deliver_so',
+                    id: so.id,
+                    icon: 'fas fa-truck',
+                    tone: 'blue',
+                    title: ar ? `أمر البيع ${so.so_number} بانتظار التسليم` : `${so.so_number} is waiting for delivery`,
+                    subtitle: `${so.customer_name || ''} · ${this.activeCurrency} ${this.formatCurrency(so.total_amount || so.grand_total || 0)}`,
+                    actionLabel: ar ? 'تسليم' : 'Deliver'
+                });
+            }
+
+            // 3. Low stock items below reorder point
+            const lowStock = (this.materials_list || []).filter(m => {
+                const reorder = parseFloat(m.reorder_level || 0);
+                const onHand = parseFloat(m.on_hand !== undefined ? m.on_hand : (m.total_stock || 0));
+                return reorder > 0 && onHand <= reorder;
+            }).slice(0, 2);
+            for (const m of lowStock) {
+                items.push({
+                    type: 'create_po',
+                    material: m,
+                    icon: 'fas fa-exclamation-triangle',
+                    tone: 'amber',
+                    title: ar ? `${m.name} أقل من حد إعادة الطلب` : `${m.name} is below its reorder point`,
+                    subtitle: `${m.on_hand || 0} ${m.base_uom || 'PCS'} ${ar ? 'متوفر بالمخزن' : 'on hand'}`,
+                    actionLabel: ar ? 'إنشاء PO' : 'Create PO'
+                });
+            }
+
+            return items.slice(0, 5);
+        },
+
+        brandRecentDocuments() {
+            const docs = [];
+            const ar = this.isArabic;
+
+            for (const p of (this.customerPayments || []).slice(0, 3)) {
+                docs.push({
+                    docType: 'payment',
+                    raw: p,
+                    number: p.receipt_number || p.payment_number || `PAY-${p.id}`,
+                    typeLabel: ar ? 'سند قبض' : 'Payment received',
+                    party: p.customer_name || p.party_name || '—',
+                    date: p.payment_date || p.date || '',
+                    amount: parseFloat(p.amount || 0),
+                    status: p.status || 'Posted',
+                    statusClass: 'bg-gray-500/15 text-gray-600 dark:text-gray-300'
+                });
+            }
+            for (const inv of (this.salesInvoices || []).slice(0, 3)) {
+                const isPaid = ['PAID', 'paid'].includes(inv.status);
+                docs.push({
+                    docType: 'invoice',
+                    raw: inv,
+                    number: inv.invoice_number || `INV-${inv.id}`,
+                    typeLabel: ar ? 'فاتورة مبيعات' : 'Sales invoice',
+                    party: inv.customer_name || '—',
+                    date: inv.date || inv.invoice_date || '',
+                    amount: parseFloat(inv.total_amount || inv.grand_total || 0),
+                    status: inv.status || 'Draft',
+                    statusClass: isPaid ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-blue-500/15 text-[#3360BC] dark:text-blue-400'
+                });
+            }
+            for (const so of (this.salesOrders || []).slice(0, 3)) {
+                docs.push({
+                    docType: 'so',
+                    raw: so,
+                    number: so.so_number || `SO-${so.id}`,
+                    typeLabel: ar ? 'أمر بيع' : 'Sales order',
+                    party: so.customer_name || '—',
+                    date: so.date || so.order_date || '',
+                    amount: parseFloat(so.total_amount || so.grand_total || 0),
+                    status: so.status || 'Confirmed',
+                    statusClass: 'bg-blue-500/15 text-[#3360BC] dark:text-blue-400'
+                });
+            }
+            for (const po of (this.purchase_orders || []).slice(0, 3)) {
+                docs.push({
+                    docType: 'po',
+                    raw: po,
+                    number: po.po_number || `PO-${po.id}`,
+                    typeLabel: ar ? 'أمر شراء' : 'Purchase order',
+                    party: po.vendor_name || '—',
+                    date: po.date || '',
+                    amount: parseFloat(po.grand_total || po.total_amount || 0),
+                    status: po.status || 'Confirmed',
+                    statusClass: 'bg-blue-500/15 text-[#3360BC] dark:text-blue-400'
+                });
+            }
+
+            return docs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 6);
+        },
+
+        globalSearchResults() {
+            const q = (this.globalSearchQuery || '').trim().toLowerCase();
+            if (!q) return [];
+            const results = [];
+            const ar = this.isArabic;
+
+            // Pages
+            const pages = [
+                { title: ar ? 'نظرة عامة (الرئيسية)' : 'Overview / Home', subtitle: 'Dashboard', view: 'dashboard', tab: null, icon: 'fas fa-home', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RIMS · سجل الأصناف' : 'RIMS · Item Master', subtitle: 'Inventory', view: 'inventory_module', tab: 'items', icon: 'fas fa-barcode', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RIMS · الأرصدة المخزنية' : 'RIMS · Stock Levels', subtitle: 'Inventory', view: 'inventory_module', tab: 'levels', icon: 'fas fa-boxes-stacked', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RIMS · العمليات المخزنية' : 'RIMS · Inventory Moves', subtitle: 'Inventory', view: 'inventory_module', tab: 'item_ledger', icon: 'fas fa-exchange-alt', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RPMS · أوامر الشراء' : 'RPMS · Purchase Orders', subtitle: 'Procurement', view: 'procurement_module', tab: null, icon: 'fas fa-truck', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RPMS · الموردين' : 'RPMS · Vendors', subtitle: 'Procurement', view: 'vendors_list', tab: null, icon: 'fas fa-building', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RCMS · أوامر البيع' : 'RCMS · Sales Orders', subtitle: 'Sales & CRM', view: 'sales_module', tab: 'orders', icon: 'fas fa-shopping-bag', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'RAMS · فواتير المبيعات' : 'RAMS · Sales Invoices', subtitle: 'Finance', view: 'accounting_module', tab: 'invoices', icon: 'fas fa-file-invoice-dollar', badge: ar ? 'صفحة' : 'Page' },
+                { title: ar ? 'الإعدادات العامة' : 'Settings', subtitle: 'System', view: 'global_config', tab: null, icon: 'fas fa-cog', badge: ar ? 'صفحة' : 'Page' }
+            ];
+            for (const p of pages) {
+                if (p.title.toLowerCase().includes(q) || p.subtitle.toLowerCase().includes(q)) {
+                    results.push({ type: 'page', ...p });
+                }
+            }
+
+            // Materials / Items
+            for (const m of (this.materials_list || [])) {
+                if ((m.name || '').toLowerCase().includes(q) || (m.sku || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'material', raw: m,
+                        title: m.name, subtitle: `SKU: ${m.sku || '—'} · ${m.on_hand || 0} ${m.base_uom || ''}`,
+                        icon: 'fas fa-box', badge: ar ? 'صنف' : 'Item'
+                    });
+                    if (results.length >= 12) break;
+                }
+            }
+
+            // Purchase Orders
+            for (const po of (this.purchase_orders || [])) {
+                if ((po.po_number || '').toLowerCase().includes(q) || (po.vendor_name || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'po', raw: po,
+                        title: po.po_number, subtitle: `${po.vendor_name || ''} · ${po.status || ''}`,
+                        icon: 'fas fa-file-alt', badge: 'PO'
+                    });
+                    if (results.length >= 15) break;
+                }
+            }
+
+            // Sales Orders
+            for (const so of (this.salesOrders || [])) {
+                if ((so.so_number || '').toLowerCase().includes(q) || (so.customer_name || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'so', raw: so,
+                        title: so.so_number, subtitle: `${so.customer_name || ''} · ${so.status || ''}`,
+                        icon: 'fas fa-shopping-cart', badge: 'SO'
+                    });
+                    if (results.length >= 18) break;
+                }
+            }
+
+            // Customers & Vendors
+            for (const c of (this.customers || [])) {
+                if ((c.name || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'customer', raw: c,
+                        title: c.name, subtitle: c.email || c.phone || 'Customer',
+                        icon: 'fas fa-user', badge: ar ? 'عميل' : 'Customer'
+                    });
+                    if (results.length >= 20) break;
+                }
+            }
+            return results.slice(0, 12);
         },
 
         currentReportRows() {
@@ -2661,10 +2990,7 @@ createApp({
             try {
                 if (newView) {
                     localStorage.setItem('redivio_active_view', newView);
-                    const currentHash = window.location.hash ? window.location.hash.replace(/^#/, '').trim() : '';
-                    if (currentHash !== newView) {
-                        window.location.hash = newView;
-                    }
+                    this.syncHashUrl();
                 }
             } catch(e) {}
             if (newView === 'users') this.fetchCompanyUsers();
@@ -2689,7 +3015,7 @@ createApp({
             }
         },
         accountingTab(newTab) {
-            try { if (newTab) localStorage.setItem('redivio_accounting_tab', newTab); } catch(e) {}
+            try { if (newTab) { localStorage.setItem('redivio_accounting_tab', newTab); this.syncHashUrl(); } } catch(e) {}
             if (newTab === 'general_ledger') this.fetchGLEntries();
             if (newTab === 'journal_entries') this.fetchJournalEntries();
             if (newTab === 'purchase_invoices') this.fetchPurchaseInvoices();
@@ -2701,13 +3027,13 @@ createApp({
             this.loadReportData();
         },
         salesTab(newTab) {
-            try { if (newTab) localStorage.setItem('redivio_sales_tab', newTab); } catch(e) {}
+            try { if (newTab) { localStorage.setItem('redivio_sales_tab', newTab); this.syncHashUrl(); } } catch(e) {}
         },
         inventoryTab(newTab) {
-            try { if (newTab) localStorage.setItem('redivio_inventory_tab', newTab); } catch(e) {}
+            try { if (newTab) { localStorage.setItem('redivio_inventory_tab', newTab); this.syncHashUrl(); } } catch(e) {}
         },
         posTab(newTab) {
-            try { if (newTab) localStorage.setItem('redivio_pos_tab', newTab); } catch(e) {}
+            try { if (newTab) { localStorage.setItem('redivio_pos_tab', newTab); this.syncHashUrl(); } } catch(e) {}
         },
         posMode: {
             immediate: true,
@@ -2732,8 +3058,20 @@ createApp({
     },
 
     mounted() {
-        // 🌓 مزامنة وتطبيق الثيم (Dark / Light Mode)
+        // 🌓 مزامنة وتطبيق الثيم (Dark / Light Mode) ونظام التصميم (Brand / Classic)
+        this.applyUiVersion();
         this.applyTheme();
+
+        // ⌨️ Global Search Shortcut (⌘K / Ctrl+K)
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                if (this.$refs.brandGlobalSearchInput) {
+                    this.$refs.brandGlobalSearchInput.focus();
+                    this.showGlobalSearchResults = true;
+                }
+            }
+        });
 
         // إضافة مستمع للنقرات الخارجية لإغلاق القوائم المنسدلة
         document.addEventListener('mousedown', (e) => {
@@ -2745,6 +3083,21 @@ createApp({
             const notifArea = document.querySelector('.notif-area-container');
             if (notifArea && !notifArea.contains(e.target)) {
                 this.showNotificationsDropdown = false;
+            }
+
+            const opcoArea = document.querySelector('.brand-opco-container');
+            if (opcoArea && !opcoArea.contains(e.target)) {
+                this.showOpcoDropdown = false;
+            }
+
+            const userArea = document.querySelector('.brand-user-container');
+            if (userArea && !userArea.contains(e.target)) {
+                this.showUserMenu = false;
+            }
+
+            const searchArea = document.querySelector('.brand-search-container');
+            if (searchArea && !searchArea.contains(e.target)) {
+                this.showGlobalSearchResults = false;
             }
         });
         
@@ -2779,20 +3132,19 @@ createApp({
         this.startClock();
         this.refreshAllData();
 
-        // 🔄 استعادة الشاشة النشطة ومزامنة التنقل مع المتصفح
+        // 🔄 استعادة الشاشة النشطة ومزامنة التنقل مع المتصفح (Deep Hash Routing)
         window.addEventListener('hashchange', () => {
-            const h = window.location.hash ? window.location.hash.replace(/^#/, '').trim() : '';
-            if (h && h !== this.view) {
-                this.view = h;
-            }
+            this.parseHashRoute();
         });
 
-        const currentHash = window.location.hash ? window.location.hash.replace(/^#/, '').trim() : '';
-        const savedView = currentHash || localStorage.getItem('redivio_active_view');
-        if (savedView && this.view !== savedView) {
-            this.view = savedView;
-        } else if (this.view && !window.location.hash) {
-            window.location.hash = this.view;
+        if (window.location.hash) {
+            this.parseHashRoute();
+        } else {
+            const savedView = localStorage.getItem('redivio_active_view');
+            if (savedView && this.view !== savedView) {
+                this.view = savedView;
+            }
+            this.syncHashUrl();
         }
 
         // جلب بيانات الشاشة النشطة المستعادة فوراً عند إعادة تحميل الصفحة
@@ -2830,6 +3182,135 @@ createApp({
     },
 
     methods: {
+        // 🎨 UI Version Switcher (New Brand UI <-> Classic Glass UI)
+        toggleUiVersion() {
+            this.uiVersion = this.uiVersion === 'brand' ? 'classic' : 'brand';
+            try { localStorage.setItem('redivio_ui_version', this.uiVersion); } catch(e) {}
+            this.applyUiVersion();
+            this.showToast(
+                this.uiVersion === 'brand'
+                    ? (this.isArabic ? 'تم التبديل إلى تصميم Redivio الجديد' : 'Switched to Redivio Brand UI')
+                    : (this.isArabic ? 'تم التبديل إلى التصميم الكلاسيكي' : 'Switched to Classic Glass UI'),
+                'success'
+            );
+        },
+        applyUiVersion() {
+            const isBrand = this.uiVersion === 'brand';
+            const targets = [document.documentElement, document.body].filter(Boolean);
+            for (const el of targets) {
+                el.classList.toggle('ui-brand', isBrand);
+                el.classList.toggle('ui-classic', !isBrand);
+            }
+        },
+
+        // 🧭 Unified Navigation + Real Hash URL Routing (#/rims/items, #/rpms, #/finance/invoices, ...)
+        navigateTo(targetView, subTab = null) {
+            this.view = targetView;
+            if (subTab) {
+                if (targetView === 'inventory_module') this.inventoryTab = subTab;
+                else if (targetView === 'accounting_module') this.accountingTab = subTab;
+                else if (targetView === 'sales_module') this.salesTab = subTab;
+                else if (targetView === 'contracting_module') this.contractingTab = subTab;
+                else if (targetView === 'restaurant_pos_module') this.posTab = subTab;
+            }
+            this.syncHashUrl();
+        },
+        syncHashUrl() {
+            try {
+                let hash = '#/overview';
+                if (this.view === 'inventory_module') hash = `#/rims/${this.inventoryTab || 'levels'}`;
+                else if (this.view === 'procurement_module') hash = '#/rpms/orders';
+                else if (this.view === 'vendors_list') hash = '#/rpms/vendors';
+                else if (this.view === 'vendor_ledger') hash = '#/rpms/vendor-ledger';
+                else if (this.view === 'sales_module') hash = `#/sales/${this.salesTab || 'dashboard'}`;
+                else if (this.view === 'accounting_module') hash = `#/finance/${this.accountingTab || 'dashboard'}`;
+                else if (this.view === 'contracting_module') hash = `#/contracting/${this.contractingTab || 'dashboard'}`;
+                else if (this.view === 'restaurant_pos_module') hash = `#/pos/${this.posTab || 'cashier'}`;
+                else if (this.view === 'global_config') hash = '#/settings/general';
+                else if (this.view === 'org_builder') hash = '#/settings/org';
+                else if (this.view === 'users') hash = '#/settings/users';
+                else if (this.view && this.view !== 'dashboard') hash = `#/${this.view}`;
+                if (window.location.hash !== hash) {
+                    window.location.hash = hash;
+                }
+            } catch(e) {}
+        },
+        parseHashRoute() {
+            const raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
+            if (!raw || raw === 'overview' || raw === 'dashboard') {
+                this.view = 'dashboard';
+                return;
+            }
+            const parts = raw.split('/').filter(Boolean);
+            const root = parts[0];
+            const sub = parts[1] || null;
+            if (root === 'rims') {
+                this.view = 'inventory_module';
+                if (sub) this.inventoryTab = sub;
+            } else if (root === 'rpms') {
+                if (sub === 'vendors') this.view = 'vendors_list';
+                else if (sub === 'vendor-ledger') this.view = 'vendor_ledger';
+                else this.view = 'procurement_module';
+            } else if (root === 'sales') {
+                this.view = 'sales_module';
+                if (sub) this.salesTab = sub;
+            } else if (root === 'finance') {
+                this.view = 'accounting_module';
+                if (sub) this.accountingTab = sub;
+            } else if (root === 'contracting') {
+                this.view = 'contracting_module';
+                if (sub) this.contractingTab = sub;
+            } else if (root === 'pos') {
+                this.view = 'restaurant_pos_module';
+                if (sub) this.posTab = sub;
+            } else if (root === 'settings') {
+                if (sub === 'users') this.view = 'users';
+                else if (sub === 'org') this.view = 'org_builder';
+                else this.view = 'global_config';
+            } else {
+                this.view = root;
+            }
+        },
+
+        // ⚡ Overview Quick Actions & Global Search Handlers
+        handleNeedsAttentionAction(item) {
+            if (item.type === 'receive_po' && item.id) {
+                this.openReceiptModal(item.id);
+            } else if (item.type === 'deliver_so' && item.id) {
+                this.openDeliveryModal(item.id);
+            } else if (item.type === 'create_po') {
+                this.openModal('po');
+            }
+        },
+        openRecentDocument(doc) {
+            if (doc.docType === 'po' && doc.raw) {
+                this.openModal('po', doc.raw);
+            } else if (doc.docType === 'so' && doc.raw) {
+                this.openModal('so', doc.raw);
+            } else if (doc.docType === 'invoice') {
+                this.navigateTo('accounting_module', 'invoices');
+            } else if (doc.docType === 'payment') {
+                this.navigateTo('accounting_module', 'payments');
+            }
+        },
+        selectGlobalSearchResult(res) {
+            this.showGlobalSearchResults = false;
+            this.globalSearchQuery = '';
+            if (res.type === 'page') {
+                this.navigateTo(res.view, res.tab);
+            } else if (res.type === 'material' && res.raw) {
+                this.navigateTo('inventory_module', 'items');
+                if (typeof this.editMaterial === 'function') this.editMaterial(res.raw);
+                else this.openModal('material', res.raw);
+            } else if (res.type === 'po' && res.raw) {
+                this.openModal('po', res.raw);
+            } else if (res.type === 'so' && res.raw) {
+                this.openModal('so', res.raw);
+            } else if (res.type === 'customer') {
+                this.navigateTo('accounting_module', 'customers');
+            }
+        },
+
         // 🌓 Theme System (Dark / Light Mode)
         toggleTheme() {
             this.theme = this.theme === 'dark' ? 'light' : 'dark';

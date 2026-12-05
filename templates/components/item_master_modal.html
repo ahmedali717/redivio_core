@@ -10,8 +10,8 @@
                     <i class="fas fa-barcode ml-2 text-blue-600"></i>
                     [[ isEditing ? (isArabic ? 'تعديل صنف' : 'Edit Material') : (isArabic ? 'تعريف صنف جديد' : 'New Material') ]]
                 </h2>
-                <div class="flex items-center gap-2 mt-1 flex-wrap">
-                    <p class="text-xs font-mono font-bold text-slate-500">[[ forms.material.sku || '---' ]] | [[ forms.material.name || '...' ]]</p>
+                <div class="flex items-center gap-2 mt-1 flex-wrap" v-if="forms.material.sku || forms.material.name">
+                    <p class="text-xs font-mono font-bold text-slate-500">[[ forms.material.sku ]]<span v-if="forms.material.sku && forms.material.name"> · </span>[[ forms.material.name ]]</p>
                     <span v-if="forms.material.on_hand !== undefined" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-black border border-emerald-200">
                         <i class="fas fa-box"></i> [[ forms.material.on_hand ]] [[ forms.material.base_uom ]]
                     </span>
@@ -22,20 +22,16 @@
             </div>
             
             <div class="flex items-center gap-3">
-                <button type="button" @click.prevent="saveMaterial" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-md hover:shadow-lg transition-all flex items-center gap-2">
-                    <i class="fas fa-save"></i>
-                    <span>[[ isArabic ? 'حفظ البيانات' : 'Save Data' ]]</span>
-                </button>
                 <div class="flex items-center bg-white border rounded-lg p-1 shadow-sm">
-                    <button @click="isAdvancedMode = false" 
-                            :class="!isAdvancedMode ? 'bg-blue-100 text-blue-700' : 'text-slate-400'"
+                    <button type="button" @click="isAdvancedMode = false" 
+                            :class="!isAdvancedMode ? 'bg-[#3360BC] text-white shadow-sm' : 'text-slate-500'"
                             class="px-3 py-1 text-xs font-bold rounded-md transition-all">
-                        Plug & Play
+                        [[ isArabic ? 'أساسي' : 'Basic' ]]
                     </button>
-                    <button @click="isAdvancedMode = true" 
-                            :class="isAdvancedMode ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400'"
+                    <button type="button" @click="isAdvancedMode = true" 
+                            :class="isAdvancedMode ? 'bg-[#3360BC] text-white shadow-sm' : 'text-slate-500'"
                             class="px-3 py-1 text-xs font-bold rounded-md transition-all">
-                        Advanced
+                        [[ isArabic ? 'كل الحقول' : 'All fields' ]]
                     </button>
                 </div>
             </div>

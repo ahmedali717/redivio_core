@@ -5,7 +5,10 @@
 <script>
     (function() {
         try {
-            var theme = localStorage.getItem('redivio_theme') || 'dark';
+            var uiVer = localStorage.getItem('redivio_ui_version') || 'brand';
+            document.documentElement.classList.add(uiVer === 'classic' ? 'ui-classic' : 'ui-brand');
+            var savedTheme = localStorage.getItem('redivio_theme');
+            var theme = savedTheme || (uiVer === 'brand' ? 'light' : 'dark');
             if (theme === 'light') {
                 document.documentElement.classList.add('theme-light');
                 document.documentElement.classList.remove('theme-dark');
@@ -25,7 +28,7 @@
     <script src="https://unpkg.com/html5-qrcode"></script>
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         tailwind.config = {
@@ -1426,13 +1429,187 @@
         .brand-icon-light {
             color: #FFFFFF !important;
         }
+
+        /* =========================================================================
+           🏛️ REDIVIO OFFICIAL BRAND UI SYSTEM (ui-brand: Light & Dark Flat Mode)
+           Tokens: Egyptian Blue #3360BC | Pure Black #000000 | Neutral Gray #BABABA | White #FFFFFF
+           ========================================================================= */
+        :root {
+            --brand: #3360BC;
+            --brand-hover: #284F9E;
+            --brand-soft: rgba(51, 96, 188, 0.10);
+            --ink: #000000;
+            --gray: #BABABA;
+            --paper: #FFFFFF;
+        }
+
+        html.ui-brand body {
+            font-family: 'Montserrat', 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif !important;
+            background-image: none !important;
+            font-variant-numeric: tabular-nums;
+        }
+        html[dir="rtl"].ui-brand body {
+            font-family: 'Cairo', 'Montserrat', sans-serif !important;
+        }
+        html.ui-brand .ambient-neon-orbs {
+            display: none !important;
+        }
+
+        /* ☀️ BRAND LIGHT MODE (Default) */
+        html.ui-brand.theme-light body {
+            background-color: #F7F8FA !important;
+            color: #111827 !important;
+        }
+        html.ui-brand.theme-light .brand-surface {
+            background-color: #FFFFFF !important;
+            border: 1px solid #E5E7EB !important;
+            color: #111827 !important;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+        }
+        html.ui-brand.theme-light .brand-sidebar {
+            background-color: #FFFFFF !important;
+            border-color: #E5E7EB !important;
+            color: #374151 !important;
+        }
+        html.ui-brand.theme-light .brand-header {
+            background-color: #FFFFFF !important;
+            border-color: #E5E7EB !important;
+            color: #111827 !important;
+        }
+        html.ui-brand.theme-light .brand-muted {
+            color: #6B7280 !important;
+        }
+        html.ui-brand.theme-light .brand-hover:hover {
+            background-color: #F3F4F6 !important;
+            color: #111827 !important;
+        }
+        html.ui-brand.theme-light .brand-nav-active {
+            background-color: #3360BC !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+        }
+        html.ui-brand.theme-light .brand-nav-active * {
+            color: #FFFFFF !important;
+        }
+        html.ui-brand.theme-light .brand-input {
+            background-color: #F3F4F6 !important;
+            border: 1px solid #E5E7EB !important;
+            color: #111827 !important;
+        }
+        html.ui-brand.theme-light .brand-input:focus {
+            background-color: #FFFFFF !important;
+            border-color: #3360BC !important;
+            box-shadow: 0 0 0 3px rgba(51, 96, 188, 0.14) !important;
+        }
+        /* Flatten inner module glass surfaces inside Brand Light Mode */
+        html.ui-brand.theme-light .liquid-glass-surface,
+        html.ui-brand.theme-light .liquid-glass-card {
+            background: #FFFFFF !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #E5E7EB !important;
+            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05) !important;
+            border-radius: 1rem !important;
+            color: #111827 !important;
+        }
+        html.ui-brand.theme-light .liquid-glass-surface h1,
+        html.ui-brand.theme-light .liquid-glass-surface h2,
+        html.ui-brand.theme-light .liquid-glass-surface h3,
+        html.ui-brand.theme-light .liquid-glass-card h1,
+        html.ui-brand.theme-light .liquid-glass-card h2,
+        html.ui-brand.theme-light .liquid-glass-card h3 {
+            color: #111827 !important;
+        }
+
+        /* 🌙 BRAND DARK MODE (Clean Flat Enterprise Charcoal) */
+        html.ui-brand.theme-dark body {
+            background-color: #0D0F13 !important;
+            color: #F3F4F6 !important;
+        }
+        html.ui-brand.theme-dark .brand-surface {
+            background-color: #14171D !important;
+            border: 1px solid #222630 !important;
+            color: #F3F4F6 !important;
+            box-shadow: none !important;
+        }
+        html.ui-brand.theme-dark .brand-sidebar {
+            background-color: #111318 !important;
+            border-color: #1F232C !important;
+            color: #D1D5DB !important;
+        }
+        html.ui-brand.theme-dark .brand-header {
+            background-color: #111318 !important;
+            border-color: #1F232C !important;
+            color: #F3F4F6 !important;
+        }
+        html.ui-brand.theme-dark .brand-muted {
+            color: #9CA3AF !important;
+        }
+        html.ui-brand.theme-dark .brand-hover:hover {
+            background-color: #1B1F27 !important;
+            color: #FFFFFF !important;
+        }
+        html.ui-brand.theme-dark .brand-nav-active {
+            background-color: #3360BC !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+        }
+        html.ui-brand.theme-dark .brand-nav-active * {
+            color: #FFFFFF !important;
+        }
+        html.ui-brand.theme-dark .brand-input {
+            background-color: #181B22 !important;
+            border: 1px solid #262B36 !important;
+            color: #F3F4F6 !important;
+        }
+        html.ui-brand.theme-dark .brand-input:focus {
+            background-color: #1E222B !important;
+            border-color: #3360BC !important;
+            box-shadow: 0 0 0 3px rgba(51, 96, 188, 0.25) !important;
+        }
+        html.ui-brand.theme-dark .liquid-glass-surface,
+        html.ui-brand.theme-dark .liquid-glass-card {
+            background: #14171D !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border: 1px solid #222630 !important;
+            box-shadow: none !important;
+            border-radius: 1rem !important;
+            color: #F3F4F6 !important;
+        }
+
+        /* 🛡️ Global Input Readability Fix (Fixes white-on-white inputs across BOTH Classic & Brand UI) */
+        .bg-white input:not([type="checkbox"]):not([type="radio"]),
+        .bg-white select,
+        .bg-white textarea,
+        input.bg-white,
+        select.bg-white,
+        textarea.bg-white {
+            color: #111827 !important;
+        }
+        .bg-white input::placeholder,
+        .bg-white textarea::placeholder {
+            color: #9CA3AF !important;
+        }
+
+        /* Fix Classic Sidebar active item title contrast (audit finding) */
+        html.ui-classic .sidebar-premium-container .sidebar-item-premium.active span,
+        html.ui-classic .sidebar-premium-container .sidebar-item-premium.active .text-title,
+        html.ui-classic .sidebar-premium-container .sidebar-item-premium.active .text-subtitle {
+            color: #0b1329 !important;
+        }
+
+        /* Tabular numbers helper */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
     </style>
     {% block styles %}{% endblock %}
 </head>
 <body class="h-screen flex flex-col text-slate-100 liquid-glass-canvas antialiased selection:bg-cyan-500 selection:text-black">
 
     <!-- Ambient Liquid Glass Luminous Orbs -->
-    <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10 select-none">
+    <div class="ambient-neon-orbs fixed inset-0 overflow-hidden pointer-events-none -z-10 select-none">
         <div class="liquid-orb-1 absolute -top-40 -left-40 w-[38rem] h-[38rem] bg-gradient-to-br from-blue-600/18 via-cyan-500/10 to-transparent rounded-full filter blur-[90px]"></div>
         <div class="liquid-orb-2 absolute top-1/4 -right-40 w-[42rem] h-[42rem] bg-gradient-to-bl from-indigo-600/12 via-blue-700/08 to-transparent rounded-full filter blur-[100px]"></div>
         <div class="liquid-orb-1 absolute -bottom-40 left-1/4 w-[44rem] h-[44rem] bg-gradient-to-tr from-cyan-500/12 via-blue-600/12 to-transparent rounded-full filter blur-[95px]"></div>

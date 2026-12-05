@@ -1,0 +1,208 @@
+<aside class="brand-sidebar w-64 shrink-0 border-r hidden md:flex flex-col h-[calc(100vh-4rem)] sticky top-16 z-30 select-none transition-colors"
+       :class="isArabic ? 'border-l border-r-0' : 'border-r'" v-cloak>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <!-- Home / Overview -->
+        <button type="button"
+                @click="navigateTo('dashboard')"
+                :class="view === 'dashboard' ? 'brand-nav-active' : 'brand-hover'"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+            <i class="fas fa-home w-4 text-center text-sm"></i>
+            <span>[[ isArabic ? 'الرئيسية' : 'Home' ]]</span>
+        </button>
+
+        <!-- Modules Label -->
+        <div class="px-3 pt-4 pb-1.5">
+            <span class="text-[11px] font-semibold brand-muted">[[ isArabic ? 'الموديولات' : 'Modules' ]]</span>
+        </div>
+
+        <!-- 1. RIMS · Inventory -->
+        <div v-if="canAccess('inventory_module') && isModulePurchased('inventory_module')">
+            <button type="button"
+                    @click="navigateTo('inventory_module', 'levels')"
+                    :class="view === 'inventory_module' ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-boxes-stacked w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'RIMS · المخزون' : 'RIMS · Inventory' ]]</span>
+                </span>
+                <i class="fas fa-chevron-down text-[10px] transition-transform" :class="view === 'inventory_module' ? 'rotate-180' : 'opacity-50'"></i>
+            </button>
+            <div v-if="view === 'inventory_module'" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('inventory_module', 'levels')"
+                        :class="inventoryTab === 'levels' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'الأرصدة والنظرة العامة' : 'Stock Levels' ]]
+                </button>
+                <button type="button" @click="navigateTo('inventory_module', 'items')"
+                        :class="inventoryTab === 'items' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'سجل الأصناف' : 'Item Master' ]]
+                </button>
+                <button type="button" @click="navigateTo('inventory_module', 'categories')"
+                        :class="inventoryTab === 'categories' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'المجموعات المخزنية' : 'Item Groups' ]]
+                </button>
+                <button v-if="systemMode !== 'standalone'" type="button" @click="navigateTo('inventory_module', 'item_ledger')"
+                        :class="inventoryTab === 'item_ledger' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'العمليات المخزنية' : 'Inventory Moves' ]]
+                </button>
+                <button v-if="systemMode === 'standalone'" type="button" @click="navigateTo('inventory_module', 'direct_move')"
+                        :class="inventoryTab === 'direct_move' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'الحركة المباشرة' : 'Direct Stock Move' ]]
+                </button>
+                <button v-if="['admin', 'administrator', 'manager'].includes((user.role || '').toLowerCase()) || user.is_superuser"
+                        type="button" @click="navigateTo('inventory_module', 'opening_count')"
+                        :class="inventoryTab === 'opening_count' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'جرد الرصيد الافتتاحي' : 'Opening Count' ]]
+                </button>
+                <button type="button" @click="navigateTo('inventory_module', 'reports')"
+                        :class="inventoryTab === 'reports' || inventoryTab === 'moves' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'تقارير المخزون' : 'Inventory Reports' ]]
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. RPMS · Procurement -->
+        <div v-if="canAccess('procurement_module') && isModulePurchased('procurement_module')">
+            <button type="button"
+                    @click="navigateTo('procurement_module')"
+                    :class="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-truck w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'RPMS · المشتريات' : 'RPMS · Procurement' ]]</span>
+                </span>
+                <i class="fas fa-chevron-down text-[10px] transition-transform" :class="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) ? 'rotate-180' : 'opacity-50'"></i>
+            </button>
+            <div v-if="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view)" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('procurement_module')"
+                        :class="view === 'procurement_module' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'أوامر الشراء والطلبات' : 'Purchase Orders' ]]
+                </button>
+                <button type="button" @click="navigateTo('vendors_list')"
+                        :class="view === 'vendors_list' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'الموردين' : 'Vendors' ]]
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. RCMS · Sales & CRM -->
+        <div v-if="canAccess('sales_module') && isModulePurchased('sales_module')">
+            <button type="button"
+                    @click="navigateTo('sales_module', 'dashboard')"
+                    :class="view === 'sales_module' ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-users w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'RCMS · المبيعات والعملاء' : 'RCMS · Sales & CRM' ]]</span>
+                </span>
+                <i class="fas fa-chevron-down text-[10px] transition-transform" :class="view === 'sales_module' ? 'rotate-180' : 'opacity-50'"></i>
+            </button>
+            <div v-if="view === 'sales_module'" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('sales_module', 'dashboard')"
+                        :class="salesTab === 'dashboard' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'نظرة عامة للمبيعات' : 'Sales Overview' ]]
+                </button>
+                <button type="button" @click="navigateTo('sales_module', 'orders')"
+                        :class="salesTab === 'orders' ? 'font-bold text-[#3360BC]' : 'brand-muted'"
+                        class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">
+                    [[ isArabic ? 'أوامر البيع' : 'Sales Orders' ]]
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. RAMS · Finance -->
+        <div v-if="canAccess('accounting_module') && isModulePurchased('accounting_module')">
+            <button type="button"
+                    @click="navigateTo('accounting_module', 'dashboard')"
+                    :class="view === 'accounting_module' ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-file-invoice-dollar w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance' ]]</span>
+                </span>
+                <i class="fas fa-chevron-down text-[10px] transition-transform" :class="view === 'accounting_module' ? 'rotate-180' : 'opacity-50'"></i>
+            </button>
+            <div v-if="view === 'accounting_module'" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('accounting_module', 'dashboard')" :class="accountingTab === 'dashboard' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المالية' : 'Overview' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'invoices')" :class="accountingTab === 'invoices' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'فواتير المبيعات' : 'Sales Invoices' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'purchase_invoices')" :class="accountingTab === 'purchase_invoices' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'فواتير المشتريات' : 'Purchase Bills' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'payments')" :class="accountingTab === 'payments' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'سندات القبض والصرف' : 'Payments' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'customers')" :class="accountingTab === 'customers' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'العملاء' : 'Customers' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'chart_of_accounts')" :class="accountingTab === 'chart_of_accounts' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'دليل الحسابات' : 'Chart of Accounts' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'journal_entries')" :class="accountingTab === 'journal_entries' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'قيود اليومية' : 'Journal Entries' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'general_ledger')" :class="accountingTab === 'general_ledger' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الأستاذ العام' : 'General Ledger' ]]</button>
+                <button type="button" @click="navigateTo('accounting_module', 'reports')" :class="accountingTab === 'reports' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'التقارير المالية' : 'Financial Reports' ]]</button>
+            </div>
+        </div>
+
+        <!-- 5. Contracting -->
+        <div v-if="canAccess('contracting_module') && isModulePurchased('contracting_module')">
+            <button type="button"
+                    @click="navigateTo('contracting_module', 'dashboard')"
+                    :class="view === 'contracting_module' ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-building w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'المقاولات والمشاريع' : 'Contracting' ]]</span>
+                </span>
+                <i class="fas fa-chevron-down text-[10px] transition-transform" :class="view === 'contracting_module' ? 'rotate-180' : 'opacity-50'"></i>
+            </button>
+            <div v-if="view === 'contracting_module'" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('contracting_module', 'dashboard')" :class="contractingTab === 'dashboard' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المشاريع' : 'Overview' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'projects')" :class="contractingTab === 'projects' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المشاريع' : 'Projects' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'contracts')" :class="contractingTab === 'contracts' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'العقود' : 'Contracts' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'fabrication')" :class="contractingTab === 'fabrication' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'أوامر التصنيع' : 'Fabrication' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'loading_notes')" :class="contractingTab === 'loading_notes' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'بوالص التحميل' : 'Loading Notes' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'abstracts')" :class="contractingTab === 'abstracts' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المستخلصات' : 'Abstracts' ]]</button>
+                <button type="button" @click="navigateTo('contracting_module', 'payment_requests')" :class="contractingTab === 'payment_requests' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'طلبات الصرف' : 'Payment Requests' ]]</button>
+            </div>
+        </div>
+
+        <!-- 6. POS -->
+        <div v-if="canAccess('restaurant_pos_module') && isModulePurchased('restaurant_pos_module')">
+            <button type="button"
+                    @click="navigateTo('restaurant_pos_module', 'cashier')"
+                    :class="view === 'restaurant_pos_module' ? 'brand-nav-active' : 'brand-hover'"
+                    class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center gap-3">
+                    <i class="fas fa-shopping-cart w-4 text-center text-sm"></i>
+                    <span>[[ isArabic ? 'نقاط البيع · POS' : 'POS' ]]</span>
+                </span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Bottom Pinned: Settings & Plan -->
+    <div class="p-3 border-t space-y-2" :class="theme === 'dark' ? 'border-white/10' : 'border-gray-200'">
+        <button type="button"
+                @click="navigateTo('global_config')"
+                :class="['global_config', 'users', 'org_builder'].includes(view) ? 'brand-nav-active' : 'brand-hover'"
+                class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors">
+            <i class="fas fa-cog w-4 text-center text-sm"></i>
+            <span>[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
+        </button>
+
+        <div v-if="['global_config', 'users', 'org_builder'].includes(view)" class="space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <button type="button" @click="navigateTo('global_config')" :class="view === 'global_config' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الإعدادات العامة' : 'General Settings' ]]</button>
+            <button type="button" @click="navigateTo('org_builder')" :class="view === 'org_builder' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الهيكل التنظيمي' : 'Org Structure' ]]</button>
+            <button type="button" @click="navigateTo('users')" :class="view === 'users' ? 'font-bold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1 rounded text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المستخدمين' : 'Users' ]]</button>
+        </div>
+
+        <div class="px-3 pt-1 flex items-center justify-between text-[11px]">
+            <span class="brand-muted capitalize">[[ isArabic ? planLimits.nameAr : (planLimits.nameEn + ' plan') ]]</span>
+            <button type="button" @click="showSubscriptionModal = true" class="font-semibold hover:underline" style="color: #3360BC;">
+                [[ isArabic ? 'إدارة' : 'Manage' ]]
+            </button>
+        </div>
+    </div>
+</aside>
