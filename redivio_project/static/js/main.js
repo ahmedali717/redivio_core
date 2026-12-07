@@ -3302,9 +3302,9 @@ createApp({
         },
         openRecentDocument(doc) {
             if (doc.docType === 'po' && doc.raw) {
-                this.openModal('po', doc.raw);
+                this.viewPODetails(doc.raw);
             } else if (doc.docType === 'so' && doc.raw) {
-                this.openModal('so', doc.raw);
+                this.editItem('salesorder', doc.raw);
             } else if (doc.docType === 'invoice') {
                 this.navigateTo('accounting_module', 'invoices');
             } else if (doc.docType === 'payment') {
@@ -3319,11 +3319,11 @@ createApp({
             } else if (res.type === 'material' && res.raw) {
                 this.navigateTo('inventory_module', 'items');
                 if (typeof this.editMaterial === 'function') this.editMaterial(res.raw);
-                else this.openModal('material', res.raw);
+                else this.editItem('material', res.raw);
             } else if (res.type === 'po' && res.raw) {
-                this.openModal('po', res.raw);
+                this.viewPODetails(res.raw);
             } else if (res.type === 'so' && res.raw) {
-                this.openModal('so', res.raw);
+                this.editItem('salesorder', res.raw);
             } else if (res.type === 'customer') {
                 this.navigateTo('accounting_module', 'customers');
             }
