@@ -74,12 +74,12 @@ class SalesOrder(models.Model):
         if not self.so_number or (self.so_number.startswith('SO-') and len(self.so_number) > 13 and self.so_number[3:5].isdigit()):
             import datetime
             year = datetime.datetime.now().year
-            last_so = SalesOrder.all_objects.filter(so_number__startswith=f"SO-{year}-").order_by('-id').first()
+            last_so = SalesOrder.objects.filter(so_number__startswith=f"SO-{year}-").order_by('-id').first()
             if last_so and last_so.so_number:
                 try:
                     new_no = int(last_so.so_number.split('-')[-1]) + 1
                 except (ValueError, IndexError):
-                    new_no = SalesOrder.all_objects.count() + 1
+                    new_no = SalesOrder.objects.count() + 1
             else:
                 new_no = 1
             self.so_number = f"SO-{year}-{new_no:04d}"

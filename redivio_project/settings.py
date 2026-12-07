@@ -14,8 +14,8 @@ sys.path.insert(0, str(BASE_DIR))
 # SECURITY
 # =========================================================
 
-SECRET_KEY = "django-insecure-change-this-in-production"
-DEBUG = True # حولها لـ False عند الانتهاء تماماً
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-change-this-in-production")
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("true", "1", "yes")
 ALLOWED_HOSTS = ["ahmedali717.pythonanywhere.com", "localhost", "127.0.0.1"]
 
 # ضروري جداً لعمل الـ Vue.js مع السيرفر الجديد

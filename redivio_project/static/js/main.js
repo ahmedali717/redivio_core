@@ -12014,11 +12014,33 @@ createApp({
             this.openPaymentForInvoice('sales', inv);
         },
 
-        openPaymentForInvoice(type, inv) {
+        async openPaymentForInvoice(type, inv) {
             this.isEditing = false;
             this.modalType = 'payment_entry';
+
+            if (!this.accounts || this.accounts.length === 0) {
+                try { await this.fetchAccounts(); } catch (e) {}
+            }
+
+            const leafAccounts = (this.accounts || []).filter(a => !a.is_group);
+            const findAcc = (codes, keywords) => {
+                const byCode = leafAccounts.find(a => codes.some(c => String(a.account_number || '').startsWith(c)));
+                if (byCode) return byCode.id;
+                const byName = leafAccounts.find(a => {
+                    const n = String(a.account_name || '').toLowerCase();
+                    return keywords.some(k => n.includes(k));
+                });
+                return byName ? byName.id : '';
+            };
+
+            const cashAccId = findAcc(['1111', '1110', '1112', '1010'], ['cash', 'خزينة', 'صندوق', 'نقدية', 'bank', 'بنك']);
+            const arAccId = findAcc(['1121', '1120', '1200'], ['receivable', 'العملاء', 'ذمم مدينة']);
+            const apAccId = findAcc(['2111', '2110', '2000'], ['payable', 'الموردين', 'ذمم دائنة']);
+
             if (type === 'purchase') {
-                const remaining = (parseFloat(inv.grand_total) || 0) - (parseFloat(inv.paid_amount) || 0);
+                const total = parseFloat(inv.grand_total !== undefined ? inv.grand_total : inv.total_amount) || 0;
+                const paid = parseFloat(inv.paid_amount) || 0;
+                const remaining = inv.balance_due !== undefined ? parseFloat(inv.balance_due) : Math.max(0, total - paid);
                 this.forms.payment_entry = {
                     id: null,
                     payment_type: 'PAY',
@@ -12027,17 +12049,19 @@ createApp({
                     party_name: inv.vendor_name || '',
                     sales_invoice: null,
                     purchase_invoice: inv.id,
-                    paid_from_account: null,
-                    paid_to_account: inv.credit_to_account || null,
-                    paid_amount: remaining > 0 ? remaining : 0,
+                    paid_from_account: cashAccId,
+                    paid_to_account: inv.credit_to_account || apAccId,
+                    paid_amount: Number((remaining > 0 ? remaining : total).toFixed(2)),
                     posting_date: new Date().toISOString().substring(0, 10),
-                    payment_method: 'BANK_TRANSFER',
+                    payment_method: 'BANK',
                     reference_no: inv.invoice_number,
                     notes: `سداد فاتورة مشتريات ${inv.invoice_number}`,
                     extra_data: {}
                 };
             } else if (type === 'sales') {
-                const remaining = (parseFloat(inv.total_amount) || 0) - (parseFloat(inv.paid_amount) || 0);
+                const total = parseFloat(inv.grand_total !== undefined ? inv.grand_total : inv.total_amount) || 0;
+                const paid = parseFloat(inv.paid_amount) || 0;
+                const remaining = inv.balance_due !== undefined ? parseFloat(inv.balance_due) : Math.max(0, total - paid);
                 const custId = inv.customer ? (typeof inv.customer === 'object' ? inv.customer.id : inv.customer) : null;
                 const custName = inv.customer_name || (inv.customer && typeof inv.customer === 'object' ? inv.customer.name : '');
                 this.forms.payment_entry = {
@@ -12048,9 +12072,9 @@ createApp({
                     party_name: custName,
                     sales_invoice: inv.id,
                     purchase_invoice: null,
-                    paid_from_account: inv.debit_to_account || null,
-                    paid_to_account: null,
-                    paid_amount: remaining > 0 ? remaining : 0,
+                    paid_from_account: inv.debit_to_account || arAccId,
+                    paid_to_account: cashAccId,
+                    paid_amount: Number((remaining > 0 ? remaining : total).toFixed(2)),
                     posting_date: new Date().toISOString().substring(0, 10),
                     payment_method: 'CASH',
                     reference_no: inv.invoice_number,

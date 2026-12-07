@@ -26,13 +26,14 @@
 
             <div class="flex flex-col gap-1 w-32 ml-2">
                 <div class="flex justify-between text-[9px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tighter">
-                    <span><span v-text="licenseStatus.daysRemaining"></span> <span v-text="isArabic ? 'يوم متبقي' : 'Days'"></span></span>
-                    <span v-text="Math.round((licenseStatus.daysRemaining / 15) * 100) + '%'"></span>
+                    <span v-if="licenseStatus.daysRemaining > 15" v-text="isArabic ? 'اشتراك نشط' : 'Active Plan'"></span>
+                    <span v-else><span v-text="licenseStatus.daysRemaining"></span> <span v-text="isArabic ? 'يوم متبقي' : 'Days'"></span></span>
+                    <span v-text="Math.min(100, Math.round((licenseStatus.daysRemaining / (licenseStatus.daysRemaining > 15 ? 365 : 15)) * 100)) + '%'"></span>
                 </div>
                 <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-800/80 rounded-full overflow-hidden shadow-inner backdrop-blur-sm border border-slate-300/40 dark:border-white/5">
                     <div class="h-full transition-all duration-1000 ease-out" 
                          :class="licenseStatus.daysRemaining <= 3 ? 'bg-red-500' : 'bg-gradient-to-r from-blue-600 to-cyan-400'"
-                         :style="{ width: (licenseStatus.daysRemaining / 15 * 100) + '%' }">
+                         :style="{ width: Math.min(100, (licenseStatus.daysRemaining / (licenseStatus.daysRemaining > 15 ? 365 : 15) * 100)) + '%' }">
                     </div>
                 </div>
             </div>
@@ -43,7 +44,12 @@
         <div v-if="!['global_config', 'org_builder', 'users'].includes(view)" class="hidden lg:flex items-center gap-2 px-3 py-1.5 glass-kpi-pill rounded-xl">
             <i class="fas fa-hourglass-half text-blue-600 dark:text-cyan-400 text-xs animate-pulse"></i>
             <span class="text-xs font-bold text-slate-800 dark:text-cyan-300">
-                <span v-text="licenseStatus.daysRemaining"></span> / 15 <span v-text="isArabic ? 'يوم متبقي' : 'Days Left'"></span>
+                <template v-if="licenseStatus.daysRemaining > 15">
+                    <span v-text="licenseStatus.daysRemaining"></span> <span v-text="isArabic ? 'يوم متبقي' : 'Days Left'"></span>
+                </template>
+                <template v-else>
+                    <span v-text="licenseStatus.daysRemaining"></span> / 15 <span v-text="isArabic ? 'يوم متبقي' : 'Days Left'"></span>
+                </template>
             </span>
         </div>
 
