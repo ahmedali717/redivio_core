@@ -152,9 +152,11 @@ LOCALE_PATHS = [
 STATIC_URL = "static/"
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
-# نستخدم التخزين العادي لتجنب مشاكل الملفات الناقصة في Whitenoise
+# نستخدم التخزين العادي مع تفعيل Finders في Whitenoise لخدمة الملفات الثابتة بأمان مع DEBUG=False
 STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 WHITENOISE_MANIFEST_STRICT = False
+WHITENOISE_USE_FINDERS = True
+WHITENOISE_AUTOREFRESH = True
 
 STATICFILES_DIRS = [
     BASE_DIR / "redivio_project/static",
