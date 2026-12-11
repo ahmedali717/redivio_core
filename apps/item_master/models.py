@@ -113,6 +113,12 @@ class Material(TenantBaseModel):
     class Meta:
         unique_together = ('opco', 'sku') # SKU فريد لكل شركة
 
+    def save(self, *args, **kwargs):
+        if self.image:
+            from redivio_project.utils.image_compress import compress_uploaded_image
+            compress_uploaded_image(self.image)
+        super().save(*args, **kwargs)
+
     def __str__(self):
         if self.parent_template and self.variant_name:
             return f"[{self.sku}] {self.name} - {self.variant_name}"

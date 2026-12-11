@@ -97,7 +97,7 @@
                     <div class="flex flex-col items-center justify-start border-2 border-dashed border-slate-200 rounded-xl p-4 bg-slate-50 hover:bg-slate-100/80 transition-colors">
                         <label class="block text-xs font-bold text-slate-700 mb-2">[[ isArabic ? 'الصورة الرئيسية' : 'Main Image' ]]</label>
                         <div v-if="imagePreview" class="relative group cursor-pointer" @click="openLightbox(imagePreview, forms.material.name)">
-                            <img :src="imagePreview" class="w-40 h-40 object-cover rounded-lg shadow-md mb-2 hover:opacity-90 transition-opacity">
+                            <img :src="imagePreview" @error="imagePreview = null" class="w-40 h-40 object-cover rounded-lg shadow-md mb-2 hover:opacity-90 transition-opacity">
                             <div class="absolute inset-0 bg-black/30 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
                                 <i class="fas fa-expand text-xl"></i>
                             </div>
@@ -176,8 +176,8 @@
                                 [[ isArabic ? 'نوع الصنف' : 'Item Type' ]]
                             </label>
                             <select v-model="forms.material.item_type" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-xs font-bold">
-                                <option value="GOODS">[[ isArabic ? 'بضاعة مخزنية (Storable Goods)' : 'Storable Goods' ]]</option>
-                                <option value="SERVICE">[[ isArabic ? 'خدمة (Service - بدون مخزون)' : 'Service (Non-Inventory)' ]]</option>
+                                <option value="GOODS">[[ isArabic ? 'بضاعة مخزنية' : 'Storable Goods' ]]</option>
+                                <option value="SERVICE">[[ isArabic ? 'خدمة' : 'Service' ]]</option>
                             </select>
                         </div>
 
@@ -186,13 +186,14 @@
                                 [[ isArabic ? 'وحدة القياس الأساسية' : 'Base UOM' ]] <span class="text-amber-500 font-black">(*)</span>
                             </label>
                             <select v-model="forms.material.base_uom" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 text-xs font-bold">
-                                <option value="PCS">Pieces (Pcs)</option>
-                                <option value="KG">Kilograms (Kg)</option>
-                                <option value="MTR">Meters (m)</option>
-                                <option value="BOX">Box</option>
-                                <option value="LTR">Liters (L)</option>
-                                <option value="SRV">Service (Srv)</option>
-                                <option value="HR">Hour (Hr)</option>
+                                <option v-if="forms.material.base_uom && !['PCS','KG','MTR','BOX','LTR','SRV','HR'].includes(forms.material.base_uom)" :value="forms.material.base_uom">[[ forms.material.base_uom ]]</option>
+                                <option value="PCS">[[ isArabic ? 'قطعة (PCS)' : 'Pieces (Pcs)' ]]</option>
+                                <option value="KG">[[ isArabic ? 'كيلوجرام (KG)' : 'Kilograms (Kg)' ]]</option>
+                                <option value="MTR">[[ isArabic ? 'متر (MTR)' : 'Meters (m)' ]]</option>
+                                <option value="BOX">[[ isArabic ? 'كرتونة / علبة (BOX)' : 'Box' ]]</option>
+                                <option value="LTR">[[ isArabic ? 'لتر (LTR)' : 'Liters (L)' ]]</option>
+                                <option value="SRV">[[ isArabic ? 'خدمة (SRV)' : 'Service (Srv)' ]]</option>
+                                <option value="HR">[[ isArabic ? 'ساعة (HR)' : 'Hour (Hr)' ]]</option>
                             </select>
                         </div>
 
