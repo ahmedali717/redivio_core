@@ -857,13 +857,21 @@ createApp({
             const pInvoices = this.purchaseInvoices || [];
             const sInvoices = this.salesInvoices || [];
 
-            // Procurement calculations
-            const procTotal = pos.reduce((sum, p) => sum + (parseFloat(p.total_amount) || 0), 0);
-            const procReceived = pos.filter(p => (p.status || '').toUpperCase() === 'RECEIVED').reduce((sum, p) => sum + (parseFloat(p.total_amount) || 0), 0);
-            const procPaid = pInvoices.reduce((sum, inv) => {
+            // Procurement calculations (exclude DRAFT & CANCELLED POs)
+            const activePos = pos.filter(p => !['DRAFT', 'CANCELLED'].includes((p.status || '').toUpperCase()));
+            const procTotal = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
+            const procReceived = pos.filter(p => (p.status || '').toUpperCase() === 'RECEIVED').reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
+            const procPaid = pInvoices.filter(inv => (inv.status || '').toUpperCase() !== 'CANCELLED').reduce((sum, inv) => {
                 const isPaid = (inv.status || '').toUpperCase() === 'PAID';
                 return sum + (parseFloat(isPaid ? (inv.grand_total || inv.total_amount) : (inv.paid_amount || 0)) || 0);
             }, 0);
+            const finPayables = pInvoices
+                .filter(inv => !['PAID', 'CANCELLED'].includes((inv.status || '').toUpperCase()))
+                .reduce((sum, inv) => {
+                    const total = parseFloat(inv.grand_total || inv.total_amount) || 0;
+                    const paid = parseFloat(inv.paid_amount) || 0;
+                    return sum + Math.max(0, total - paid);
+                }, 0);
 
             // Sales calculations
             const salesTotal = sos.reduce((sum, s) => sum + (parseFloat(s.grand_total || s.total_amount) || 0), 0);
@@ -871,12 +879,14 @@ createApp({
             const salesRemaining = Math.max(0, salesTotal - salesDelivered);
 
             // Finance calculations
-            const finInvoices = sInvoices.reduce((sum, inv) => sum + (parseFloat(inv.total_amount || inv.grand_total) || 0), 0);
-            const finCollected = sInvoices.reduce((sum, inv) => {
+            const finInvoices = sInvoices.filter(inv => (inv.status || '').toUpperCase() !== 'CANCELLED').reduce((sum, inv) => sum + (parseFloat(inv.total_amount || inv.grand_total) || 0), 0);
+            const finCollected = sInvoices.filter(inv => (inv.status || '').toUpperCase() !== 'CANCELLED').reduce((sum, inv) => {
                 const isPaid = (inv.status || '').toUpperCase() === 'PAID';
                 return sum + (parseFloat(isPaid ? (inv.total_amount || inv.grand_total) : (inv.paid_amount || 0)) || 0);
             }, 0);
             const finReceivables = Math.max(0, finInvoices - finCollected);
+            const currentAssets = finReceivables + finCollected;
+            const liquidityRatio = finPayables > 0 ? (currentAssets / finPayables).toFixed(1) : (currentAssets > 0 ? '∞' : '0.0');
 
             const totalOrdersCount = pos.length + sos.length;
             const totalRevenue = finCollected > 0 ? finCollected : (finInvoices > 0 ? finInvoices : salesTotal);
@@ -885,6 +895,8 @@ createApp({
                 procurementTotal: procTotal,
                 procurementReceived: procReceived,
                 procurementPaid: procPaid,
+                financePayables: finPayables,
+                liquidityRatio: liquidityRatio,
                 salesTotal: salesTotal,
                 salesDelivered: salesDelivered,
                 salesRemaining: salesRemaining,
@@ -964,9 +976,14 @@ createApp({
             const projects = this.projects || this.contractingProjects || [];
             const contracts = this.jobContracts || this.contractingContracts || [];
             const activeProjects = projects.filter(p => (p.status || '').toUpperCase() !== 'COMPLETED').length;
-            const totalValue = contracts.reduce((sum, c) => sum + (parseFloat(c.contract_value || c.value) || 0), 0);
+            const contractsSum = contracts.reduce((sum, c) => sum + (parseFloat(c.contract_value || c.value) || 0), 0);
+            const projectsSum = projects.reduce((sum, p) => sum + (parseFloat(p.contract_value) || 0), 0);
+            const totalValue = contractsSum > 0 ? contractsSum : projectsSum;
             const avgProgress = projects.length > 0 
-                ? Math.round(projects.reduce((sum, p) => sum + (parseFloat(p.progress || p.completion_percentage) || 0), 0) / projects.length) 
+                ? Math.round(projects.reduce((sum, p) => {
+                    const raw = parseFloat(p.progress_percent !== undefined ? p.progress_percent : (p.progress || p.completion_percentage || 0)) || 0;
+                    return sum + Math.min(100, Math.max(0, raw));
+                }, 0) / projects.length)
                 : 0;
             return {
                 activeProjects: activeProjects || projects.length,
@@ -977,21 +994,25 @@ createApp({
 
         procurementDashboardStats() {
             const pos = this.purchase_orders || [];
+            const activePos = pos.filter(p => !['DRAFT', 'CANCELLED'].includes((p.status || '').toUpperCase()));
             const draftCount = pos.filter(p => (p.status || '').toUpperCase() === 'DRAFT').length;
-            const lateCount = pos.filter(p => {
+            const lateCount = activePos.filter(p => {
                 if ((p.status || '').toUpperCase() === 'RECEIVED') return false;
-                if (!p.expected_delivery) return false;
-                return new Date(p.expected_delivery) < new Date();
+                const eta = p.expected_delivery_date || p.expected_delivery;
+                if (!eta) return false;
+                return new Date(eta) < new Date();
             }).length;
-            const totalPOs = pos.length;
-            const receivedCount = pos.filter(p => (p.status || '').toUpperCase() === 'RECEIVED').length;
-            const qualityScore = totalPOs > 0 ? Math.round((receivedCount / totalPOs) * 100) : 100;
+            const receivedCount = activePos.filter(p => ['RECEIVED', 'PARTIAL_RECEIVED'].includes((p.status || '').toUpperCase())).length;
+            const returnsCount = (this.purchaseReturns || []).length;
+            const qualityScore = receivedCount > 0
+                ? Math.max(0, Math.min(100, Math.round(((receivedCount - returnsCount) / receivedCount) * 100)))
+                : (activePos.length > 0 ? Math.max(0, Math.round(((activePos.length - lateCount) / activePos.length) * 100)) : 100);
             
-            const totalSpend = pos.reduce((sum, p) => sum + (parseFloat(p.total_amount) || 0), 0);
+            const totalSpend = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
             const vendorSpendMap = {};
-            pos.forEach(p => {
+            activePos.forEach(p => {
                 const vName = p.vendor_name || 'Vendor';
-                vendorSpendMap[vName] = (vendorSpendMap[vName] || 0) + (parseFloat(p.total_amount) || 0);
+                vendorSpendMap[vName] = (vendorSpendMap[vName] || 0) + (parseFloat(p.grand_total || p.total_amount) || 0);
             });
             let topVendor = 'None';
             let topVendorSpend = 0;
@@ -1002,7 +1023,7 @@ createApp({
                 }
             }
             const topVendorPct = totalSpend > 0 ? Math.round((topVendorSpend / totalSpend) * 100) : 0;
-            const otherVendorsPct = Math.max(0, 100 - topVendorPct);
+            const otherVendorsPct = totalSpend > 0 ? Math.max(0, 100 - topVendorPct) : 0;
 
             return {
                 draftCount,
@@ -1167,7 +1188,7 @@ createApp({
                 .reduce((s, i) => s + parseFloat(i.balance_due !== undefined ? i.balance_due : (i.total_amount || i.grand_total || 0)), 0);
 
             const sos = (this.salesOrders || []).filter(so => !['DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
-            const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.total_amount || so.grand_total || 0), 0);
+            const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.grand_total || so.total_amount || 0), 0);
 
             const pos = (this.purchase_orders || []).filter(po => !['RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
             const openPOsValue = pos.reduce((s, po) => s + parseFloat(po.grand_total || po.total_amount || 0), 0);
@@ -1179,9 +1200,12 @@ createApp({
                 return reorder > 0 && onHand <= reorder;
             });
 
-            const projects = this.contractingProjects || [];
+            const projects = (this.projects && this.projects.length ? this.projects : (this.contractingProjects || []));
             const avgProgress = projects.length > 0
-                ? Math.round(projects.reduce((s, p) => s + parseFloat(p.progress_percentage || p.completion_percentage || 0), 0) / projects.length)
+                ? Math.round(projects.reduce((s, p) => {
+                    const raw = parseFloat(p.progress_percent !== undefined ? p.progress_percent : (p.progress_percentage || p.completion_percentage || 0)) || 0;
+                    return s + Math.min(100, Math.max(0, raw));
+                }, 0) / projects.length)
                 : 0;
 
             return {
@@ -1225,7 +1249,7 @@ createApp({
                     icon: 'fas fa-truck',
                     tone: 'blue',
                     title: ar ? `أمر البيع ${so.so_number} بانتظار التسليم` : `${so.so_number} is waiting for delivery`,
-                    subtitle: `${so.customer_name || ''} · ${this.formatCurrency(so.total_amount || so.grand_total || 0)}`,
+                    subtitle: `${so.customer_name || ''} · ${this.formatCurrency(so.grand_total || so.total_amount || 0)}`,
                     actionLabel: ar ? 'تسليم' : 'Deliver'
                 });
             }
@@ -1290,7 +1314,7 @@ createApp({
                     typeLabel: ar ? 'أمر بيع' : 'Sales order',
                     party: so.customer_name || '—',
                     date: so.date || so.order_date || '',
-                    amount: parseFloat(so.total_amount || so.grand_total || 0),
+                    amount: parseFloat(so.grand_total || so.total_amount || 0),
                     status: so.status || 'Confirmed',
                     statusClass: 'bg-blue-500/15 text-[#3360BC] dark:text-blue-400'
                 });
@@ -3074,13 +3098,23 @@ createApp({
         this.applyUiVersion();
         this.applyTheme();
 
-        // ⌨️ Global Search Shortcut (⌘K / Ctrl+K)
+        // ⌨️ Global Keyboard Shortcuts (⌘K / Ctrl+K for Search, Escape to close modals)
         document.addEventListener('keydown', (e) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
                 if (this.$refs.brandGlobalSearchInput) {
                     this.$refs.brandGlobalSearchInput.focus();
                     this.showGlobalSearchResults = true;
+                }
+            } else if (e.key === 'Escape') {
+                if (this.showGlobalSearchResults) {
+                    this.showGlobalSearchResults = false;
+                } else if (this.confirmModal && this.confirmModal.show) {
+                    this.confirmModal.show = false;
+                } else if (this.showSubscriptionModal) {
+                    this.showSubscriptionModal = false;
+                } else if (this.showModal) {
+                    this.showModal = false;
                 }
             }
         });
@@ -6160,6 +6194,18 @@ createApp({
             } catch (e) { console.error("Error fetching sales invoices:", e); }
         },
 
+        hasUnbilledLines(so) {
+            if (!so) return false;
+            if (Array.isArray(so.lines) && so.lines.length > 0) {
+                return so.lines.some(l => {
+                    const qty = parseFloat(l.quantity || 0);
+                    const billed = parseFloat(l.billed_quantity || 0);
+                    return (qty - billed) > 0.0001;
+                });
+            }
+            return !(so.invoices_count > 0 || (so.invoices && so.invoices.length > 0));
+        },
+
         async generateInvoice(so) {
             this.showToast(this.isArabic ? "جاري إصدار الفاتورة..." : "Generating invoice...", "success");
             try {
@@ -6176,6 +6222,14 @@ createApp({
                     await this.fetchSalesOrders();
                     await this.fetchSalesInvoices();
                     await this.fetchCustomers(); // لتحديث أرصدة العملاء فوراً
+                    // تحديث النافذة المفتوحة فوراً بدون الحاجة لإعادة فتحها
+                    if (this.showModal && this.modalType === 'salesorder' && this.forms.salesorder && Number(this.forms.salesorder.id) === Number(so.id)) {
+                        const updated = (this.salesOrders || []).find(o => Number(o.id) === Number(so.id));
+                        if (updated) {
+                            const activeTab = this.forms.salesorder.activeTab || 'items';
+                            this.forms.salesorder = { ...JSON.parse(JSON.stringify(updated)), activeTab };
+                        }
+                    }
                 } else {
                     this.showToast(data.error || (this.isArabic ? "فشل إصدار الفاتورة" : "Failed to generate invoice"), "error");
                 }
@@ -7764,7 +7818,7 @@ createApp({
                 name = `${name} (${m.variant_name})`;
             }
             if (m.sku) {
-                name = `${name} — [ كود: ${m.sku} ]`;
+                name = this.isArabic ? `${name} — [ كود: ${m.sku} ]` : `${name} — [ SKU: ${m.sku} ]`;
             }
             return name;
         },
@@ -8004,6 +8058,7 @@ createApp({
                     id: itemData.id,
                     sku: itemData.sku,
                     name: itemData.name,
+                    item_type: itemData.item_type || 'GOODS',
                     category: itemData.category,
                     base_uom: itemData.base_uom,
                     barcode: itemData.barcode,
@@ -8221,6 +8276,42 @@ createApp({
 
             const type = this.modalType;
             if (!type || !this.forms[type]) return;
+
+            // 1.5 Client-side validation for required fields before sending to server (Bug 40)
+            const f = this.forms[type];
+            const missing = [];
+            if (type === 'material') {
+                if (!String(f.sku || '').trim()) missing.push(this.isArabic ? 'كود الصنف (SKU)' : 'SKU');
+                if (!String(f.name || '').trim()) missing.push(this.isArabic ? 'اسم الصنف' : 'Item Name');
+                if (!String(f.base_uom || '').trim()) missing.push(this.isArabic ? 'وحدة القياس' : 'Base UOM');
+            } else if (type === 'vendor') {
+                if (!String(f.name || '').trim()) missing.push(this.isArabic ? 'اسم المورد' : 'Vendor Name');
+            } else if (type === 'customer') {
+                if (!String(f.name || '').trim()) missing.push(this.isArabic ? 'اسم العميل' : 'Customer Name');
+            } else if (type === 'po') {
+                if (!f.vendor) missing.push(this.isArabic ? 'المورد' : 'Vendor');
+                if (!Array.isArray(f.lines) || !f.lines.some(l => l.material)) missing.push(this.isArabic ? 'صنف واحد على الأقل' : 'At least one item');
+            } else if (type === 'salesorder') {
+                if (!f.customer) missing.push(this.isArabic ? 'العميل' : 'Customer');
+                if (!Array.isArray(f.lines) || !f.lines.some(l => l.material)) missing.push(this.isArabic ? 'صنف واحد على الأقل' : 'At least one item');
+            } else if (type === 'payment_entry') {
+                if (!(parseFloat(f.paid_amount) > 0)) missing.push(this.isArabic ? 'المبلغ (> 0)' : 'Amount (> 0)');
+                if (!f.paid_from_account) missing.push(this.isArabic ? 'الحساب الدافع' : 'Paid From Account');
+                if (!f.paid_to_account) missing.push(this.isArabic ? 'الحساب المستلم' : 'Paid To Account');
+                if (f.paid_from_account && f.paid_to_account && String(f.paid_from_account) === String(f.paid_to_account)) {
+                    this.showToast(this.isArabic ? 'لا يمكن أن يكون الحساب الدافع والمستلم نفس الحساب' : 'Paid From and Paid To accounts must be different', 'error');
+                    return;
+                }
+            }
+            if (missing.length > 0) {
+                this.showToast(
+                    this.isArabic
+                        ? `يرجى استكمال الحقول المطلوبة: ${missing.join('، ')}`
+                        : `Please complete required fields: ${missing.join(', ')}`,
+                    'error'
+                );
+                return;
+            }
 
             // 2. التحقق من منطق الشركات التابعة (Business Logic)
             if (type === 'opco' && this.forms.opco.parent) {
@@ -8526,6 +8617,10 @@ createApp({
                     await this.refreshAllData();
                     if (['account', 'journal_entry', 'purchase_invoice', 'payment_entry'].includes(type)) {
                         await this.fetchAccountingData();
+                        if (type === 'payment_entry') {
+                            await this.fetchSalesInvoices();
+                            await this.fetchPayments();
+                        }
                     }
                     if (type.startsWith('contracting_')) {
                         await this.fetchContractingData();
@@ -8951,38 +9046,49 @@ createApp({
         },
 
         async refreshAllData() {
+            if (this._refreshingPromise) return this._refreshingPromise;
             this.loading = true;
-            try {
-                await this.fetchAll();
-                await Promise.all([
-                    this.fetchDashboardData(),
-                    this.getListData(),
-                    this.fetchWMSStats(),
-                    this.fetchMaterialsList(),
-                    this.fetchCategories(),
-                    this.fetchSaleGroups(),
-                    this.fetchPurchaseOrders(),
-                    this.fetchSalesOrders(),
-                    this.fetchSalesInvoices(),
-                    this.fetchPurchaseInvoices(),
-                    this.fetchInventoryMoves(),
-                    this.fetchCustomers(),
-                    this.fetchVendors(),
-                    this.fetchCompanyUsers(),
-                    this.fetchFloorsAndTables(),
-                    this.fetchPOSDashboard(),
-                    this.checkInventoryFreezeStatus(),
-                    this.fetchAccountingData(),
-                    this.fetchContractingData(),
-                    this.fetchMyActivities()
-                ]);
-                this.refreshKpis();
-                if (this.activeOpcoId) this.syncGlobalConfig(this.activeOpcoId);
-            } catch (e) {
-                console.error("Error in refreshAllData:", e);
-            } finally {
-                this.loading = false;
-            }
+            this._refreshingPromise = (async () => {
+                try {
+                    await this.fetchAll();
+                    // Guard against opco=null calls before activeOpcoId is ready
+                    if (!this.activeOpcoId && this.opcos && this.opcos.length > 0) {
+                        this.activeOpcoId = this.opcos[0].id;
+                    }
+                    const tasks = [
+                        this.fetchDashboardData(),
+                        this.getListData(),
+                        this.fetchWMSStats(),
+                        this.fetchMaterialsList(),
+                        this.fetchCategories(),
+                        this.fetchPurchaseOrders(),
+                        this.fetchSalesOrders(),
+                        this.fetchSalesInvoices(),
+                        this.fetchPurchaseInvoices(),
+                        this.fetchCustomers(),
+                        this.fetchVendors(),
+                        this.fetchCompanyUsers(),
+                        this.fetchProjects(),
+                        this.fetchPOSTerminals(),
+                        this.checkInventoryFreezeStatus(),
+                        this.fetchMyActivities()
+                    ];
+                    if (this.view === 'accounting_module') tasks.push(this.fetchAccountingData());
+                    if (this.view === 'contracting_module') tasks.push(this.fetchContractingData());
+                    if (this.view === 'restaurant_pos_module') {
+                        tasks.push(this.fetchFloorsAndTables(), this.fetchPOSDashboard(), this.fetchSaleGroups());
+                    }
+                    await Promise.all(tasks);
+                    this.refreshKpis();
+                    if (this.activeOpcoId) this.syncGlobalConfig(this.activeOpcoId);
+                } catch (e) {
+                    console.error("Error in refreshAllData:", e);
+                } finally {
+                    this.loading = false;
+                    this._refreshingPromise = null;
+                }
+            })();
+            return this._refreshingPromise;
         },
 
         isModulePurchased(modId) {
@@ -9296,24 +9402,16 @@ createApp({
 
         async fetchAll() {
             try {
-                const resAll = await fetch('/api/opcos/?all=true');
-                this.allOpcos = await resAll.json();
-
                 const endpoints = ['opcos', 'plants', 'locations', 'bins'];
-                const results = await Promise.all(
-                    endpoints.map(e => fetch(`/api/${e}/`).then(r => r.json()))
-                );
-
+                const [resAll, ...results] = await Promise.all([
+                    fetch('/api/opcos/?all=true').then(r => r.json()),
+                    ...endpoints.map(e => fetch(`/api/${e}/`).then(r => r.json()))
+                ]);
+                this.allOpcos = resAll;
                 this.opcos = results[0];
                 this.plants = results[1];
                 this.locations = results[2];
                 this.bins = results[3];
-                
-                this.fetchSaleGroups();
-                // تحميل الموردين والمشتريات أيضاً
-                this.fetchVendors();
-                this.fetchPurchaseOrders();
-                this.fetchCompanyUsers();
             } catch (e) {
                 console.error("Core Data Fetch Error:", e);
             }
@@ -9572,7 +9670,7 @@ createApp({
 
             if (type === 'salesorder') {
                 this.forms.salesorder = {
-                    id: null, customer: '', so_number: `SO-${Date.now()}`,
+                    id: null, customer: '', so_number: '',
                     status: 'DRAFT', delivery_date: '', customer_po_reference: '',
                     customer_po_date: '', currency: this.getCurrency(), exchange_rate: 1.0,
                     payment_terms: 'IMMEDIATE', shipping_terms: '',
@@ -9588,8 +9686,11 @@ createApp({
                 this.activeChatterMessages = [];
                 this.activeActivities = [];
             } else if (type === 'customer') {
-                const nextNo = (this.customers && this.customers.length ? this.customers.length + 1001 : 1001);
-                this.forms.customer = { id: null, code: `CUST-${nextNo}`, name: '', tax_id: '', email: '', phone: '', address: '' };
+                const maxCust = (this.customers || []).reduce((m, c) => {
+                    const n = parseInt(String(c.code || '').replace(/\D+/g, ''), 10);
+                    return (!isNaN(n) && n > m) ? n : m;
+                }, 1000);
+                this.forms.customer = { id: null, code: `CUST-${maxCust + 1}`, name: '', country: 'Egypt', currency: this.getCurrency(), tax_id: '', email: '', phone: '', address: '' };
             } else if (type === 'plant') {
                 this.forms.plant = { id: null, opco: this.activeOpcoId, code: '', name: '' };
             } else if (type === 'location') {
@@ -9601,7 +9702,7 @@ createApp({
                 return;
             } else if (type === 'material') {
                 this.forms.material = {
-                    id: null, sku: '', name: '', description: '', is_active: true,
+                    id: null, sku: '', name: '', item_type: 'GOODS', description: '', is_active: true,
                     category: '', sale_group: '', base_uom: 'PCS', alternate_uom: '', uom_conversion_factor: 1, barcode: '',
                     standard_price: 0, sales_price: 0, tax_rate: 14, is_pos_item: false, is_combo: false,
                     company_assignments: [{ opco_id: this.activeOpcoId, bins: [], primary_bin: null, plant_sales_price: 0, plant_standard_price: 0 }],
@@ -9626,7 +9727,7 @@ createApp({
                     this.forms.po = { 
                         id: null,
                         vendor: '', 
-                        po_number: `PO-${Date.now()}`, 
+                        po_number: '', 
                         status: 'DRAFT',
                         expected_delivery_date: '',
                         currency: this.getCurrency(),
@@ -10219,10 +10320,18 @@ createApp({
 
         getPOTotalAmount(po) {
             if (!po) return 0;
+            const grand = parseFloat(po.grand_total);
+            if (!isNaN(grand) && grand > 0) return grand;
+            const total = parseFloat(po.total_amount);
+            if (!isNaN(total) && total > 0) return total;
             if (po.lines && po.lines.length > 0) {
-                return po.lines.reduce((sum, l) => sum + (parseFloat(l.quantity || 0) * parseFloat(l.unit_price || 0)), 0);
+                return po.lines.reduce((sum, l) => {
+                    const lt = parseFloat(l.line_total);
+                    if (!isNaN(lt) && lt > 0) return sum + lt;
+                    return sum + (parseFloat(l.quantity || 0) * parseFloat(l.unit_price || 0));
+                }, 0);
             }
-            return parseFloat(po.total_amount || 0);
+            return 0;
         },
 
         viewPODetails(po) {
@@ -10563,6 +10672,15 @@ createApp({
                 if (res.ok) {
                     this.showToast(this.isArabic ? "تم تأكيد الأمر بنجاح" : "Order Confirmed", 'success');
                     await this.fetchSalesOrders();
+                    if (this.showModal && this.modalType === 'salesorder' && this.forms.salesorder && Number(this.forms.salesorder.id) === Number(soId)) {
+                        const updated = (this.salesOrders || []).find(o => Number(o.id) === Number(soId));
+                        if (updated) {
+                            const activeTab = this.forms.salesorder.activeTab || 'items';
+                            this.forms.salesorder = { ...JSON.parse(JSON.stringify(updated)), activeTab };
+                        } else {
+                            this.forms.salesorder.status = newStatus;
+                        }
+                    }
                 }
             } catch (e) {
                 this.showToast("Error", 'error');
@@ -12023,7 +12141,11 @@ createApp({
             }
 
             const leafAccounts = (this.accounts || []).filter(a => !a.is_group);
-            const findAcc = (codes, keywords) => {
+            const findAcc = (types, codes, keywords) => {
+                if (types && types.length) {
+                    const byType = leafAccounts.find(a => types.includes(String(a.account_type || '').toUpperCase()));
+                    if (byType) return byType.id;
+                }
                 const byCode = leafAccounts.find(a => codes.some(c => String(a.account_number || '').startsWith(c)));
                 if (byCode) return byCode.id;
                 const byName = leafAccounts.find(a => {
@@ -12033,9 +12155,9 @@ createApp({
                 return byName ? byName.id : '';
             };
 
-            const cashAccId = findAcc(['1111', '1110', '1112', '1010'], ['cash', 'خزينة', 'صندوق', 'نقدية', 'bank', 'بنك']);
-            const arAccId = findAcc(['1121', '1120', '1200'], ['receivable', 'العملاء', 'ذمم مدينة']);
-            const apAccId = findAcc(['2111', '2110', '2000'], ['payable', 'الموردين', 'ذمم دائنة']);
+            const cashAccId = findAcc(['CASH', 'BANK'], ['1111', '1110', '1112', '1010'], ['cash', 'خزينة', 'صندوق', 'نقدية', 'bank', 'بنك']);
+            const arAccId = findAcc(['RECEIVABLE'], ['1131', '1130', '1200'], ['receivable', 'العملاء', 'ذمم مدينة']);
+            const apAccId = findAcc(['PAYABLE'], ['2111', '2110', '2000'], ['payable', 'الموردين', 'ذمم دائنة']);
 
             if (type === 'purchase') {
                 const total = parseFloat(inv.grand_total !== undefined ? inv.grand_total : inv.total_amount) || 0;
@@ -12055,7 +12177,8 @@ createApp({
                     posting_date: new Date().toISOString().substring(0, 10),
                     payment_method: 'BANK',
                     reference_no: inv.invoice_number,
-                    notes: `سداد فاتورة مشتريات ${inv.invoice_number}`,
+                    notes: this.isArabic ? `سداد فاتورة مشتريات ${inv.invoice_number}` : `Payment for purchase bill ${inv.invoice_number}`,
+                    auto_submit: true,
                     extra_data: {}
                 };
             } else if (type === 'sales') {
@@ -12078,7 +12201,8 @@ createApp({
                     posting_date: new Date().toISOString().substring(0, 10),
                     payment_method: 'CASH',
                     reference_no: inv.invoice_number,
-                    notes: `تحصيل وسداد فاتورة مبيعات ${inv.invoice_number}`,
+                    notes: this.isArabic ? `تحصيل وسداد فاتورة مبيعات ${inv.invoice_number}` : `Payment received for sales invoice ${inv.invoice_number}`,
+                    auto_submit: true,
                     extra_data: {}
                 };
             }
@@ -12098,6 +12222,8 @@ createApp({
                     this.showToast(data.message || (this.isArabic ? "تم اعتماد وترحيل سند الدفع" : "Payment entry submitted"), 'success');
                     await this.fetchPaymentEntries();
                     await this.fetchPurchaseInvoices();
+                    await this.fetchSalesInvoices();
+                    await this.fetchPayments();
                     await this.fetchGLEntries();
                     await this.fetchAccounts();
                 } else {
@@ -12123,6 +12249,8 @@ createApp({
                     this.showToast(data.message || (this.isArabic ? "تم إلغاء سند الدفع" : "Payment entry cancelled"), 'success');
                     await this.fetchPaymentEntries();
                     await this.fetchPurchaseInvoices();
+                    await this.fetchSalesInvoices();
+                    await this.fetchPayments();
                     await this.fetchGLEntries();
                     await this.fetchAccounts();
                 } else {

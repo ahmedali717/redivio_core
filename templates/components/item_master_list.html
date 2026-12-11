@@ -90,7 +90,7 @@
             <div>
                 <span class="text-[11px] font-black uppercase tracking-wider text-slate-300 block mb-1" v-text="isArabic ? 'قيمة المخزون المقدرة' : 'Estimated Valuation'"></span>
                 <div class="text-2xl font-black text-emerald-400 font-mono">
-                    [[ formatNumber(itemStats.totalValuation) ]] <span class="text-xs font-bold text-slate-400">SAR</span>
+                    [[ formatNumber(itemStats.totalValuation) ]] <span class="text-xs font-bold text-slate-400">[[ getCurrency() ]]</span>
                 </div>
                 <div class="text-[11px] text-slate-400 font-bold mt-1" v-text="isArabic ? 'محسوبة بمتوسط التكلفة' : 'Valued at standard cost'"></div>
             </div>

@@ -101,7 +101,7 @@
                 <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">Certified</span>
             </div>
             <div class="mt-3">
-                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatNumber(contractingStats.total_abstracts_billed || totalAbstractsSum) ]] <span class="text-xs font-bold text-slate-500">EGP</span></h3>
+                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatNumber(contractingStats.total_abstracts_billed || 0) ]] <span class="text-xs font-bold text-slate-500">[[ getCurrency() ]]</span></h3>
                 <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'إجمالي المستخلصات المعتمدة' : 'Total Certified Abstracts'"></p>
                 <button @click="contractingTab = 'abstracts'" class="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
                     <span v-text="isArabic ? 'عرض المستخلصات' : 'View Abstracts'"></span> 
@@ -120,12 +120,12 @@
             </div>
             <div class="mt-3">
                 <div class="flex items-baseline gap-1">
-                    <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums">72</h3>
+                    <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums">[[ contractingDashboardStats.avgProgress ]]</h3>
                     <span class="text-lg font-bold text-slate-500">%</span>
                 </div>
                 <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'متوسط نسبة الإنجاز التنفيذي بالمواقع' : 'Average Site Execution Progress'"></p>
                 <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 mt-4 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 72%"></div>
+                    <div class="bg-blue-600 h-full rounded-full transition-all duration-500" :style="{ width: contractingDashboardStats.avgProgress + '%' }"></div>
                 </div>
             </div>
         </div>
@@ -156,7 +156,7 @@
                     </svg>
                     <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
                         <span class="text-lg font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
-                            [[ (parseFloat(contractingStats.total_contracts_value || totalContractsSum)/1000000).toFixed(1) ]]M
+                            [[ formatCompactCurrency ? formatCompactCurrency(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) : formatNumber(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) ]]
                         </span>
                         <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-0.5">Total Value</p>
                     </div>
@@ -166,11 +166,11 @@
             <div class="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
                     <span class="font-semibold" v-text="isArabic ? 'ضمان أعمال محتجز' : 'Retentions Held'"></span> 
-                    <span class="text-slate-900 dark:text-white font-bold tabular-nums">[[ formatNumber(contractingStats.total_retention_held || totalRetentionSum) ]] EGP</span>
+                    <span class="text-slate-900 dark:text-white font-bold tabular-nums">[[ formatNumber(contractingStats.total_retention_held || 0) ]] [[ getCurrency() ]]</span>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
                     <span class="font-semibold" v-text="isArabic ? 'مبالغ شيكات معلقة' : 'Pending Checks'"></span> 
-                    <span class="text-blue-600 dark:text-blue-400 font-bold tabular-nums">[[ formatNumber(contractingStats.pending_checks_amount || 0) ]] EGP</span>
+                    <span class="text-blue-600 dark:text-blue-400 font-bold tabular-nums">[[ formatNumber(contractingStats.pending_checks_amount || 0) ]] [[ getCurrency() ]]</span>
                 </div>
             </div>
         </div>

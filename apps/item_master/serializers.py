@@ -57,7 +57,7 @@ class MaterialSerializer(serializers.ModelSerializer):
     class Meta:
         model = Material
         fields = [
-            'id', 'sku', 'name', 'description', 'category', 'category_name', 'sale_group', 'sale_group_name',
+            'id', 'sku', 'name', 'item_type', 'description', 'category', 'category_name', 'sale_group', 'sale_group_name',
             'base_uom', 'alternate_uom', 'uom_conversion_factor', 'is_active', 'barcode', 'company_assignments',
             'standard_price', 'sales_price', 'tax_rate', 'plant_prices',
             'default_vendor', 'default_vendor_name', 'default_vendor_code', 'vendor_part_number', 'lead_time_days',
@@ -74,16 +74,16 @@ class MaterialSerializer(serializers.ModelSerializer):
         max_lvl = data.get('max_level', 0)
 
         if std_price is not None and std_price < 0:
-            raise serializers.ValidationError({"standard_price": "تكلفة الصنف لا يمكن أن تكون سالبة."})
+            raise serializers.ValidationError({"standard_price": "Item cost cannot be negative."})
         if sales_price is not None and sales_price < 0:
-            raise serializers.ValidationError({"sales_price": "سعر بيع الصنف لا يمكن أن يكون سالباً."})
+            raise serializers.ValidationError({"sales_price": "Item sales price cannot be negative."})
         if max_lvl and reorder and float(max_lvl) > 0 and float(reorder) > float(max_lvl):
-            raise serializers.ValidationError({"reorder_level": "الحد الأدنى لإعادة الطلب لا يمكن أن يتجاوز الحد الأقصى للمخزون."})
+            raise serializers.ValidationError({"reorder_level": "Minimum reorder level cannot exceed maximum stock level."})
             
         has_bom = data.get('has_bom', getattr(self.instance, 'has_bom', False))
         alt_bom = data.get('alternative_bom_no', getattr(self.instance, 'alternative_bom_no', None))
         if has_bom and (alt_bom is None or alt_bom <= 0):
-            raise serializers.ValidationError({"alternative_bom_no": "رقم قائمة المواد البديلة (Alternative BOM No.) إلزامي عند تفعيل خيار Has BOM."})
+            raise serializers.ValidationError({"alternative_bom_no": "Alternative BOM No. is required when Has BOM is enabled."})
             
         return data
 

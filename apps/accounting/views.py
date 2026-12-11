@@ -372,11 +372,15 @@ class PaymentEntryViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         opco_id = get_request_opco_id(self.request)
-        if 'opco' not in serializer.validated_data and opco_id:
-            from apps.core.models import OpCo
-            serializer.save(opco=OpCo.objects.filter(id=opco_id).first())
-        else:
-            serializer.save()
+        auto_submit = self.request.data.get('auto_submit', False)
+        with transaction.atomic():
+            if 'opco' not in serializer.validated_data and opco_id:
+                from apps.core.models import OpCo
+                entry = serializer.save(opco=OpCo.objects.filter(id=opco_id).first())
+            else:
+                entry = serializer.save()
+            if auto_submit in (True, 'true', 'True', 1, '1'):
+                entry.submit_and_post()
 
     @action(detail=True, methods=['post'], url_path='submit')
     def submit_payment(self, request, pk=None):

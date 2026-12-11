@@ -10,9 +10,11 @@ def seed_default_chart_of_accounts(opco, force=False):
     تستخدم get_or_create لضمان عدم تكرار الحسابات وإضافة أي حسابات ناقصة في حالة الترقية.
     """
     created_count = 0
+    default_currency = getattr(opco, 'currency', None) or 'EGP'
 
-    def add_acc(num, name, root, acc_type='OTHER', parent=None, is_group=False, currency='SAR'):
+    def add_acc(num, name, root, acc_type='OTHER', parent=None, is_group=False, currency=None):
         nonlocal created_count
+        acc_currency = currency or default_currency
         acc, created = Account.objects.get_or_create(
             opco=opco,
             account_number=str(num),
@@ -22,7 +24,7 @@ def seed_default_chart_of_accounts(opco, force=False):
                 'account_type': acc_type,
                 'parent': parent,
                 'is_group': is_group,
-                'currency': currency,
+                'currency': acc_currency,
             }
         )
         if created:
@@ -118,7 +120,7 @@ def seed_default_chart_of_accounts(opco, force=False):
         duties_group = add_acc('2120', 'الالتزامات الضريبية والرسوم الحكومية (Duties and Taxes)', 'LIABILITY', 'OTHER', parent=curr_liabilities, is_group=True)
         add_acc('2121', 'أمانات ضريبة القيمة المضافة للمبيعات (VAT Output Tax)', 'LIABILITY', 'TAX', parent=duties_group, is_group=False)
         add_acc('2122', 'ضريبة الاستقطاع والدخل (Withholding & Income Tax)', 'LIABILITY', 'TAX', parent=duties_group, is_group=False)
-        add_acc('2123', 'مستحقات التأمينات الاجتماعية (GOSI / Social Insurance Payable)', 'LIABILITY', 'PAYABLE', parent=duties_group, is_group=False)
+        add_acc('2123', 'مستحقات التأمينات الاجتماعية (Social Insurance Payable)', 'LIABILITY', 'PAYABLE', parent=duties_group, is_group=False)
 
         # 2.1.3 التزامات المخزون والبضاعة المستلمة
         stock_liab_group = add_acc('2130', 'التزامات المخزون والتوريد (Stock Liabilities)', 'LIABILITY', 'OTHER', parent=curr_liabilities, is_group=True)
@@ -203,7 +205,7 @@ def seed_default_chart_of_accounts(opco, force=False):
         # 5.2.1 تكاليف الكادر البشري والرواتب
         staff_group = add_acc('5210', 'تكاليف ورواتب الكادر البشري (Personnel & Staff Costs)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=admin_group, is_group=True)
         add_acc('5211', 'الرواتب الأساسية والبدلات (Salaries & Basic Allowances)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)
-        add_acc('5212', 'حصة الشركة في التأمينات الاجتماعية (GOSI Employer Contribution)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)
+        add_acc('5212', 'حصة الشركة في التأمينات الاجتماعية (Social Insurance Employer Contribution)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)
         add_acc('5213', 'مصروف مكافأة نهاية الخدمة (End of Service Expense)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)
         add_acc('5214', 'عمولات ومكافآت العاملين (Incentives & Bonuses)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)
         add_acc('5215', 'تدريب وتطوير الموظفين (Training & Development)', 'EXPENSE', 'EXPENSE_ACCOUNT', parent=staff_group, is_group=False)

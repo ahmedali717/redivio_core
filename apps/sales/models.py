@@ -13,7 +13,7 @@ class Customer(models.Model):
     customer_type = models.CharField(max_length=20, choices=CUSTOMER_TYPE_CHOICES, default='COMPANY')
     customer_group = models.CharField(max_length=100, default='Commercial', blank=True, null=True, verbose_name="مجموعة العملاء")
     territory = models.CharField(max_length=100, blank=True, null=True, verbose_name="المنطقة البيعية")
-    country = models.CharField(max_length=100, default='Saudi Arabia', blank=True, null=True)
+    country = models.CharField(max_length=100, default='Egypt', blank=True, null=True)
     city = models.CharField(max_length=100, blank=True, null=True)
     tax_id = models.CharField(max_length=50, blank=True, null=True, verbose_name="الرقم الضريبي")
     email = models.EmailField(blank=True, null=True)
@@ -98,10 +98,7 @@ class SalesOrder(models.Model):
             self.discount_amount = line_discounts
             
         self.total_amount = max(decimal.Decimal('0.00'), self.subtotal - self.discount_amount)
-        self.tax_amount = sum(line.tax_amount for line in self.lines.all())
-        if self.tax_amount == 0 and self.total_amount > 0:
-            self.tax_amount = (self.total_amount * decimal.Decimal('0.15')).quantize(decimal.Decimal('0.01'))
-            
+        self.tax_amount = sum((line.tax_amount for line in self.lines.all()), decimal.Decimal('0.00'))
         self.grand_total = self.total_amount + self.tax_amount
         self.save()
 
@@ -192,27 +189,27 @@ class SalesOrder(models.Model):
                 if so_line:
                     qty_to_bill = item.quantity
                     _process_line(so_line, qty_to_bill)
-        elif policy == 'ORDERED':
-            # 2. فوترة بناءً على الكميات المطلوبة (Ordered Quantities)
-            for line in self.lines.all():
-                unbilled_qty = line.quantity - line.billed_quantity
-                if unbilled_qty > 0:
-                    _process_line(line, unbilled_qty)
         else:
-            # 3. الافتراضي: فوترة المنصرف أولاً، وإذا لم يُصرف بعد تُفوتر الكمية المطلوبة
-            for line in self.lines.all():
-                unbilled_qty = line.shipped_quantity - line.billed_quantity
+            # 2. قاعدة الفوترة:
+            # - الخدمات (SERVICE): مسموح بفوترتها مباشرة حسب الكمية المطلوبة بدون إذن صرف مخزني
+            # - البضائع المخزنية (GOODS): يجب صرفها مخزنياً أولاً، وتُفوتر الكمية المنصرفة غير المفوترة فقط
+            has_unshipped_goods = False
+            for line in self.lines.select_related('material', 'material__category').all():
+                is_service = getattr(line.material, 'is_service', False)
+                if is_service:
+                    unbilled_qty = max(decimal.Decimal('0.00'), line.quantity - line.billed_quantity)
+                else:
+                    unbilled_qty = max(decimal.Decimal('0.00'), line.shipped_quantity - line.billed_quantity)
+                    if unbilled_qty <= 0 and (line.quantity - line.billed_quantity) > 0:
+                        has_unshipped_goods = True
                 if unbilled_qty > 0:
                     _process_line(line, unbilled_qty)
-            
-            if subtotal_amount <= 0:
-                for line in self.lines.all():
-                    unbilled_qty = line.quantity - line.billed_quantity
-                    if unbilled_qty > 0:
-                        _process_line(line, unbilled_qty)
+
+            if subtotal_amount <= 0 and has_unshipped_goods:
+                raise Exception("Cannot invoice storable goods before warehouse delivery. Please deliver items first. / لا يمكن إصدار فاتورة لبضائع مخزنية قبل صرفها من المخزن.")
 
         if subtotal_amount <= 0:
-            raise Exception("جميع بنود هذا الأمر مفوترة بالفعل بالكامل.")
+            raise Exception("All lines on this order are already fully invoiced. / جميع بنود هذا الأمر مفوترة بالفعل بالكامل.")
 
         grand_total = max(decimal.Decimal('0.00'), subtotal_amount - total_discount) + total_tax
         inv_currency = self.currency or getattr(self.opco, 'currency', 'EGP') or 'EGP'
@@ -258,11 +255,11 @@ class SalesOrderLine(models.Model):
 
     @property
     def remaining_quantity(self):
-        return self.quantity - self.shipped_quantity
+        return max(decimal.Decimal('0.00'), self.quantity - self.shipped_quantity)
 
     @property
     def unbilled_quantity(self):
-        return self.shipped_quantity - self.billed_quantity
+        return max(decimal.Decimal('0.00'), self.quantity - self.billed_quantity)
 
     def save(self, *args, **kwargs):
         if self.discount_rate < 0:

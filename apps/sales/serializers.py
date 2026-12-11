@@ -147,6 +147,9 @@ class SalesOrderSerializer(serializers.ModelSerializer):
             'terms_and_conditions', 'notes', 'extra_data',
             'lines', 'deliveries', 'invoices', 'deliveries_count', 'invoices_count'
         ]
+        extra_kwargs = {
+            'so_number': {'required': False, 'allow_blank': True},
+        }
 
     def get_deliveries_count(self, obj):
         return obj.deliveries.count()

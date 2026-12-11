@@ -262,7 +262,7 @@
                                     <div class="flex items-center justify-between pt-3 border-t border-slate-100">
                                         <div>
                                             <div class="text-[9px] font-black uppercase text-slate-400">[[ isArabic ? "القيمة" : "Total" ]]</div>
-                                            <div class="font-black text-slate-900 text-sm">$[[ formatNumber(po.grand_total || getPOTotalAmount(po)) ]]</div>
+                                            <div class="font-black text-slate-900 text-sm">[[ formatCurrency(po.grand_total || getPOTotalAmount(po)) ]]</div>
                                         </div>
                                         <div class="flex items-center gap-1" @click.stop>
                                             <button @click="updatePOStatus(po.id, 'CONFIRMED')" :title="isArabic ? 'اعتماد الطلب' : 'Validate'"
@@ -315,7 +315,7 @@
                                     <div class="flex items-center justify-between pt-3 border-t border-slate-100">
                                         <div>
                                             <div class="text-[9px] font-black uppercase text-slate-400">[[ isArabic ? "القيمة" : "Total" ]]</div>
-                                            <div class="font-black text-slate-900 text-sm">$[[ formatNumber(po.grand_total || getPOTotalAmount(po)) ]]</div>
+                                            <div class="font-black text-slate-900 text-sm">[[ formatCurrency(po.grand_total || getPOTotalAmount(po)) ]]</div>
                                         </div>
                                         <div class="flex items-center gap-1" @click.stop>
                                             <button @click="openReceiptModal(po.id)" :title="isArabic ? 'استلام البضاعة بالمخزن' : 'Receive Goods'"
@@ -368,7 +368,7 @@
                                     <div class="flex items-center justify-between pt-3 border-t border-slate-100">
                                         <div>
                                             <div class="text-[9px] font-black uppercase text-slate-400">[[ isArabic ? "القيمة" : "Total" ]]</div>
-                                            <div class="font-black text-slate-900 text-sm">$[[ formatNumber(po.grand_total || getPOTotalAmount(po)) ]]</div>
+                                            <div class="font-black text-slate-900 text-sm">[[ formatCurrency(po.grand_total || getPOTotalAmount(po)) ]]</div>
                                         </div>
                                         <div class="flex items-center gap-1" @click.stop>
                                             <button @click="printPO(po.id)" :title="isArabic ? 'طباعة' : 'Print'"
@@ -416,7 +416,7 @@
                                         </div>
                                     </td>
                                     <td class="py-4 font-bold text-sm text-slate-700">[[ po.vendor_name || '-' ]]</td>
-                                    <td class="py-4 text-xs font-bold text-slate-500">[[ po.date ]]</td>
+                                    <td class="py-4 text-xs font-bold text-slate-500">[[ po.expected_delivery_date || '—' ]]</td>
                                     <td class="py-4 font-black" :class="(po.status === 'draft' || po.status === 'DRAFT') ? 'text-slate-400' : 'text-slate-900'">
                                         [[ formatCurrency ? formatCurrency(getPOTotalAmount(po)) : getPOTotalAmount(po) ]]
                                     </td>

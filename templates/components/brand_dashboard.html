@@ -312,7 +312,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
                     <div>
-                        <p class="text-lg font-bold">[[ (contractingProjects || []).length ]]</p>
+                        <p class="text-lg font-bold">[[ ((projects && projects.length ? projects : contractingProjects) || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المشاريع' : 'Projects' ]]</p>
                     </div>
                     <div>

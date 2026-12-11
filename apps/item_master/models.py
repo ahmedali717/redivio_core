@@ -31,8 +31,13 @@ class SaleGroup(TenantBaseModel):
 # 2. الموديل الأساسي للصنف (Material / Product)
 class Material(TenantBaseModel):
     # البيانات الأساسية
+    ITEM_TYPE_CHOICES = [
+        ('GOODS', 'Storable Goods / بضاعة مخزنية'),
+        ('SERVICE', 'Service / خدمة'),
+    ]
     sku = models.CharField(max_length=50)
     name = models.CharField(max_length=200)
+    item_type = models.CharField(max_length=20, choices=ITEM_TYPE_CHOICES, default='GOODS', verbose_name="نوع الصنف")
     # 🚀 Item 11: إضافة حقل الوصف
     description = models.TextField(blank=True, null=True, verbose_name="وصف الصنف")
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True)
@@ -112,6 +117,19 @@ class Material(TenantBaseModel):
         if self.parent_template and self.variant_name:
             return f"[{self.sku}] {self.name} - {self.variant_name}"
         return f"[{self.sku}] {self.name}"
+
+    @property
+    def is_service(self):
+        if getattr(self, 'item_type', 'GOODS') == 'SERVICE':
+            return True
+        uom = (self.base_uom or '').strip().upper()
+        if uom in ('SRV', 'SERVICE', 'HR', 'HOUR', 'HOURS', 'JOB'):
+            return True
+        if self.category and self.category.name:
+            cname = self.category.name.lower()
+            if 'service' in cname or 'خدم' in cname:
+                return True
+        return False
 
     @property
     def total_on_hand(self):

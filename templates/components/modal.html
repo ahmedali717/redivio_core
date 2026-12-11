@@ -1800,7 +1800,7 @@
                                 <span class="font-bold text-rose-600">- [[ calculateOrderDiscounts().toFixed(2) ]]</span>
                             </div>
                             <div class="flex justify-between text-slate-500">
-                                <span>[[ isArabic ? 'ضريبة القيمة المضافة (VAT 15%)' : 'VAT (15%)' ]]</span>
+                                <span>[[ isArabic ? 'ضريبة القيمة المضافة (VAT)' : 'VAT' ]]</span>
                                 <span class="font-bold text-slate-700">+ [[ calculateOrderTax().toFixed(2) ]]</span>
                             </div>
                             <div class="border-t border-slate-100 pt-2 flex justify-between text-sm font-black text-slate-900">
@@ -2236,7 +2236,7 @@
                         <input type="number" step="0.01" v-model.number="forms.purchase_invoice.subtotal" @input="recalcInvoiceTotals" class="w-full border p-3 rounded-xl font-mono font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10" required>
                     </div>
                     <div>
-                        <label class="block text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'ضريبة القيمة المضافة (15%)' : 'VAT (15%)' ]]</label>
+                        <label class="block text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'ضريبة القيمة المضافة (VAT)' : 'VAT' ]]</label>
                         <input type="number" step="0.01" v-model.number="forms.purchase_invoice.tax_amount" @input="forms.purchase_invoice.grand_total = forms.purchase_invoice.subtotal + forms.purchase_invoice.tax_amount;" class="w-full border p-3 rounded-xl font-mono font-bold bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10">
                     </div>
                     <div>

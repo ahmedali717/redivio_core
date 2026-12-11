@@ -79,7 +79,7 @@
                     </div>
                     
                     <div class="mb-4">
-                        <span class="text-3xl font-black text-white" x-text="form.plan === 'starter' ? '$0' : (form.plan === 'business' ? (lang === 'ar' ? '3,499 ج.م' : 'EGP 3,499') : (form.plan === 'professional' ? (lang === 'ar' ? '6,999 ج.م' : 'EGP 6,999') : (lang === 'ar' ? 'تسعير مخصص' : 'Custom Pricing')))"></span>
+                        <span class="text-3xl font-black text-white" x-text="form.plan === 'starter' ? (lang === 'ar' ? '0 ج.م' : 'EGP 0') : (form.plan === 'business' ? (lang === 'ar' ? '3,499 ج.م' : 'EGP 3,499') : (form.plan === 'professional' ? (lang === 'ar' ? '6,999 ج.م' : 'EGP 6,999') : (lang === 'ar' ? 'تسعير مخصص' : 'Custom Pricing')))"></span>
                         <span class="text-xs text-slate-400 font-medium" x-show="form.plan !== 'enterprise'" x-text="lang === 'ar' ? ' / شهرياً' : ' / month'"></span>
                     </div>
 
@@ -165,7 +165,7 @@
                     </div>
                     <div>
                         <label class="text-xs text-slate-500 font-medium mb-1 block" x-text="lang === 'ar' ? 'رقم الهاتف' : 'Phone Number'"></label>
-                        <input type="tel" x-model="form.phone" class="input-field" :placeholder="lang === 'ar' ? '05XXXXXXXX' : '+966 5X XXX XXXX'">
+                        <input type="tel" x-model="form.phone" class="input-field" :placeholder="lang === 'ar' ? '01XXXXXXXXX' : '+20 1X XXXX XXXX'">
                     </div>
                 </div>
                 

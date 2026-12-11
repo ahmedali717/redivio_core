@@ -2,8 +2,6 @@
 <div class="hidden md:block shrink-0 transition-[width] duration-200 ease-out"
      :class="isBrandSidebarOpen ? 'w-64' : 'w-[68px]'" v-cloak>
 <aside class="brand-sidebar flex flex-col select-none h-[calc(100vh-4rem)] sticky top-16 z-30 transition-[width] duration-200 ease-out overflow-hidden"
-       @mouseenter="brandSidebarHovered = true"
-       @mouseleave="brandSidebarHovered = false"
        :class="[
            isArabic ? 'border-l border-r-0' : 'border-r',
            isBrandSidebarOpen ? 'w-64' : 'w-[68px]'

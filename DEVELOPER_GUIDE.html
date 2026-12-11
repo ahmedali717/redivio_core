@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل المطورين والمعمارية البرمجية الشامل — Redivio ERP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #3360BC;
+            --brand-dark: #254A96;
+            --brand-soft: rgba(51, 96, 188, 0.08);
+            --brand-border: rgba(51, 96, 188, 0.22);
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --surface-alt: #F1F5F9;
+            --text: #0F172A;
+            --text-secondary: #475569;
+            --muted: #64748B;
+            --border: #E2E8F0;
+            --code-bg: #0F172A;
+            --code-text: #E2E8F0;
+            --inline-code-bg: #EFF6FF;
+            --inline-code-text: #1E40AF;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.04);
+            --radius: 14px;
+            --sidebar-w: 290px;
+        }
+
+        [data-theme="dark"] {
+            --bg: #0B0F17;
+            --surface: #121824;
+            --surface-alt: #1A2233;
+            --text: #F1F5F9;
+            --text-secondary: #CBD5E1;
+            --muted: #94A3B8;
+            --border: #1E293B;
+            --code-bg: #070A10;
+            --code-text: #E2E8F0;
+            --inline-code-bg: rgba(51, 96, 188, 0.18);
+            --inline-code-text: #93C5FD;
+            --brand-soft: rgba(51, 96, 188, 0.16);
+            --brand-border: rgba(51, 96, 188, 0.35);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.8;
+            font-size: 15px;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .en {
+            font-family: 'Montserrat', 'Cairo', sans-serif;
+            direction: ltr;
+            unicode-bidi: embed;
+        }
+
+        /* Top Navigation Bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            height: 64px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .brand-mark {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .brand-logo {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+            letter-spacing: 0.08em;
+            color: var(--text);
+        }
+
+        .brand-logo span {
+            color: var(--brand);
+        }
+
+        .brand-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            color: var(--brand);
+            border: 1px solid var(--brand-border);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 9px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            transition: all 0.15s ease;
+        }
+
+        .btn:hover {
+            border-color: var(--brand);
+            color: var(--brand);
+        }
+
+        .btn-primary {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: var(--brand-dark);
+            border-color: var(--brand-dark);
+            color: #FFFFFF;
+        }
+
+        .btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .menu-toggle {
+            display: none;
+        }
+
+        /* Layout */
+        .layout {
+            display: flex;
+            max-width: 1440px;
+            margin: 0 auto;
+            min-height: calc(100vh - 64px);
+        }
+
+        /* Sidebar TOC */
+        .sidebar {
+            width: var(--sidebar-w);
+            flex-shrink: 0;
+            position: sticky;
+            top: 64px;
+            height: calc(100vh - 64px);
+            overflow-y: auto;
+            padding: 24px 18px;
+            border-left: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .sidebar-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            margin-bottom: 12px;
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toc-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .toc-link {
+            display: block;
+            padding: 7px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            border-right: 3px solid transparent;
+        }
+
+        .toc-link:hover {
+            background: var(--surface-alt);
+            color: var(--brand);
+        }
+
+        .toc-link.active {
+            background: var(--brand-soft);
+            color: var(--brand);
+            border-right-color: var(--brand);
+        }
+
+        .toc-sub {
+            list-style: none;
+            margin: 4px 14px 6px 0;
+            padding-right: 10px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .toc-sub a {
+            display: block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            text-decoration: none;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+
+        .toc-sub a:hover,
+        .toc-sub a.active {
+            color: var(--brand);
+            background: var(--brand-soft);
+        }
+
+        /* Main Content */
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 36px 44px 72px;
+            max-width: 1020px;
+            margin: 0 auto;
+        }
+
+        /* Hero Header */
+        .hero {
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 55%, #3360BC 100%);
+            color: #FFFFFF;
+            border-radius: 18px;
+            padding: 36px 38px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(51, 96, 188, 0.22);
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: -60px;
+            left: -60px;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.14), transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.14);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 {
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1.35;
+            margin-bottom: 8px;
+        }
+
+        .hero-subtitle {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 24px;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .meta-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 10px;
+            padding: 12px 14px;
+            backdrop-filter: blur(6px);
+        }
+
+        .meta-label {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.72);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .meta-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: #FFFFFF;
+        }
+
+        /* Sections */
+        .section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+            scroll-margin-top: 84px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--brand-soft);
+            color: var(--brand);
+            border: 1px solid var(--brand-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .section h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.35;
+        }
+
+        h3 {
+            font-size: 16.5px;
+            font-weight: 700;
+            color: var(--text);
+            margin: 22px 0 10px;
+        }
+
+        h4 {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--brand);
+            margin: 16px 0 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        ul, ol {
+            padding-right: 22px;
+            margin-bottom: 14px;
+            color: var(--text-secondary);
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        li strong {
+            color: var(--text);
+        }
+
+        /* Inline Code */
+        code {
+            font-family: 'JetBrains Mono', Consolas, monospace;
+            font-size: 12.5px;
+            background: var(--inline-code-bg);
+            color: var(--inline-code-text);
+            padding: 2px 7px;
+            border-radius: 6px;
+            direction: ltr;
+            unicode-bidi: embed;
+        }
+
+        /* Code & Diagram Blocks */
+        .code-wrapper {
+            position: relative;
+            margin: 16px 0 20px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #1E293B;
+            background: var(--code-bg);
+        }
+
+        .code-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            direction: ltr;
+        }
+
+        .code-lang {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94A3B8;
+        }
+
+        .copy-btn {
+            font-family: 'Cairo', sans-serif;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #CBD5E1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 6px;
+            padding: 3px 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #FFFFFF;
+        }
+
+        pre {
+            margin: 0;
+            padding: 16px 18px;
+            overflow-x: auto;
+            direction: ltr;
+            text-align: left;
+            font-family: 'JetBrains Mono', Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.65;
+            color: var(--code-text);
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+            border-radius: 0;
+            font-size: inherit;
+        }
+
+        /* Diagrams */
+        .diagram-wrapper pre {
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #E0F2FE;
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+            margin: 16px 0;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            background: var(--surface-alt);
+            color: var(--text);
+            font-weight: 700;
+            text-align: right;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .swatch {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            direction: ltr;
+        }
+
+        .swatch-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1px solid rgba(15, 23, 42, 0.2);
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* Alert Callout */
+        .callout {
+            display: flex;
+            gap: 12px;
+            padding: 16px 18px;
+            border-radius: 12px;
+            background: var(--brand-soft);
+            border: 1px solid var(--brand-border);
+            border-right: 4px solid var(--brand);
+            margin: 16px 0;
+        }
+
+        .callout-icon {
+            color: var(--brand);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .callout-title {
+            font-weight: 800;
+            font-size: 13.5px;
+            color: var(--brand);
+            margin-bottom: 2px;
+        }
+
+        .callout p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        /* Module Cards */
+        .module-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 22px 24px;
+            margin-bottom: 18px;
+            background: var(--surface);
+            scroll-margin-top: 84px;
+            transition: border-color 0.15s ease;
+        }
+
+        .module-card:hover {
+            border-color: var(--brand-border);
+        }
+
+        .module-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed var(--border);
+        }
+
+        .module-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text);
+            margin: 0;
+        }
+
+        .module-path {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--brand-soft);
+            color: var(--brand);
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--brand-border);
+            direction: ltr;
+        }
+
+        .module-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 14px;
+            background: var(--surface-alt);
+            padding: 10px 14px;
+            border-radius: 8px;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+
+        .module-block {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 18px;
+            background: var(--bg);
+        }
+
+        .module-block h4 {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .module-block ul {
+            margin-bottom: 0;
+        }
+
+        /* Step badges */
+        .step-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 22px;
+            margin-bottom: 10px;
+        }
+
+        .step-pill {
+            background: var(--brand);
+            color: #FFFFFF;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        /* Footer */
+        .doc-footer {
+            text-align: center;
+            padding: 24px 20px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 13.5px;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .sidebar {
+                position: fixed;
+                right: 0;
+                top: 64px;
+                z-index: 45;
+                transform: translateX(100%);
+                transition: transform 0.25s ease;
+                box-shadow: -8px 0 24px rgba(15, 23, 42, 0.15);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main {
+                padding: 24px 18px 56px;
+            }
+
+            .section {
+                padding: 22px 18px;
+            }
+
+            .hero {
+                padding: 26px 22px;
+            }
+
+            .hero h1 {
+                font-size: 22px;
+            }
+        }
+
+        /* Print / PDF Styles */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #0F172A !important;
+                font-size: 12.5px;
+            }
+
+            .topbar,
+            .sidebar,
+            .copy-btn {
+                display: none !important;
+            }
+
+            .layout {
+                display: block;
+            }
+
+            .main {
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .hero {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                box-shadow: none;
+                break-inside: avoid;
+            }
+
+            .section,
+            .module-card,
+            .code-wrapper,
+            .callout {
+                box-shadow: none !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .code-wrapper {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Topbar -->
+    <header class="topbar">
+        <div class="brand-mark">
+            <button type="button" class="btn menu-toggle" onclick="toggleSidebar()" aria-label="القائمة">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+            <div class="brand-logo">RED<span>IV</span>IO</div>
+            <span class="brand-badge">Developer Guide v2.0</span>
+        </div>
+
+        <div class="topbar-actions">
+            <button type="button" class="btn" onclick="toggleTheme()" id="themeBtn">
+                <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+                <span id="themeLabel">الوضع الليلي</span>
+            </button>
+            <button type="button" class="btn btn-primary" onclick="window.print()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                <span>طباعة / PDF</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Table of Contents -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                </svg>
+                جدول المحتويات
+            </div>
+            <ul class="toc-list">
+                <li><a class="toc-link" href="#sec-1">1. نظرة عامة والمعمارية الأساسية</a></li>
+                <li><a class="toc-link" href="#sec-2">2. تعدد الشركات (Multi-Tenancy)</a></li>
+                <li><a class="toc-link" href="#sec-3">3. نظام الألوان والتصميم</a></li>
+                <li><a class="toc-link" href="#sec-4">4. التوطين والبيئة المصرية</a></li>
+                <li>
+                    <a class="toc-link" href="#sec-5">5. التفصيل الشامل للموديولات</a>
+                    <ul class="toc-sub">
+                        <li><a href="#mod-1">1. النواة والمستأجرين (Core)</a></li>
+                        <li><a href="#mod-2">2. إدارة المخازن (WMS)</a></li>
+                        <li><a href="#mod-3">3. دليل المواد والأصناف</a></li>
+                        <li><a href="#mod-4">4. المشتريات والتوريد</a></li>
+                        <li><a href="#mod-5">5. المبيعات والعملاء</a></li>
+                        <li><a href="#mod-6">6. المحاسبة العامة والمالية</a></li>
+                        <li><a href="#mod-7">7. المقاولات والمشاريع</a></li>
+                        <li><a href="#mod-8">8. نقاط البيع والمطاعم (POS)</a></li>
+                        <li><a href="#mod-9">9. المساعد الذكي (AI Copilot)</a></li>
+                    </ul>
+                </li>
+                <li><a class="toc-link" href="#sec-6">6. دورات العمل المتكاملة</a></li>
+                <li><a class="toc-link" href="#sec-7">7. كيف تضيف ميزة جديدة؟</a></li>
+                <li><a class="toc-link" href="#sec-8">8. أوامر الإدارة والنشر والصيانة</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Documentation Content -->
+        <main class="main">
+            <!-- Hero -->
+            <section class="hero">
+                <div class="hero-eyebrow">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                    </svg>
+                    Redivio ERP Engineering Manual
+                </div>
+                <h1>دليل المطورين والمعمارية البرمجية الشامل لنظام Redivio ERP</h1>
+                <div class="hero-subtitle">Comprehensive Developer Onboarding &amp; Architecture Manual</div>
+
+                <div class="meta-grid">
+                    <div class="meta-card">
+                        <span class="meta-label">الإصدار</span>
+                        <span class="meta-value en">2.0.0 Enterprise Ready</span>
+                    </div>
+                    <div class="meta-card">
+                        <span class="meta-label">تاريخ التحديث</span>
+                        <span class="meta-value">نوفمبر 2026</span>
+                    </div>
+                    <div class="meta-card">
+                        <span class="meta-label">حالة النظام</span>
+                        <span class="meta-value">نظام متكامل تجاري (Enterprise Commercial Grade)</span>
+                    </div>
+                    <div class="meta-card">
+                        <span class="meta-label">بيئة التشغيل</span>
+                        <span class="meta-value en">Python 3.13 · Django 5.x · DRF · Vue 3 · Tailwind</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 1 -->
+            <section class="section" id="sec-1">
+                <div class="section-header">
+                    <div class="section-num">1</div>
+                    <h2>نظرة عامة على النظام والمعمارية الأساسية</h2>
+                </div>
+                <p>
+                    نظام <strong>Redivio ERP</strong> مصمم بمعمارية هجينة متطورة تجمع بين كفاءة Django في إدارة البيانات والأمان، ومرونة Vue 3 في واجهات المستخدم اللحظية بدون تعقيدات بناء Single Page App منفصلة تتطلب خوادم مستقلة:
+                </p>
+
+                <div class="code-wrapper diagram-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Architecture Flow</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>[ المتصفح / العميل ]
+       │
+       ▼  (HTML + Vue 3 Reactive Components)
+[ Django Templates &amp; Layout Engine ]
+       │
+       ▼  (RESTful JSON Endpoints via DRF)
+[ Django REST Framework ViewSets ]
+       │
+       ▼  (Multi-Tenant Isolation Layer)
+[ OpcoAwareMixin / Tenant Middleware ]
+       │
+       ▼  (Django ORM + Transaction Atomic)
+[ Database Engine (PostgreSQL / SQLite) ]</code></pre>
+                </div>
+
+                <h3>المبادئ الهندسية الأساسية (<span class="en">Core Engineering Principles</span>):</h3>
+                <ol>
+                    <li><strong>عزل الشركات الصارم (Zero Data Leakage):</strong> لا يمكن لأي مستخدم رؤية بيانات شركة لا يمتلك صلاحية الوصول إليها.</li>
+                    <li><strong>القيود المحاسبية المزدوجة (Double-Entry Bookkeeping):</strong> كل حركة مالية تولد قيود أستاذ عام متوازنة (<code>Debit = Credit</code>).</li>
+                    <li><strong>العمليات الذرية (Atomic Operations):</strong> استخدام <code>transaction.atomic()</code> لجميع العمليات الحساسة (إنشاء الفواتير، صرف المخزون، الاستلام، سداد الدفعات).</li>
+                    <li><strong>الأمان والموثوقية (API Bulletproofing):</strong> تعريف صريح للـ <code>queryset</code> في كل ViewSet لمنع انهيار موجه الراوتر <code>basename assertion</code>.</li>
+                </ol>
+            </section>
+
+            <!-- Section 2 -->
+            <section class="section" id="sec-2">
+                <div class="section-header">
+                    <div class="section-num">2</div>
+                    <h2>معمارية تعدد الشركات والمستأجرين (<span class="en">Multi-Tenancy</span>)</h2>
+                </div>
+                <p>تعتمد Redivio معمارية <strong>الهيكل الهرمي للشركات (Hierarchical Multi-Tenancy)</strong>:</p>
+
+                <div class="code-wrapper diagram-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Tenant Hierarchy</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>          [ Holding Company (الشركة القابضة) ]
+                     │
+          ┌──────────┴──────────┐
+          ▼                     ▼
+[ Operating Company A ]   [ Operating Company B ]
+          │
+     ┌────┴────┐
+     ▼         ▼
+  [Plant 1] [Plant 2]
+     │
+[Locations] -&gt; [Storage Bins]</code></pre>
+                </div>
+
+                <h3>كيف تعمل تصفية البيانات في الباك إند؟</h3>
+                <p>في كافة الـ ViewSets يتم استخدام الـ <code>OpcoAwareMixin</code> أو الدالة المساعدة <code>get_request_opco_id(request)</code>:</p>
+                <ol>
+                    <li><strong>فحص الـ Query Parameters:</strong> <code>?opco=ID</code> أو <code>?opco_id=ID</code>.</li>
+                    <li><strong>فحص Request Body:</strong> في طلبات POST/PUT يتم قراءة <code>request.data['opco']</code>.</li>
+                    <li><strong>فحص الجلسة (Session):</strong> قراءة <code>request.session['active_opco_id']</code>.</li>
+                    <li><strong>فحص الترويسات (HTTP Headers):</strong> قراءة <code>X-Opco-Id</code>.</li>
+                </ol>
+
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code># مثال لتطبيق التصفية في أي ViewSet جديد:
+class CustomEntityViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
+    queryset = CustomEntity.objects.none()  # يمنع خطأ basename
+    serializer_class = CustomEntitySerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # يتم فلترة opco تلقائياً بواسطة OpcoAwareMixin
+        return qs</code></pre>
+                </div>
+            </section>
+
+            <!-- Section 3 -->
+            <section class="section" id="sec-3">
+                <div class="section-header">
+                    <div class="section-num">3</div>
+                    <h2>نظام الألوان والتصميم (<span class="en">Design System &amp; 3-Color Palette</span>)</h2>
+                </div>
+                <p>يلتزم النظام بنظام ألوان ثلاثي محدد وصارم يمنح واجهة المستخدم مظهراً مؤسسياً راقياً وسهل القراءة:</p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>اللون</th>
+                                <th>كود HEX</th>
+                                <th>تصنيف Tailwind</th>
+                                <th>الاستخدام الرئيسي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>الأزرق الأساسي (Primary Blue)</strong></td>
+                                <td>
+                                    <span class="swatch">
+                                        <span class="swatch-dot" style="background: #0066FF;"></span>
+                                        #0066FF
+                                    </span>
+                                </td>
+                                <td><code>blue-600</code> / <code>indigo-600</code></td>
+                                <td>أزرار الحفظ الرئيسية، علامات التبويب النشطة، المؤشرات المالية الحيوية، هوية العلامة التجارية</td>
+                            </tr>
+                            <tr>
+                                <td><strong>الرمادي الأردوازي (Slate Gray)</strong></td>
+                                <td>
+                                    <span class="swatch">
+                                        <span class="swatch-dot" style="background: #64748B;"></span>
+                                        #64748B
+                                    </span>
+                                </td>
+                                <td><code>slate-500</code> / <code>slate-700</code></td>
+                                <td>النصوص التوضيحية، خطوط الجداول، الحقول غير المفعلة، الأيقونات الثانوية</td>
+                            </tr>
+                            <tr>
+                                <td><strong>الأبيض النقي (Pure White)</strong></td>
+                                <td>
+                                    <span class="swatch">
+                                        <span class="swatch-dot" style="background: #FFFFFF;"></span>
+                                        #FFFFFF
+                                    </span>
+                                </td>
+                                <td><code>bg-white</code> / <code>text-white</code></td>
+                                <td>خلفيات البطاقات، مساحات العمل، أسطح النوافذ المنبثقة (Modals)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout">
+                    <div class="callout-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="callout-title">تنبيه هام (IMPORTANT)</div>
+                        <p>يمنع استخدام درجات ألوان عشوائية أو تدرجات صاخبة خارج لوحة الألوان المعتمدة لضمان الاحترافية وقابلية البيع للشركات الكبرى.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4 -->
+            <section class="section" id="sec-4">
+                <div class="section-header">
+                    <div class="section-num">4</div>
+                    <h2>التوطين والبيئة المصرية (<span class="en">Egyptian Localization &amp; Compliance</span>)</h2>
+                </div>
+                <p>النظام مهيأ افتراضياً للعمل في السوق المصري والشركات الإقليمية:</p>
+                <ol>
+                    <li><strong>العملة الرسمية:</strong> الجنيه المصري (<code>EGP</code> / <code>ج.م</code>) عبر دالة التنسيق الموحدة <code>formatCurrency(val)</code>.</li>
+                    <li><strong>ضريبة القيمة المضافة المصرية:</strong> النسبة القياسية <strong>14%</strong> (<code>VAT 14%</code>).</li>
+                    <li>
+                        <strong>حسابات الضرائب في الدليل المحاسبي:</strong>
+                        <ul>
+                            <li>ضريبة القيمة المضافة للمخرجات (المبيعات): التزام حالي كود <code>2121</code>.</li>
+                            <li>ضريبة القيمة المضافة للمدخلات (المشتريات): أصل متداول كود <code>1161</code>.</li>
+                        </ul>
+                    </li>
+                    <li><strong>كود الدولة الافتراضي:</strong> جمهورية مصر العربية (<code>+20</code> / <code>Egypt</code>).</li>
+                    <li>
+                        <strong>ترقيم الوثائق التلقائي الذكي:</strong>
+                        <ul>
+                            <li>أوامر البيع: <code>SO-YYYY-0001</code></li>
+                            <li>أوامر الشراء: <code>PO-YYYY-0001</code></li>
+                            <li>فواتير المبيعات: <code>INV-YYYY-0001</code></li>
+                            <li>أذون الصرف: <code>DO-YYYY-0001</code></li>
+                            <li>أذون الاستلام المخزني: <code>GRN-YYYY-0001</code></li>
+                        </ul>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- Section 5 -->
+            <section class="section" id="sec-5">
+                <div class="section-header">
+                    <div class="section-num">5</div>
+                    <h2>التفصيل الشامل للموديولات (<span class="en">Module-by-Module Directory</span>)</h2>
+                </div>
+
+                <!-- Module 1 -->
+                <article class="module-card" id="mod-1">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 1: النواة والمستأجرين (<span class="en">Core &amp; Tenancy</span>)</h3>
+                        <span class="module-path">apps/core/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> إدارة المستخدمين، الأدوار والصلاحيات، الهيكل التنظيمي (الشركات والمصانع)، خطط الاشتراكات الشهرية/السنوية، ونظام المحادثات والمتابعات (Chatter &amp; Activities).
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/core/models.py</code>:
+                                    <ul>
+                                        <li><code>OpCo</code>: الكيان الأساسي للشركة (الحقول: الاسم، الكود، الخطة، نوع العملة، الشركة الأم).</li>
+                                        <li><code>CompanyUser</code>: ربط المستخدمين بالشركات وتحديد الصلاحية (<code>admin</code>, <code>manager</code>, <code>user</code>, <code>accountant</code>).</li>
+                                        <li><code>SubscriptionRequest</code>: إدارة طلبات ترقية الباقات وتفعيل الحسابات.</li>
+                                        <li><code>ChatterMessage</code> &amp; <code>ActivitySchedule</code>: نظام الملاحظات وتكليف المهام والمتابعات الشبيه بـ Odoo Chatter.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/core/views.py</code>:
+                                    <ul>
+                                        <li><code>OpCoViewSet</code>: إدارة الشركات والتبديل بينها.</li>
+                                        <li><code>PlantViewSet</code>: إدارة المصانع والمستودعات المركزية.</li>
+                                        <li><code>LocationViewSet</code> &amp; <code>StorageBinViewSet</code>: إدارة المواقع والأرفف التخزينية.</li>
+                                        <li><code>CompanyUserViewSet</code>: إدارة المستخدمين ودعوتهم وتحديد أدوارهم.</li>
+                                        <li><code>ChatterMessageViewSet</code> &amp; <code>ActivityScheduleViewSet</code>: إدارة سجل المحادثات والأنشطة المرتبطة بأي كائن.</li>
+                                        <li><code>CheckAuthAPI</code> &amp; <code>switch_active_company</code>: نقاط النهاية لجلب بيانات الجلسة وتبديل الشركة النشطة.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/core/serializers.py</code>: محولات البيانات لجميع نماذج النواة.</li>
+                                <li><code>apps/core/urls.py</code>: مسارات واجهات الـ Core.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/base.html</code>: الهيكل الرئيسي للصفحات واستدعاء مكتبات Vue وTailwind وFontAwesome.</li>
+                                <li><code>templates/index.html</code>: لوحة التحكم الشاملة التي تحتضن كافة التبويبات والموديولات.</li>
+                                <li><code>templates/components/header.html</code>: الشريط العلوي (اختيار الشركة النشطة، الملف الشخصي، الإشعارات، تبديل الوضع الليلي والنهاري).</li>
+                                <li><code>templates/components/sidebar.html</code>: القائمة الجانبية الذكية التي تعرض الموديولات المتاحة بناءً على باقة المستأجر.</li>
+                                <li><code>templates/components/org_builder.html</code>: مصمم الهيكل التنظيمي التفاعلي للشركات والمصانع والأرفف.</li>
+                                <li><code>templates/components/odoo_chatter.html</code>: نافذة المحادثة وإسناد المهام أسفل الوثائق.</li>
+                                <li><code>templates/components/subscription_modal.html</code>: نافذة ترقية الخطط والاشتراكات وسداد الرسوم.</li>
+                                <li><code>redivio_project/static/js/modules/org_builder.js</code>: منطق Vue التفاعلي لبناء شجرة الشركات.</li>
+                                <li><code>redivio_project/static/js/modules/userManager.js</code>: إدارة مستخدمي الشركات والصلاحيات.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 2 -->
+                <article class="module-card" id="mod-2">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 2: إدارة المخازن (<span class="en">WMS - Warehouse Management</span>)</h3>
+                        <span class="module-path">apps/wms/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> تتبع الأرصدة الحية، حركات الوارد والمنصرف، تحويلات بين المستودعات، الهالك، والجرد الفعلي للأرصدة.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/wms/models.py</code>:
+                                    <ul>
+                                        <li><code>Plant</code>: المصنع أو الفرع الرئيسي.</li>
+                                        <li><code>StorageLocation</code>: الموقع التخزيني داخل المصنع (مثال: مستودع المواد الخام).</li>
+                                        <li><code>StorageBin</code>: الرف أو الخانة الدقيقة (اللوكيشن الأدق).</li>
+                                        <li><code>StockQuant</code>: رصيد المادة الفعلي الموجود في رف محدد مع دعم التتبع بالسيريال ورقم التشغيلة (Batch).</li>
+                                        <li><code>StockMove</code>: السجل التاريخي لكل حركة وارد أو صادر أو تحويل.</li>
+                                        <li><code>WarehouseTransfer</code>: أمر تحويل مخزني بين فرعين أو رفين.</li>
+                                        <li><code>StockScrap</code>: تسوية الهالك والتالف وتخفيض الأرصدة المخزنية تلقائياً.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/wms/views.py</code>:
+                                    <ul>
+                                        <li><code>StockQuantViewSet</code>: جلب أرصدة المخازن الحالية وتقارير كروت الصنف.</li>
+                                        <li><code>StockMoveViewSet</code>: تسجيل واستعراض حركات المخازن المباشرة.</li>
+                                        <li><code>WarehouseTransferViewSet</code>: تنفيذ أوامر النقل بين المواقع.</li>
+                                        <li><code>StockScrapViewSet</code>: تسجيل تسويات الهالك والمفقود.</li>
+                                        <li><code>wms_stats</code>: مؤشرات أداء المخازن (قيمة المخزون، الأصناف الحرجة، عدد الحركات).</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/wms/serializers.py</code>: محولات بيانات الـ WMS.</li>
+                                <li><code>apps/wms/urls.py</code>: مسارات واجهات المستودعات.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/wms/opening_inventory.html</code>: شاشة إدخال الأرصدة الافتتاحية والجرد الدوري.</li>
+                                <li><code>templates/wms/direct_stock_move.html</code>: شاشة حركات المخازن المباشرة (إدخال يدوي / صرف تشغيل).</li>
+                                <li><code>templates/wms/inventory_moves.html</code>: تقرير حركات المخزون الشامل.</li>
+                                <li><code>templates/wms/inventory_item_report.html</code>: كارت الصنف التفصيلي (Stock Card).</li>
+                                <li><code>templates/wms/print_move.html</code> &amp; <code>print_audit.html</code>: قوالب طباعة أذون الحركات المخزنية وتقارير الجرد.</li>
+                                <li><code>redivio_project/static/js/modules/inventory.js</code>: دوال جلب الأرصدة، فحص الـ Low Stock، ومعالجة الحركات.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 3 -->
+                <article class="module-card" id="mod-3">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 3: دليل المواد والأصناف (<span class="en">Item Master &amp; Catalog</span>)</h3>
+                        <span class="module-path">apps/item_master/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> شجرة المجموعات، كود الصنف (SKU)، الباركود الدولي، وحدات القياس (UOM)، ومعاملات التحويل بين الوحدات.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/item_master/models.py</code>:
+                                    <ul>
+                                        <li><code>Category</code>: تصنيف الأصناف الشجري.</li>
+                                        <li><code>Material</code>: الصنف الرئيسي (الاسم، SKU، الباركود، وحدة القياس الأساسية والبديلة، سعر البيع والشراء، حد الطلب).</li>
+                                        <li><code>SaleGroup</code>: المجموعات البيعية المخصصة لنقاط البيع السريعة.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/item_master/views.py</code>:
+                                    <ul>
+                                        <li><code>MaterialViewSet</code>: إدارة الأصناف واستيرادها دفعة واحدة من ملفات Excel/CSV والتحقق من حدود الباقة.</li>
+                                        <li><code>CategoryViewSet</code> &amp; <code>SaleGroupViewSet</code>: إدارة التصنيفات والمجموعات.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/item_master/serializers.py</code>: التحقق من صحة الأسعار الإيجابية وتناسق معاملات التحويل.</li>
+                                <li><code>apps/item_master/urls.py</code>: مسارات دليل المواد.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/components/item_master_list.html</code>: جدول عرض وتصفية الأصناف مع البحث الفوري ودعم الباركود.</li>
+                                <li><code>templates/components/item_master_modal.html</code>: نافذة إضافة وتعديل الصنف بدقة عالية.</li>
+                                <li><code>templates/components/categories_list.html</code>: شاشة تنظيم مجموعات الأصناف.</li>
+                                <li><code>templates/components/item_variants_modal.html</code>: إدارة متغيرات الأصناف (الألوان والمقاسات).</li>
+                                <li><code>redivio_project/static/js/modules/itemMaster.js</code>: دوال التحقق من صحة الصنف ورفع ملفات الاستيراد.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 4 -->
+                <article class="module-card" id="mod-4">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 4: إدارة المشتريات والتوريد (<span class="en">Procurement &amp; Supply Chain</span>)</h3>
+                        <span class="module-path">apps/procurement/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> دورة المشتريات الكاملة: طلب شراء (PR) ➔ طلب أسعار (RFQ) ➔ بوابة الموردين العامة ➔ عروض الأسعار (SQ) ➔ مصفوفة المقارنة ➔ أمر الشراء (PO) ➔ إذن الاستلام المخزني (GRN) ➔ مردودات المشتريات (RTV).
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/procurement/models.py</code>:
+                                    <ul>
+                                        <li><code>Vendor</code>: بيانات الموردين وأرصدتهم.</li>
+                                        <li><code>PurchaseRequisition</code> (PR): طلب الشراء الداخلي من الأقسام.</li>
+                                        <li><code>RequestForQuotation</code> (RFQ): طلب عرض السعر الموجه للموردين مع توكن خاص بالبوابة الخارجية.</li>
+                                        <li><code>SupplierQuotation</code> (SQ): عروض الأسعار المستلمة من الموردين.</li>
+                                        <li><code>QuotationComparison</code>: المقارنة الفنية والمالية واختيار العرض الفائز آلياً.</li>
+                                        <li><code>PurchaseOrder</code> (PO) &amp; <code>PurchaseOrderLine</code>: أمر الشراء المعتمد.</li>
+                                        <li><code>StockReceipt</code> (GRN): إذن الاستلام المخزني الفعلي.</li>
+                                        <li><code>PurchaseReturn</code> (RTV): مرتجع مشتريات إلى المورد.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/procurement/views.py</code>:
+                                    <ul>
+                                        <li><code>VendorViewSet</code>: إدارة الموردين وكشف حساب المورد التراكمي (Vendor Ledger).</li>
+                                        <li><code>PurchaseOrderViewSet</code>: إنشاء واعتماد أوامر الشراء وتنفيذ استلام البضائع.</li>
+                                        <li><code>public_rfq_portal</code>: بوابة خارجية آمنة يدخل إليها المورد برابط مخصص لتسجيل أسعاره مباشرة دون الحاجة لإنشاء حساب في النظام.</li>
+                                        <li><code>print_po_pdf</code> &amp; <code>print_grn_pdf</code>: تصدير أوامر الشراء وأذون الاستلام للطباعة الرسمية.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/procurement/serializers.py</code>: تحويلات دورة المشتريات والتحقق من الكميات الموجبة والأسعار.</li>
+                                <li><code>apps/procurement/urls.py</code>: مسارات واجهات المشتريات.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/procurement/procurement_dashboard.html</code>: لوحة متابعة دورة المشتريات ومؤشراتها.</li>
+                                <li><code>templates/procurement/vendors_list.html</code>: شاشة دليل الموردين ومتابعة أرصدتهم.</li>
+                                <li><code>templates/procurement/vendor_ledger.html</code>: كشف الحساب التاريخي للمورد (مشتريات، مدفوعات، مرتجعات).</li>
+                                <li><code>templates/procurement/public_rfq_portal.html</code>: بوابة عروض أسعار الموردين المستقلة المتجاوبة مع الهواتف.</li>
+                                <li><code>templates/procurement/print_po.html</code> &amp; <code>print_grn.html</code>: قوالب الطباعة الرسمية لشعار الشركة وبيانات التوريد.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 5 -->
+                <article class="module-card" id="mod-5">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 5: إدارة المبيعات والعملاء (<span class="en">Sales &amp; CRM</span>)</h3>
+                        <span class="module-path">apps/sales/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> إدارة العملاء، عروض الأسعار، أوامر البيع (SO)، أذون الصرف والتسليم (Stock Delivery / GDN)، فواتير المبيعات، ومردودات العملاء (RFC).
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/sales/models.py</code>:
+                                    <ul>
+                                        <li><code>Customer</code>: سجل العملاء والحد الائتماني والبيانات الضريبية.</li>
+                                        <li><code>SalesOrder</code> &amp; <code>SalesOrderLine</code>: أمر البيع التجاري متضمناً حساب الخصومات وضريبة القيمة المضافة (14%).</li>
+                                        <li><code>StockDelivery</code>: إذن صرف البضاعة من المخازن للعميل.</li>
+                                        <li><code>SalesInvoice</code>: فاتورة المبيعات الرسمية.</li>
+                                        <li><code>CustomerPayment</code>: سند استلام دفعة من العميل وتخفيض رصيده.</li>
+                                        <li><code>SalesReturn</code>: إرجاع بضاعة من العميل إلى المستودع.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/sales/views.py</code>:
+                                    <ul>
+                                        <li><code>CustomerViewSet</code>: إدارة العملاء والبحث بالاسم أو الهاتف.</li>
+                                        <li><code>SalesOrderViewSet</code>: إنشاء وتعديل أوامر البيع وإطلاق أذون الصرف وإصدار الفواتير.</li>
+                                        <li><code>SalesInvoiceViewSet</code>: ترحيل فواتير المبيعات آلياً لدفتر الأستاذ العام وتوليد القيود المحاسبية.</li>
+                                        <li><code>print_so_pdf</code>, <code>print_delivery_pdf</code>, <code>print_invoice_pdf</code>: طباعة أوامر البيع وأذون الصرف والفواتير الضريبية مع رمز الاستجابة السريع (QR Code).</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/sales/serializers.py</code>: تحويلات المبيعات والتحقق من حسابات الضرائب ونسب الخصم.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/sales/dashboard.html</code>: لوحة معلومات المبيعات (حجم المبيعات، الفواتير المستحقة، متوسط قيمة الطلب).</li>
+                                <li><code>templates/sales/orders_list.html</code>: جدول أوامر البيع مع إمكانية الصرف والإلغاء وإصدار الفواتير.</li>
+                                <li><code>templates/sales/customers_list.html</code>: دليل العملاء وأرصدتهم.</li>
+                                <li><code>templates/sales/invoices_list.html</code>: قائمة فواتير المبيعات وحالات سدادها وترحيلها.</li>
+                                <li><code>templates/sales/print_invoice.html</code>: قالب الفاتورة الضريبية المعتمدة المتوافقة مع متطلبات مصلحة الضرائب المصرية (ETA).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 6 -->
+                <article class="module-card" id="mod-6">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 6: المحاسبة العامة والمالية (<span class="en">Accounting &amp; General Ledger</span>)</h3>
+                        <span class="module-path">apps/accounting/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> شجرة الحسابات الهرمية (COA)، مراكز التكلفة، سندات القيد اليومية، الأستاذ العام (General Ledger)، فواتير المشتريات، سندات القبض والصرف، والتقارير الختامية (ميزان المراجعة، الأرباح والخسائر، الميزانية العمومية).
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/accounting/models.py</code>:
+                                    <ul>
+                                        <li><code>Account</code>: شجرة الحسابات الهرمية (الأصول، الالتزامات، حقوق الملكية، الإيرادات، المصروفات).</li>
+                                        <li><code>CostCenter</code>: مراكز التكلفة لتوزيع المصروفات والإيرادات على المشاريع والأقسام.</li>
+                                        <li><code>JournalEntry</code> &amp; <code>JournalEntryLine</code>: قيود اليومية المحاسبية المزدوجة.</li>
+                                        <li><code>GLEntry</code>: جدول حركات الأستاذ العام الفعلي غير القابل للتعديل بعد الترحيل.</li>
+                                        <li><code>PurchaseInvoice</code>: فاتورة الشراء الموردة مع حساب ضريبة المدخلات.</li>
+                                        <li><code>PaymentEntry</code>: سند قبض أو صرف مالي مع ربطه بالفواتير وتحديث أرصدة الخزينة والبنوك.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/accounting/views.py</code>:
+                                    <ul>
+                                        <li><code>AccountViewSet</code>: استعراض الشجرة وتوليد الدليل المحاسبي القياسي المعتمد تلقائياً (<code>seed-coa</code>).</li>
+                                        <li><code>JournalEntryViewSet</code>: تسجيل واعتماد وترحيل سندات القيد.</li>
+                                        <li><code>GLEntryViewSet</code>: استعلامات الأستاذ العام السريعة.</li>
+                                        <li><code>PurchaseInvoiceViewSet</code>: ترحيل فواتير الشراء وإلغاؤها وعكس قيودها بأمان.</li>
+                                        <li><code>PaymentEntryViewSet</code>: اعتماد سندات السداد وتحديث حسابات الموردين والعملاء.</li>
+                                        <li><code>FinancialReportsViewSet</code>: محرك التقارير المالية المتطورة (ميزان المراجعة، قائمة الدخل، الميزانية العمومية).</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/accounting/services.py</code>: دالة <code>seed_default_chart_of_accounts(opco)</code> لتوليد شجرة حسابات قياسية متكاملة عند تأسيس الشركة.</li>
+                                <li><code>apps/accounting/urls.py</code>: مسارات واجهات المحاسبة.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/accounting/chart_of_accounts.html</code>: مستعرض شجرة الحسابات التفاعلي الشجري.</li>
+                                <li><code>templates/accounting/journal_entries.html</code>: شاشة إدخال قيود اليومية ومراقبة توازن المدين والدائن لحظياً.</li>
+                                <li><code>templates/accounting/general_ledger.html</code>: شاشة دفتر الأستاذ العام وتصفية الحركات حسب التواريخ والأطراف.</li>
+                                <li><code>templates/accounting/purchase_invoices.html</code>: شاشة فواتير المشتريات وإدارتها.</li>
+                                <li><code>templates/accounting/payment_entries.html</code>: شاشة سندات الصرف والقبض.</li>
+                                <li><code>templates/accounting/financial_reports.html</code>: شاشة التقارير المالية (Trial Balance, P&amp;L, Balance Sheet) بتسلسل شجري ودعم التصدير والطباعة.</li>
+                                <li><code>templates/components/purchase_invoice_details_modal.html</code>: نافذة تفاصيل وبنود فاتورة المشتريات.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 7 -->
+                <article class="module-card" id="mod-7">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 7: المقاولات والمشاريع (<span class="en">Contracting &amp; RCMS</span>)</h3>
+                        <span class="module-path">apps/contracting/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> إدارة مشاريع المقاولات، العقود الرئيسية وعقود مقاولي الباطن، مقايسات الأعمال وجداول الكميات (BOQ)، حصر الكميات الفعلي، المستخلصات (Abstracts)، العهد النقدية للمواقع ومصروفاتها، الشيكات البنكية ومتابعة تحصيلها، أوامر التصنيع وأوامر التعتيق والتحميل.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/contracting/models.py</code>:
+                                    <ul>
+                                        <li><code>Project</code>: سجل المشروع وتواريخ البدء والانتهاء ونسب الإنجاز.</li>
+                                        <li><code>JobContract</code> &amp; <code>ContractExtension</code>: العقود الأساسية والملاحق الزمنية والمالية.</li>
+                                        <li><code>JobCostSheet</code> &amp; <code>JobCostLine</code>: مقايسة المشروع وتكاليف بنود الأعمال التقديرية.</li>
+                                        <li><code>QuantitySurvey</code>: دفاتر حصر الأعمال المنفذة في الموقع.</li>
+                                        <li><code>ContractAbstract</code>: مستخلصات العملاء ومقاولي الباطن ونسب الاستقطاع وضمان الأعمال.</li>
+                                        <li><code>CheckTransaction</code>: محفظة الشيكات الواردة والصادرة وحالاتها (تحت التحصيل، محصل، مرتد).</li>
+                                        <li><code>SiteCustody</code> &amp; <code>SiteCustodyExpense</code>: عهد مهندسي المواقع وتسوية المصروفات.</li>
+                                        <li><code>FabricationOrder</code>, <code>ManufacturingOrder</code>, <code>LoadingNote</code>: إدارة التصنيع والتشغيل بالمصانع والورش ونقل المنتجات للمواقع.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/contracting/views.py</code>: كافة الـ ViewSets المخصصة لخدمة دورة حياة مشاريع المقاولات مع تصفية تعدد الشركات.</li>
+                                <li><code>apps/contracting/serializers.py</code>: تحويلات المقاولات وضمان صحة الحسابات المالية.</li>
+                                <li><code>apps/contracting/urls.py</code>: مسارات واجهات المقاولات.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/contracting/dashboard.html</code>: لوحة مؤشرات أداء المشاريع والعقود وموقف التحصيل.</li>
+                                <li><code>templates/contracting/projects_list.html</code>: قائمة المشاريع ومتابعة تقدم الإنجاز.</li>
+                                <li><code>templates/contracting/contracts_list.html</code>: عقود المالك ومقاولي الباطن.</li>
+                                <li><code>templates/contracting/cost_sheets_list.html</code>: جداول كميات المشاريع وتكاليف البنود.</li>
+                                <li><code>templates/contracting/abstracts_list.html</code>: شاشة المستخلصات وحساب الدفعات.</li>
+                                <li><code>templates/contracting/checks_list.html</code>: حافظة الشيكات البنكية ومتابعة تواريخ الاستحقاق.</li>
+                                <li><code>templates/contracting/custody_list.html</code>: متابعة عهد المواقع ومصروفات كل مشروع.</li>
+                                <li><code>templates/contracting/fabrication_list.html</code> &amp; <code>loading_notes_list.html</code>: أوامر التصنيع والتشغيل وإذن شحن وتعتيق المواد للمواقع.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 8 -->
+                <article class="module-card" id="mod-8">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 8: نقاط البيع والمطاعم (<span class="en">Restaurant POS &amp; KDS</span>)</h3>
+                        <span class="module-path">apps/restaurant_pos/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> شاشات الكاشير السريعة للمطاعم والكافيهات ومحلات التجزئة، إدارة الطاولات والبارتشنات التفاعلية، شاشة المطبخ الذكية (KDS)، فتح وإغلاق ورديات الكاشير، أكواد الخصومات والعروض.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/restaurant_pos/models.py</code>:
+                                    <ul>
+                                        <li><code>RestaurantFloor</code>: طوابق وصالات المطعم.</li>
+                                        <li><code>RestaurantTable</code>: طاولات الصالة وإحداثياتها وحالتها (متاحة، مشغولة، محجوزة).</li>
+                                        <li><code>POSTerminal</code>: أجهزة الكاشير ونقاط البيع.</li>
+                                        <li><code>POSSession</code>: ورديات الكاشير وتتبع الرصيد الافتتاحي والنقدي الفعلي والعجز/الزيادة.</li>
+                                        <li><code>POSOrder</code> &amp; <code>POSOrderItem</code>: طلبات نقطة البيع والخصومات وطرق الدفع.</li>
+                                        <li><code>PromoCode</code>: كوبونات الخصم وقواعد تطبيقها.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/restaurant_pos/views.py</code>:
+                                    <ul>
+                                        <li><code>POSOrderViewSet</code>: إنشاء الطلبات والخصم التلقائي من المخزون واسترجاع الطلبات.</li>
+                                        <li><code>RestaurantFloorViewSet</code> &amp; <code>RestaurantTableViewSet</code>: إدارة تخطيط الصالة وتحديث حالات الطاولات لحظياً.</li>
+                                        <li><code>POSTerminalViewSet</code>: إدارة نقاط البيع والربط بالفروع.</li>
+                                        <li><code>open_session</code> &amp; <code>close_session</code>: إدارة فتح وإغلاق ورديات الكاشير بدقة مالية متناهية.</li>
+                                    </ul>
+                                </li>
+                                <li><code>apps/restaurant_pos/urls.py</code>: مسارات واجهات الـ POS.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/pos/terminal.html</code>: واجهة الكاشير التفاعلية فائقة السرعة مع دعم شاشات اللمس والباركود.</li>
+                                <li><code>templates/pos/floor_layout.html</code>: خريطة الصالة التفاعلية مع إمكانية سحب وإسقاط الطاولات وفتح الطلبات بضغطة زر.</li>
+                                <li><code>templates/pos/kds.html</code>: شاشة المطبخ التفاعلية (Kitchen Display System) مع مؤشرات ألوان للأوامر المتأخرة والجاهزة للتسليم.</li>
+                                <li><code>templates/pos/dashboard.html</code> &amp; <code>order_history.html</code>: تقارير مبيعات الورديات والطلبات السابقة.</li>
+                                <li><code>templates/pos/settings.html</code>: إعدادات نقاط البيع والصالات وأكواد الخصم.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Module 9 -->
+                <article class="module-card" id="mod-9">
+                    <div class="module-header">
+                        <h3 class="module-title">الموديول 9: المساعد الذكي (<span class="en">AI Assistant Copilot</span>)</h3>
+                        <span class="module-path">apps/ai_assistant/</span>
+                    </div>
+                    <div class="module-desc">
+                        <strong>المسؤولية:</strong> مساعد ذكي مدمج داخل شاشات الـ ERP مدعوم بنماذج Gemini AI لمساعدة المستخدمين والرد الفوري على الاستفسارات وتوجيههم داخل موديولات النظام.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>ملفات الـ Backend</h4>
+                            <ul>
+                                <li><code>apps/ai_assistant/views.py</code>: دالة <code>chat_api</code> التي تقرأ <code>GEMINI_API_KEY</code> من بيئة السيرفر وتتصل بـ <code>google.generativeai</code> وتجيب على استفسارات المستخدمين بشكل احترافي.</li>
+                                <li><code>apps/ai_assistant/urls.py</code>: مسار <code>/ai/chat/</code>.</li>
+                            </ul>
+                        </div>
+                        <div class="module-block">
+                            <h4>ملفات الـ Frontend</h4>
+                            <ul>
+                                <li><code>templates/components/ai_chat.html</code>: نافذة الدردشة العائمة المتجاوبة في الزاوية السفلية من النظام مع أيقونة تفاعلية وزر لفتح وإغلاق المحادثة.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- Section 6 -->
+            <section class="section" id="sec-6">
+                <div class="section-header">
+                    <div class="section-num">6</div>
+                    <h2>دورات العمل المتكاملة بين الموديولات (<span class="en">Cross-Module Workflows</span>)</h2>
+                </div>
+
+                <h3>دورة المبيعات القياسية (<span class="en">Order-to-Cash Workflow</span>):</h3>
+                <div class="code-wrapper diagram-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Order-to-Cash Flow</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>[ Customer ]
+     │
+     ▼
+[ Sales Order (SO) ]
+     │ (تأكيد الطلب)
+     ├─────────────────────────────────────────┐
+     ▼                                         ▼
+[ Stock Delivery (GDN) ]                 [ Sales Invoice ]
+     │                                         │
+     ▼                                         ▼
+[ WMS Stock Quant Deduction ]            [ GL Posting (ترحيل الأستاذ العام) ]
+  (تخفيض رصيد الصنف في الرف)               ├─ مدين: ح/ العملاء (1130)
+                                           ├─ دائن: ح/ إيرادات المبيعات (4110)
+                                           └─ دائن: ح/ أمانات ضريبة المخرجات (2121)
+                                                       │
+                                                       ▼
+                                            [ Payment Entry (سند التحصيل) ]
+                                              ├─ مدين: ح/ الخزينة أو البنك (1110)
+                                              └─ دائن: ح/ العملاء (1130)</code></pre>
+                </div>
+
+                <h3>دورة المشتريات القياسية (<span class="en">Procure-to-Pay Workflow</span>):</h3>
+                <div class="code-wrapper diagram-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Procure-to-Pay Flow</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>[ Purchase Requisition (PR) ]
+     │
+     ▼
+[ Request for Quotation (RFQ) ] ──&gt; [ Public Vendor Portal ]
+     │                                       │
+     ▼                                       ▼
+[ Quotation Comparison ] &lt;────────── [ Supplier Quotations ]
+     │ (اختيار العرض الفائز)
+     ▼
+[ Purchase Order (PO) ]
+     │ (وصول البضاعة)
+     ├─────────────────────────────────────────┐
+     ▼                                         ▼
+[ Stock Receipt (GRN) ]                  [ Purchase Invoice (Bill) ]
+     │                                         │
+     ▼                                         ▼
+[ WMS Stock Quant Addition ]             [ GL Posting (ترحيل الأستاذ العام) ]
+  (زيادة رصيد الصنف في الرف)               ├─ مدين: ح/ تكلفة المشتريات/المخزون (1140)
+                                           ├─ مدين: ح/ أصول ضريبة المدخلات (1161)
+                                           └─ دائن: ح/ الموردين (2110)
+                                                       │
+                                                       ▼
+                                            [ Payment Entry (سند الصرف) ]
+                                              ├─ مدين: ح/ الموردين (2110)
+                                              └─ دائن: ح/ الخزينة أو البنك (1110)</code></pre>
+                </div>
+            </section>
+
+            <!-- Section 7 -->
+            <section class="section" id="sec-7">
+                <div class="section-header">
+                    <div class="section-num">7</div>
+                    <h2>دليل المطور العملي: كيف تضيف ميزة جديدة؟ (<span class="en">Step-by-Step Developer Guide</span>)</h2>
+                </div>
+                <p>إذا أردت كديفلوبر إضافة شاشة وموديل جديد (مثلاً: إدارة خطابات الضمان <code>LetterOfGuarantee</code>):</p>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 1</span>
+                    <h3 style="margin: 0;">تعريف الموديل في الباك إند</h3>
+                </div>
+                <p>في <code>apps/contracting/models.py</code>:</p>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>class LetterOfGuarantee(models.Model):
+    opco = models.ForeignKey('core.OpCo', on_delete=models.CASCADE)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    lg_number = models.CharField(max_length=64, unique=True)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    bank_name = models.CharField(max_length=128)
+    expiry_date = models.DateField()
+    status = models.CharField(max_length=20, default='ACTIVE')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.lg_number} - {self.bank_name}"</code></pre>
+                </div>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 2</span>
+                    <h3 style="margin: 0;">إنشاء الـ Migration</h3>
+                </div>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>python manage.py makemigrations contracting
+python manage.py migrate</code></pre>
+                </div>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 3</span>
+                    <h3 style="margin: 0;">إنشاء الـ Serializer</h3>
+                </div>
+                <p>في <code>apps/contracting/serializers.py</code>:</p>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>class LetterOfGuaranteeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LetterOfGuarantee
+        fields = '__all__'
+        read_only_fields = ['id', 'created_at']</code></pre>
+                </div>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 4</span>
+                    <h3 style="margin: 0;">إنشاء الـ ViewSet وتأمين الـ Multi-Tenancy</h3>
+                </div>
+                <p>في <code>apps/contracting/views.py</code>:</p>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>class LetterOfGuaranteeViewSet(BaseOpCoViewSet):
+    queryset = LetterOfGuarantee.objects.none()  # حماية من خطأ basename
+    serializer_class = LetterOfGuaranteeSerializer
+    model = LetterOfGuarantee</code></pre>
+                </div>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 5</span>
+                    <h3 style="margin: 0;">تسجيل المسار في الراوتر</h3>
+                </div>
+                <p>في <code>apps/contracting/urls.py</code>:</p>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Python</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>router.register(r'letters-of-guarantee', LetterOfGuaranteeViewSet, basename='contracting-lg')</code></pre>
+                </div>
+
+                <div class="step-title">
+                    <span class="step-pill">الخطوة 6</span>
+                    <h3 style="margin: 0;">بناء واجهة المستخدم في الـ Frontend</h3>
+                </div>
+                <ol>
+                    <li>أنشئ القالب الجديد <code>templates/contracting/lg_list.html</code>.</li>
+                    <li>استدعه في <code>templates/index.html</code> داخل حاوية الـ <code>view === 'contracting_module'</code>:</li>
+                </ol>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">HTML</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>&lt;div v-if="contractingTab === 'lg'" class="absolute inset-0 overflow-y-auto"&gt;
+    {% include "contracting/lg_list.html" %}
+&lt;/div&gt;</code></pre>
+                </div>
+                <ol start="3">
+                    <li>أضف دوال الـ Fetch والـ Submit في كائن Vue الرئيسي داخل <code>redivio_project/static/js/main.js</code>.</li>
+                </ol>
+            </section>
+
+            <!-- Section 8 -->
+            <section class="section" id="sec-8">
+                <div class="section-header">
+                    <div class="section-num">8</div>
+                    <h2>أوامر الإدارة والنشر والصيانة (<span class="en">Deployment &amp; Operations</span>)</h2>
+                </div>
+
+                <h3>تشغيل الفحص والتحقق من صحة النظام:</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>python manage.py check</code></pre>
+                </div>
+
+                <h3>تشغيل السيرفر المحلي للتطوير:</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>python manage.py runserver 127.0.0.1:8000</code></pre>
+                </div>
+
+                <h3>تجميع الملفات الثابتة للإنتاج:</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>python manage.py collectstatic --noinput</code></pre>
+                </div>
+
+                <h3>تحديث الخادم السحابي (<span class="en">PythonAnywhere Deployment</span>):</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>cd ~/redivio_core
+git pull origin main
+python manage.py migrate
+python manage.py collectstatic --noinput
+touch /var/www/ahmedali717_pythonanywhere_com_wsgi.py</code></pre>
+                </div>
+            </section>
+
+            <footer class="doc-footer">
+                تم إعداد هذا التوثيق ليكون المرجع الأساسي المكتبي والعملي لجميع مهندسي البرمجيات العاملين على منصة Redivio ERP.
+            </footer>
+        </main>
+    </div>
+
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.getAttribute('data-theme') === 'dark';
+            html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            document.getElementById('themeLabel').textContent = isDark ? 'الوضع الليلي' : 'الوضع النهاري';
+            document.getElementById('themeIcon').innerHTML = isDark
+                ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'
+                : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+            try { localStorage.setItem('redivio_docs_theme', isDark ? 'light' : 'dark'); } catch (e) {}
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        function copyCode(btn) {
+            const code = btn.closest('.code-wrapper').querySelector('pre code').innerText;
+            navigator.clipboard.writeText(code).then(() => {
+                const orig = btn.textContent;
+                btn.textContent = 'تم النسخ ✓';
+                setTimeout(() => { btn.textContent = orig; }, 1600);
+            });
+        }
+
+        // Restore saved theme
+        (function () {
+            try {
+                if (localStorage.getItem('redivio_docs_theme') === 'dark') {
+                    toggleTheme();
+                }
+            } catch (e) {}
+        })();
+
+        // Close mobile sidebar when clicking a TOC link
+        document.querySelectorAll('.sidebar a').forEach(link => {
+            link.addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('open');
+            });
+        });
+
+        // Highlight active TOC item on scroll
+        const sections = document.querySelectorAll('section[id], article[id]');
+        const navLinks = document.querySelectorAll('.sidebar a');
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const id = entry.target.getAttribute('id');
+                    navLinks.forEach(a => {
+                        a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+                    });
+                }
+            });
+        }, { rootMargin: '-20% 0px -70% 0px' });
+
+        sections.forEach(sec => observer.observe(sec));
+    </script>
+</body>
+</html>

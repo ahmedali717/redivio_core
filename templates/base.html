@@ -22,14 +22,14 @@
 <head>
     <meta charset="UTF-8">
     <title>REDIVIO ERP - {% block title %}Dashboard{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
     
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -1597,6 +1597,34 @@
         html.ui-classic .sidebar-premium-container .sidebar-item-premium.active .text-title,
         html.ui-classic .sidebar-premium-container .sidebar-item-premium.active .text-subtitle {
             color: #0b1329 !important;
+        }
+
+        /* 🛡️ Global Dark Modal Header Contrast Fix (N8: prevents dark text on dark headers in Light Mode) */
+        html.theme-light .bg-slate-900,
+        html.theme-light .bg-slate-950,
+        html.theme-light .bg-gray-900 {
+            color: #FFFFFF !important;
+        }
+        html.theme-light .bg-slate-900 h1,
+        html.theme-light .bg-slate-900 h2,
+        html.theme-light .bg-slate-900 h3,
+        html.theme-light .bg-slate-900 h4,
+        html.theme-light .bg-slate-900 .text-white,
+        html.theme-light .bg-slate-950 h1,
+        html.theme-light .bg-slate-950 h2,
+        html.theme-light .bg-slate-950 h3,
+        html.theme-light .bg-slate-950 h4,
+        html.theme-light .bg-slate-950 .text-white,
+        html.theme-light .bg-gray-900 h1,
+        html.theme-light .bg-gray-900 h2,
+        html.theme-light .bg-gray-900 h3,
+        html.theme-light .bg-gray-900 .text-white {
+            color: #FFFFFF !important;
+        }
+        html.theme-light .bg-slate-900 p,
+        html.theme-light .bg-slate-950 p,
+        html.theme-light .bg-gray-900 p {
+            color: #CBD5E1 !important;
         }
 
         /* Tabular numbers helper */

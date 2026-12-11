@@ -15,7 +15,7 @@ class Vendor(models.Model):
     name = models.CharField(max_length=200)
     vendor_type = models.CharField(max_length=20, choices=VENDOR_TYPE_CHOICES, default='COMPANY', verbose_name="نوع المورد")
     vendor_group = models.CharField(max_length=100, default='Local', blank=True, null=True, verbose_name="مجموعة الموردين")
-    country = models.CharField(max_length=100, default='Saudi Arabia', blank=True, null=True, verbose_name="الدولة")
+    country = models.CharField(max_length=100, default='Egypt', blank=True, null=True, verbose_name="الدولة")
     city = models.CharField(max_length=100, blank=True, null=True, verbose_name="المدينة")
     tax_id = models.CharField(max_length=50, blank=True, null=True, verbose_name="الرقم الضريبي")
     email = models.EmailField(blank=True, null=True)
@@ -25,7 +25,7 @@ class Vendor(models.Model):
     address = models.TextField(blank=True, null=True)
     credit_limit = models.DecimalField(max_digits=15, decimal_places=2, default=0, verbose_name="الحد الائتماني")
     payment_terms = models.CharField(max_length=50, default='NET 30', blank=True, null=True, verbose_name="شروط السداد")
-    currency = models.CharField(max_length=10, default='SAR', blank=True, null=True, verbose_name="عملة التعامل")
+    currency = models.CharField(max_length=10, default='EGP', blank=True, null=True, verbose_name="عملة التعامل")
     balance = models.DecimalField(max_digits=15, decimal_places=2, default=0)
     extra_data = models.JSONField(default=dict, blank=True, verbose_name="حقول مخصصة (Custom Fields)")
 
@@ -242,7 +242,7 @@ class PurchaseOrder(models.Model):
     comparison = models.ForeignKey(QuotationComparison, on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders')
     date = models.DateField(auto_now_add=True)
     expected_delivery_date = models.DateField(null=True, blank=True, verbose_name="تاريخ الاستلام المتوقع")
-    currency = models.CharField(max_length=10, default='SAR', blank=True, null=True, verbose_name="العملة")
+    currency = models.CharField(max_length=10, default='EGP', blank=True, null=True, verbose_name="العملة")
     exchange_rate = models.DecimalField(max_digits=10, decimal_places=4, default=1.0, verbose_name="سعر الصرف")
     payment_terms = models.CharField(max_length=50, default='NET 30', blank=True, null=True, verbose_name="شروط السداد")
     shipping_terms = models.CharField(max_length=100, blank=True, null=True, verbose_name="شروط الشحن والتسليم")
@@ -284,15 +284,17 @@ class PurchaseOrder(models.Model):
         return self.grand_total if self.grand_total > 0 else calculated
 
     def calculate_totals(self):
-        line_subtotals = sum(line.quantity * line.unit_price for line in self.lines.all())
+        lines = list(self.lines.all())
+        line_subtotals = sum((line.quantity * line.unit_price for line in lines), decimal.Decimal('0.00'))
+        line_discounts = sum((line.discount_amount for line in lines), decimal.Decimal('0.00'))
         self.subtotal = line_subtotals
-        if self.discount_rate > 0:
-            self.discount_amount = (self.subtotal * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        order_discount = decimal.Decimal('0.00')
+        if self.discount_rate and self.discount_rate > 0:
+            order_discount = (self.subtotal * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        self.discount_amount = line_discounts + order_discount
         net = max(decimal.Decimal('0.00'), self.subtotal - self.discount_amount)
-        if self.tax_rate > 0:
-            self.tax_amount = (net * (self.tax_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
-        else:
-            self.tax_amount = decimal.Decimal('0.00')
+        # Sum exact line taxes so PO totals always match line totals (even when items have custom tax rates)
+        self.tax_amount = sum((line.tax_amount for line in lines), decimal.Decimal('0.00'))
         self.grand_total = net + self.tax_amount
         self.save()
 
