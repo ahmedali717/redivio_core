@@ -2,56 +2,64 @@
 
 {% block content %}
 <div class="w-full max-w-2xl relative z-10" x-data="setupWizard()" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
-    <div class="bg-slate-900/80 backdrop-blur-xl border border-slate-700 p-10 rounded-2xl shadow-2xl">
-        <h2 class="text-2xl font-bold text-white mb-6 tech-font" x-text="lang === 'ar' ? 'التهيئة النهائية للإعدادات' : 'Finalize Configuration'"></h2>
+    <div class="bg-white border border-gray-200 p-8 sm:p-10 rounded-2xl shadow-lg">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-extrabold text-slate-900 tech-font" x-text="lang === 'ar' ? 'التهيئة النهائية للإعدادات' : 'Finalize Configuration'"></h2>
+            <span class="text-sm font-extrabold tracking-[0.08em] text-black select-none">REDI<span style="color: #3360BC;">V</span>IO</span>
+        </div>
         
-        <div x-show="finalizing" class="text-center py-10">
-            <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p class="text-white" x-text="statusText"></p>
+        <div x-show="finalizing" class="text-center py-10" style="display: none;">
+            <div class="w-16 h-16 border-4 border-[#3360BC] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-slate-800 font-semibold" x-text="statusText"></p>
         </div>
 
         <div x-show="!finalizing">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 pb-4 border-b border-slate-800">
-                <p class="text-slate-400">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6 pb-4 border-b border-gray-200">
+                <p class="text-slate-600 text-sm">
                     <span x-text="lang === 'ar' ? 'جاري إعداد البيئة للمنشأة: ' : 'Setting up environment for: '"></span>
-                    <strong class="text-white" x-text="companyName"></strong>
+                    <strong class="text-slate-900" x-text="companyName"></strong>
                 </p>
                 <div class="flex items-center gap-2">
-                    <span class="text-xs text-slate-400" x-text="lang === 'ar' ? 'الخطة المختارة:' : 'Selected Plan:'"></span>
-                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border bg-blue-500/10 text-blue-400 border-blue-500/20"
+                    <span class="text-xs text-slate-500" x-text="lang === 'ar' ? 'الخطة المختارة:' : 'Selected Plan:'"></span>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border bg-[#3360BC]/10 text-[#3360BC] border-[#3360BC]/20"
                           x-text="lang === 'ar' ? getPlanNameAr(plan) : plan.toUpperCase()"></span>
                 </div>
             </div>
             
             <div class="space-y-4 mb-8">
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1" x-text="lang === 'ar' ? 'العملة الأساسية' : 'Base Currency'"></label>
+                    <label class="text-xs text-slate-700 font-semibold block mb-1.5" x-text="lang === 'ar' ? 'العملة الأساسية' : 'Base Currency'"></label>
                     <select x-model="currency" class="input-field">
-                        <option value="SAR" x-text="lang === 'ar' ? 'SAR - الريال السعودي' : 'SAR - Saudi Riyal'"></option>
-                        <option value="USD" x-text="lang === 'ar' ? 'USD - الدولار الأمريكي' : 'USD - US Dollar'"></option>
                         <option value="EGP" x-text="lang === 'ar' ? 'EGP - الجنيه المصري' : 'EGP - Egyptian Pound'"></option>
+                        <option value="SAR" x-text="lang === 'ar' ? 'SAR - الريال السعودي' : 'SAR - Saudi Riyal'"></option>
+                        <option value="AED" x-text="lang === 'ar' ? 'AED - الدرهم الإماراتي' : 'AED - UAE Dirham'"></option>
+                        <option value="USD" x-text="lang === 'ar' ? 'USD - الدولار الأمريكي' : 'USD - US Dollar'"></option>
                     </select>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1" x-text="lang === 'ar' ? 'بداية السنة المالية' : 'Fiscal Year Start'"></label>
-                    <input type="date" x-model="fiscalYear" class="input-field" value="2025-01-01">
+                    <label class="text-xs text-slate-700 font-semibold block mb-1.5" x-text="lang === 'ar' ? 'بداية السنة المالية' : 'Fiscal Year Start'"></label>
+                    <input type="date" x-model="fiscalYear" class="input-field">
                 </div>
             </div>
 
-            <button @click="finish()" :disabled="loading" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-8 rounded-lg shadow-lg flex items-center justify-center gap-2">
+            <button @click="finish()" :disabled="loading"
+                    class="w-full text-white font-bold py-3.5 px-8 rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
+                    style="background-color: #3360BC;"
+                    onmouseover="if(!this.disabled) this.style.backgroundColor='#284F9E'"
+                    onmouseout="this.style.backgroundColor='#3360BC'">
                 <span x-show="!loading" class="flex items-center justify-center gap-2">
                     <span x-text="lang === 'ar' ? 'تشغيل لوحة التحكم' : 'LAUNCH DASHBOARD'"></span>
                     <i class="fas fa-rocket"></i>
                 </span>
-                <span x-show="loading" x-text="lang === 'ar' ? 'جاري التهيئة والتفعيل...' : 'INITIALIZING...'"></span>
+                <span x-show="loading" style="display: none;" x-text="lang === 'ar' ? 'جاري التهيئة والتفعيل...' : 'INITIALIZING...'"></span>
             </button>
 
             <!-- Plan Change Tip Box -->
-            <div class="mt-6 p-3.5 rounded-xl bg-blue-950/20 border border-blue-500/20 flex gap-3 items-start text-xs leading-relaxed" :class="lang === 'ar' ? 'text-right' : 'text-left'">
-                <i class="fas fa-circle-info text-blue-400 mt-0.5 text-sm"></i>
+            <div class="mt-6 p-3.5 rounded-xl bg-blue-50 border border-blue-100 flex gap-3 items-start text-xs leading-relaxed" :class="lang === 'ar' ? 'text-right' : 'text-left'">
+                <i class="fas fa-circle-info mt-0.5 text-sm" style="color: #3360BC;"></i>
                 <div>
-                    <span class="font-bold text-slate-200 block mb-0.5" x-text="lang === 'ar' ? 'تلميحة تغيير الخطة لاحقاً:' : 'Tip: Changing plan later?'"></span>
-                    <span class="text-slate-400 font-normal" x-text="lang === 'ar' ? 'يمكنك دائماً ترقية خطتك أو تخفيضها بمرونة كاملة وبدون فقدان لبياناتك في أي وقت لاحقاً من صفحة إعدادات المنشأة -> حالة الترخيص.' : 'You can always upgrade or downgrade your plan flexibly at any time without data loss from the Enterprise Settings -> License Status page.'"></span>
+                    <span class="font-bold text-slate-800 block mb-0.5" x-text="lang === 'ar' ? 'تلميحة تغيير الخطة لاحقاً:' : 'Tip: Changing plan later?'"></span>
+                    <span class="text-slate-600 font-normal" x-text="lang === 'ar' ? 'يمكنك دائماً ترقية خطتك أو تخفيضها بمرونة كاملة وبدون فقدان لبياناتك في أي وقت لاحقاً من صفحة إعدادات المنشأة ← حالة الترخيص.' : 'You can always upgrade or downgrade your plan flexibly at any time without data loss from Enterprise Settings → License Status.'"></span>
                 </div>
             </div>
         </div>
@@ -66,8 +74,8 @@
             statusText: 'Connecting...',
             companyName: '',
             plan: 'starter',
-            currency: 'SAR',
-            fiscalYear: '2025-01-01',
+            currency: 'EGP',
+            fiscalYear: '2026-01-01',
             lang: localStorage.getItem('signupLang') || 'ar',
 
             init() {

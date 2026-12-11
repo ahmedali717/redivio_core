@@ -61,7 +61,7 @@
     .p-icon { font-size: 2.5rem; margin-bottom: 8px; }
 </style>
 
-<div x-data="moduleBuilder()" class="h-screen w-screen relative overflow-hidden bg-[#0b1120]" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+<div x-data="moduleBuilder()" class="fixed inset-0 h-screen w-screen overflow-y-auto bg-[#0b1120] z-20" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     
     <div x-show="phase === 'selection'" 
          x-transition:leave="transition ease-in duration-500" 
@@ -152,7 +152,10 @@
                     procurement: 'المشتريات وسلاسل الإمداد',
                     teams: 'الموارد البشرية والفرق',
                     restaurant_pos: 'نظام الكاشير ونقاط البيع (POS)',
-                    item_master: 'سجل المواد والأصناف'
+                    item_master: 'سجل المواد والأصناف',
+                    accounting: 'المالية والمحاسبة',
+                    contracting: 'المقاولات والمشاريع',
+                    ecommerce: 'التجارة الإلكترونية والربط متعدد القنوات'
                 };
                 return names[id] || id.toUpperCase();
             },
@@ -163,7 +166,10 @@
                     procurement: 'إدارة الموردين وطلبات الشراء والاتفاقيات',
                     teams: 'إدارة شؤون الموظفين والمهام الإدارية',
                     restaurant_pos: 'مبيعات مباشرة وإدارة صالات المطاعم والمطبخ',
-                    item_master: 'كتالوج مركزي لجميع منتجات ومواد الشركة'
+                    item_master: 'كتالوج مركزي لجميع منتجات ومواد الشركة',
+                    accounting: 'دليل الحسابات والقيود والتقارير المالية',
+                    contracting: 'إدارة المشاريع والمستخلصات والتصنيع',
+                    ecommerce: 'ربط مباشر مع أمازون ونون وشوبيفاي وووكومرس'
                 };
                 return descs[id] || '';
             },

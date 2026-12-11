@@ -9,8 +9,8 @@
     body { 
         margin: 0;
         padding: 0;
-        overflow: hidden;
-        font-family: 'Montserrat', sans-serif;
+        overflow-x: hidden;
+        font-family: 'Montserrat', 'Cairo', sans-serif;
     }
 
     /* طبقة الشبكة الثابتة والمتحركة (فاتحة) */
@@ -38,10 +38,10 @@
 
     /* تصميم اللوحة الزجاجية - النسخة الفاتحة */
     .glass-card {
-        background: rgba(255, 255, 255, 1);
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        border-radius: 2rem;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 30px rgba(0, 0, 0, 0.05);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1.75rem;
+        box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
 
@@ -76,15 +76,15 @@
     <div class="w-full max-w-6xl flex flex-col lg:flex-row items-center gap-16">
         
         <div class="lg:w-1/2">
-            <div class="flex items-center gap-4 mb-12">
-                <img src="{% static 'brand/logo_r.png' %}" class="w-14 h-14 object-contain animate-pulse">
-                <h2 class="text-white font-bold tracking-[0.3em] text-2xl">REDIVIO <span class="text-blue-500 font-light">ERP</span></h2>
+            <div class="flex items-center gap-3.5 mb-10">
+                <img src="{% static 'brand/logo_r.png' %}" class="w-12 h-12 object-contain">
+                <h2 class="text-slate-900 font-extrabold tracking-[0.22em] text-2xl select-none">REDI<span style="color: #3360BC;">V</span>IO <span class="font-medium" style="color: #3360BC;">ERP</span></h2>
             </div>
-            <h1 class="text-7xl font-black text-white mb-8 leading-[1.1] drop-shadow-sm">
-                Ease Your <br><span class="text-white drop-shadow-md">Business Control</span>
+            <h1 class="text-5xl lg:text-7xl font-black text-slate-900 mb-6 leading-[1.1] tracking-tight">
+                Ease Your <br><span style="color: #3360BC;">Business Control</span>
             </h1>
-            <p class="text-white/90 text-xl max-w-md font-medium">
-                Professional ecosystem for <span class="font-bold">Inventory</span> and <span class="font-bold">Financial analysis</span>.
+            <p class="text-slate-600 text-lg lg:text-xl max-w-md font-medium leading-relaxed">
+                Professional ecosystem for <span class="font-bold text-slate-900">Inventory</span>, <span class="font-bold text-slate-900">Commerce</span>, and <span class="font-bold text-slate-900">Financial analysis</span>.
             </p>
         </div>
 
@@ -117,14 +117,16 @@
                     <button @click="view = 'menu'" class="text-slate-500 hover:text-brand mb-10 text-xs uppercase tracking-widest transition-colors font-bold flex items-center gap-2">
                         <i class="fas fa-arrow-left"></i> Back to Path Selection
                     </button>
-                    <form @submit.prevent="login" class="space-y-6">
-                        <h2 class="text-3xl font-black text-slate-800 mb-8 tracking-tighter drop-shadow-sm">System Access</h2>
-                        <input type="email" x-model="loginData.email" placeholder="WORK EMAIL" required
-                               class="w-full bg-slate-50 border border-slate-200 p-5 rounded-2xl text-slate-800 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
-                        <input type="password" x-model="loginData.password" placeholder="PASSWORD" required
-                               class="w-full bg-slate-50 border border-slate-200 p-5 rounded-2xl text-slate-800 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
-                        <button type="submit" class="w-full bg-brand text-white font-bold p-5 rounded-2xl hover:bg-brand-hover transition-all uppercase tracking-[0.2em] text-xs shadow-[0_8px_20px_rgba(44,130,240,0.3)] hover:-translate-y-0.5 hover:shadow-[0_12px_25px_rgba(44,130,240,0.4)]">
-                            Verify Credentials
+                    <form @submit.prevent="login" class="space-y-5">
+                        <h2 class="text-3xl font-black text-slate-900 mb-6 tracking-tight">System Access</h2>
+                        <div x-show="error" x-text="error" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold text-xs text-center" style="display: none;"></div>
+                        <input type="email" x-model="loginData.email" placeholder="Work Email" required
+                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-900 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
+                        <input type="password" x-model="loginData.password" placeholder="Password" required
+                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-900 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
+                        <button type="submit" :disabled="loading" class="w-full bg-brand text-white font-bold p-4 rounded-xl hover:bg-brand-hover transition-all uppercase tracking-[0.15em] text-xs shadow-md disabled:opacity-50">
+                            <span x-show="!loading">Verify Credentials</span>
+                            <span x-show="loading" style="display: none;">Signing in...</span>
                         </button>
                     </form>
                 </div>
@@ -173,16 +175,13 @@
                     const data = await response.json();
 
                     if (response.ok) {
-                        // في حال النجاح، التوجه للداشبورد
-                        // الميدل وير سيقوم بتحديد الشركة (OpCo) تلقائياً
                         window.location.href = data.redirect_url || '/dashboard/';
                     } else {
-                        // إظهار الخطأ إذا كانت البيانات غير صحيحة
-                        alert(data.error || 'Invalid credentials');
+                        this.error = data.error || 'Invalid email or password';
                     }
                 } catch (err) {
                     console.error('Login Error:', err);
-                    alert('Server connection failed. Make sure the server is running.');
+                    this.error = 'Server connection failed. Please try again.';
                 } finally {
                     this.loading = false;
                 }
