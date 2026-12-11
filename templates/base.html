@@ -1603,10 +1603,21 @@
             color: #F3F4F6 !important;
         }
         html.theme-dark .bg-slate-100:not(.keep-light),
-        html.theme-dark .bg-gray-100:not(.keep-light) {
-            background-color: #1C2029 !important;
-            border-color: #2D3340 !important;
+        html.theme-dark .bg-gray-100:not(.keep-light),
+        html.theme-dark [class*="bg-slate-50"]:not(.keep-light),
+        html.theme-dark [class*="bg-gray-50"]:not(.keep-light),
+        html.theme-dark [class*="bg-slate-100"]:not(.keep-light),
+        html.theme-dark [class*="bg-gray-100"]:not(.keep-light) {
+            background-color: #1A1E26 !important;
+            border-color: #262B36 !important;
             color: #E5E7EB !important;
+        }
+        html.theme-dark table thead,
+        html.theme-dark table thead tr,
+        html.theme-dark table th {
+            background-color: #1A1E26 !important;
+            color: #CBD5E1 !important;
+            border-color: #262B36 !important;
         }
         html.theme-dark input:not([type="checkbox"]):not([type="radio"]),
         html.theme-dark select,
