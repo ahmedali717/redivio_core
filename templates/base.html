@@ -1578,18 +1578,80 @@
             color: #F3F4F6 !important;
         }
 
-        /* 🛡️ Global Input Readability Fix (Fixes white-on-white inputs across BOTH Classic & Brand UI) */
-        .bg-white input:not([type="checkbox"]):not([type="radio"]),
-        .bg-white select,
-        .bg-white textarea,
-        input.bg-white,
-        select.bg-white,
-        textarea.bg-white {
+        /* 🛡️ Global Input & Surface Readability Engine (Strict Light vs Dark Isolation — Zero Bleed) */
+        html.theme-light .bg-white input:not([type="checkbox"]):not([type="radio"]),
+        html.theme-light .bg-white select,
+        html.theme-light .bg-white textarea,
+        html.theme-light input.bg-white,
+        html.theme-light select.bg-white,
+        html.theme-light textarea.bg-white {
+            background-color: #FFFFFF !important;
             color: #111827 !important;
+            border-color: #D1D5DB !important;
         }
-        .bg-white input::placeholder,
-        .bg-white textarea::placeholder {
+        html.theme-light .bg-white input::placeholder,
+        html.theme-light .bg-white textarea::placeholder {
             color: #9CA3AF !important;
+        }
+
+        /* 🌙 Dark Mode Complete Surface, Input & Text Contrast Isolation */
+        html.theme-dark .bg-white:not(.keep-light),
+        html.theme-dark .bg-slate-50:not(.keep-light),
+        html.theme-dark .bg-gray-50:not(.keep-light) {
+            background-color: #14171D !important;
+            border-color: #262B36 !important;
+            color: #F3F4F6 !important;
+        }
+        html.theme-dark .bg-slate-100:not(.keep-light),
+        html.theme-dark .bg-gray-100:not(.keep-light) {
+            background-color: #1C2029 !important;
+            border-color: #2D3340 !important;
+            color: #E5E7EB !important;
+        }
+        html.theme-dark input:not([type="checkbox"]):not([type="radio"]),
+        html.theme-dark select,
+        html.theme-dark textarea {
+            background-color: #1A1E26 !important;
+            color: #F9FAFB !important;
+            border-color: #2E3442 !important;
+        }
+        html.theme-dark input::placeholder,
+        html.theme-dark textarea::placeholder {
+            color: #6B7280 !important;
+        }
+        html.theme-dark select option {
+            background-color: #14171D !important;
+            color: #F9FAFB !important;
+        }
+        html.theme-dark .text-slate-900,
+        html.theme-dark .text-slate-800,
+        html.theme-dark .text-gray-900,
+        html.theme-dark .text-gray-800,
+        html.theme-dark .text-black {
+            color: #F9FAFB !important;
+        }
+        html.theme-dark .text-slate-700,
+        html.theme-dark .text-gray-700 {
+            color: #E5E7EB !important;
+        }
+        html.theme-dark .text-slate-600,
+        html.theme-dark .text-gray-600 {
+            color: #CBD5E1 !important;
+        }
+        html.theme-dark .text-slate-500,
+        html.theme-dark .text-gray-500 {
+            color: #94A3B8 !important;
+        }
+        html.theme-dark .border-slate-100,
+        html.theme-dark .border-slate-200,
+        html.theme-dark .border-gray-100,
+        html.theme-dark .border-gray-200,
+        html.theme-dark .border-gray-300 {
+            border-color: #262B36 !important;
+        }
+        html.theme-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+        html.theme-dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #222630 !important;
         }
 
         /* Fix Classic Sidebar active item title contrast (audit finding) */
