@@ -8507,6 +8507,7 @@ createApp({
                     name: itemData.name,
                     item_type: itemData.item_type || 'GOODS',
                     category: itemData.category,
+                    item_type: itemData.item_type || 'GOODS',
                     base_uom: itemData.base_uom,
                     barcode: itemData.barcode,
                     tracking: itemData.tracking || 'none',
@@ -8846,14 +8847,18 @@ createApp({
                         else if (type === 'material' && key === 'variants') {
                             payload.append('variants', JSON.stringify(data[key]));
                         }
-                        else if (data[key] !== null && !['logo', 'image', 'assigned_bins', 'primary_bin', 'company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants'].includes(key)) {
+                        else if (data[key] !== null && data[key] !== undefined && !['logo', 'image', 'assigned_bins', 'primary_bin', 'company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'stock_details', 'plant_prices', 'on_hand'].includes(key)) {
                             let val = data[key];
                             if (typeof val === 'boolean') val = val ? 'true' : 'false';
-                            // 🚀 حظر إرسال السلاسل الفارغة للحقول المرتبطة وتواريخ الانتهاء
-                            if (['category', 'sale_group', 'parent_template', 'expiry_date', 'default_vendor'].includes(key) && (val === '' || val === 'null' || val === 'undefined' || val === null || val === undefined)) {
+                            // 🚀 حظر إرسال السلاسل الفارغة للحقول المرتبطة وتواريخ الانتهاء وسعر التجارة الإلكترونية
+                            if (['category', 'sale_group', 'parent_template', 'expiry_date', 'default_vendor', 'ecommerce_price'].includes(key) && (val === '' || val === 'null' || val === 'undefined' || val === null || val === undefined)) {
                                 return;
                             }
-                            payload.append(key, val);
+                            if (Array.isArray(val)) {
+                                payload.append(key, JSON.stringify(val));
+                            } else {
+                                payload.append(key, val);
+                            }
                         }
                     });
 
@@ -10020,15 +10025,6 @@ createApp({
         },
 
         viewStagnantStock() {
-            this.view = 'inventory_module';
-            this.inventoryTab = 'levels';
-            this.showToast(this.isArabic ? "جاري عرض الأصناف الحالية" : "Viewing Current Stock Levels", 'info');
-        },
-
-        openModal(type, data = null) {
-            const plan = this.license.plan;
-            if (type === 'plant') {
-                const count = this.plants.length;
                 if ((plan === 'starter' || plan === 'free') && count >= 1) {
                     Swal.fire({
                         title: this.isArabic ? 'ترقية مطلوبة' : 'Upgrade Required',

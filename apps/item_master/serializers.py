@@ -147,7 +147,7 @@ class MaterialSerializer(serializers.ModelSerializer):
             raw_data['alternative_bom_no'] = None
 
         # تنظيف الحقول المنطقية (Booleans)
-        for bool_field in ['has_bom', 'is_component', 'is_active', 'is_pos_item', 'is_combo', 'has_variants']:
+        for bool_field in ['has_bom', 'is_component', 'is_active', 'is_pos_item', 'is_ecommerce_item', 'is_combo', 'has_variants']:
             if bool_field in raw_data:
                 bval = raw_data[bool_field]
                 if isinstance(bval, list):
@@ -344,6 +344,7 @@ class MaterialSerializer(serializers.ModelSerializer):
                 opco_id=opco_id,
                 defaults={
                     'name': validated_data.get('name'),
+                    'item_type': validated_data.get('item_type', 'GOODS'),
                     'category': validated_data.get('category'),
                     'sale_group': validated_data.get('sale_group'),
                     'base_uom': validated_data.get('base_uom'),
@@ -351,6 +352,8 @@ class MaterialSerializer(serializers.ModelSerializer):
                     'tracking': validated_data.get('tracking', 'none'),
                     'image': validated_data.get('image'),
                     'is_pos_item': validated_data.get('is_pos_item', False),
+                    'is_ecommerce_item': validated_data.get('is_ecommerce_item', False),
+                    'ecommerce_price': validated_data.get('ecommerce_price'),
                     'is_combo': validated_data.get('is_combo', False),
                     'expiry_date': validated_data.get('expiry_date'),
                     'standard_price': validated_data.get('standard_price', 0),
@@ -400,20 +403,21 @@ class MaterialSerializer(serializers.ModelSerializer):
                 if not isinstance(recipe_data, (list, tuple, set)):
                     recipe_data = []
 
-                from apps.restaurant_pos.models import Recipe, RecipeItem
-                recipe, _ = Recipe.objects.update_or_create(
-                    opco=mat.opco, finished_good=mat,
-                    defaults={'name': f"Recipe for {mat.name}"}
-                )
-                recipe.ingredients.all().delete()
-                for r_line in recipe_data:
-                    if r_line.get('ingredient_id'):
-                        RecipeItem.objects.create(
-                            recipe=recipe,
-                            ingredient_id=r_line.get('ingredient_id'),
-                            quantity=r_line.get('quantity', 0),
-                            uom=r_line.get('uom', 'KG')
-                        )
+                if recipe_data:
+                    from apps.restaurant_pos.models import Recipe, RecipeItem
+                    recipe, _ = Recipe.objects.update_or_create(
+                        opco=mat.opco, finished_good=mat,
+                        defaults={'name': f"Recipe for {mat.name}"}
+                    )
+                    recipe.ingredients.all().delete()
+                    for r_line in recipe_data:
+                        if isinstance(r_line, dict) and r_line.get('ingredient_id'):
+                            RecipeItem.objects.create(
+                                recipe=recipe,
+                                ingredient_id=r_line.get('ingredient_id'),
+                                quantity=r_line.get('quantity', 0),
+                                uom=r_line.get('uom', 'KG')
+                            )
 
             # Save Combo Lines if provided
             combo_data = request.data.get('combo_lines')
@@ -512,12 +516,15 @@ class MaterialSerializer(serializers.ModelSerializer):
                     opco_id=opco_id,
                     defaults={
                         'name': instance.name,
+                        'item_type': instance.item_type,
                         'category': instance.category,
                         'sale_group': instance.sale_group,
                         'base_uom': instance.base_uom,
                         'barcode': instance.barcode,
                         'image': instance.image,
                         'is_pos_item': instance.is_pos_item,
+                        'is_ecommerce_item': instance.is_ecommerce_item,
+                        'ecommerce_price': instance.ecommerce_price,
                         'is_combo': instance.is_combo,
                         'expiry_date': instance.expiry_date,
                         'standard_price': instance.standard_price,
@@ -568,20 +575,21 @@ class MaterialSerializer(serializers.ModelSerializer):
                     if not isinstance(recipe_data, (list, tuple, set)):
                         recipe_data = []
 
-                    from apps.restaurant_pos.models import Recipe, RecipeItem
-                    recipe, _ = Recipe.objects.update_or_create(
-                        opco=mat.opco, finished_good=mat,
-                        defaults={'name': f"Recipe for {mat.name}"}
-                    )
-                    recipe.ingredients.all().delete()
-                    for r_line in recipe_data:
-                        if r_line.get('ingredient_id'):
-                            RecipeItem.objects.create(
-                                recipe=recipe,
-                                ingredient_id=r_line.get('ingredient_id'),
-                                quantity=r_line.get('quantity', 0),
-                                uom=r_line.get('uom', 'KG')
-                            )
+                    if recipe_data:
+                        from apps.restaurant_pos.models import Recipe, RecipeItem
+                        recipe, _ = Recipe.objects.update_or_create(
+                            opco=mat.opco, finished_good=mat,
+                            defaults={'name': f"Recipe for {mat.name}"}
+                        )
+                        recipe.ingredients.all().delete()
+                        for r_line in recipe_data:
+                            if isinstance(r_line, dict) and r_line.get('ingredient_id'):
+                                RecipeItem.objects.create(
+                                    recipe=recipe,
+                                    ingredient_id=r_line.get('ingredient_id'),
+                                    quantity=r_line.get('quantity', 0),
+                                    uom=r_line.get('uom', 'KG')
+                                )
                 
                 # Save Combo Lines
                 combo_data = request.data.get('combo_lines')
@@ -626,11 +634,16 @@ class MaterialSerializer(serializers.ModelSerializer):
                 primary = assign.get('primary_bin')
                 mat.material_bins.all().delete()
                 for bin_id in bins:
-                    MaterialLocation.objects.create(
-                        material=mat,
-                        storage_bin_id=bin_id,
-                        is_primary=(str(bin_id) == str(primary))
-                    )
+                    if not bin_id:
+                        continue
+                    try:
+                        MaterialLocation.objects.create(
+                            material=mat,
+                            storage_bin_id=bin_id,
+                            is_primary=(str(bin_id) == str(primary))
+                        )
+                    except Exception:
+                        pass
 
         # Update allowed terminals on primary instance as well
         allowed_terminals_data = request.data.get('allowed_terminals')

@@ -92,6 +92,17 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             return Material.objects.filter(opco_id=opco_id).order_by('-id')
         return Material.objects.all().order_by('-id')
 
+    def update(self, request, *args, **kwargs):
+        try:
+            return super().update(request, *args, **kwargs)
+        except exceptions.APIException:
+            raise
+        except Exception as e:
+            return Response(
+                {"detail": f"Material update error: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
     def perform_create(self, serializer):
         opco_id = self.request.data.get('opco') or self.request.session.get('active_opco_id')
         if not opco_id:
