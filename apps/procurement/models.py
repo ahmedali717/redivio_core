@@ -491,4 +491,4 @@ class PurchaseReturnLine(models.Model):
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
 
     def __str__(self):
-        return f"{self.return_doc.return_number} - {self.material.name}"
+        return f"{self.return_doc.return_number} - {self.material.name}"

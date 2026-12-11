@@ -217,4 +217,4 @@ class SalesReturnSerializer(serializers.ModelSerializer):
         rfc = SalesReturn.objects.create(**validated_data)
         for line in lines_data:
             SalesReturnLine.objects.create(return_doc=rfc, **line)
-        return rfc
+        return rfc

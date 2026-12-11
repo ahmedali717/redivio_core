@@ -8,7 +8,7 @@
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
             </div>
             <div>
-                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'RAMS · المالية والمحاسبة' : 'RAMS · Finance'"></h1>
+                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'المالية والمحاسبة' : 'Finance (RAMS)'"></h1>
                 <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'مراقبة السيولة والتدفقات النقدية والأستاذ العام' : 'Cash flow, liquidity, invoices & general ledger'"></p>
             </div>
         </div>
@@ -68,7 +68,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-exclamation-circle"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">Action Required</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">[[ isArabic ? 'مطلوب إجراء' : 'Action Required' ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCurrency ? formatCurrency(executiveKpis.financeReceivables) : executiveKpis.financeReceivables ]]</h3>
@@ -86,7 +86,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-calendar-minus"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">Review</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">[[ isArabic ? 'للمراجعة' : 'Review' ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCurrency ? formatCurrency(executiveKpis.financePayables || 0) : (executiveKpis.financePayables || 0) ]]</h3>
@@ -104,7 +104,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-money-bill-trend-up"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">Optimal</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">[[ isArabic ? 'ممتاز' : 'Optimal' ]]</span>
             </div>
             <div class="mt-3">
                 <div class="flex items-baseline gap-1">
@@ -129,7 +129,7 @@
                         <i class="fas fa-scale-balanced text-blue-600 dark:text-blue-400"></i>
                         <span v-text="isArabic ? 'مؤشر السيولة' : 'Liquidity Ratio'"></span>
                     </h3>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">HEALTH</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">[[ isArabic ? 'الصحة المالية' : 'HEALTH' ]]</span>
                 </div>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400" v-text="isArabic ? 'قياس القدرة على السداد' : 'Current Ratio Health'"></p>
             </div>
