@@ -168,10 +168,11 @@
                     class="px-3 py-1.5 rounded-lg text-xs transition-all"
                     v-text="isArabic ? 'له متغيرات' : 'Variants'"></button>
 
-            <button @click="materialFilter = 'POS'"
+            <button v-if="isModulePurchased('restaurant_pos_module')"
+                    @click="materialFilter = 'POS'"
                     :class="materialFilter === 'POS' ? 'bg-amber-600 text-white shadow-sm font-black' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold'"
                     class="px-3 py-1.5 rounded-lg text-xs transition-all"
-                    v-text="isArabic ? 'المطعم (POS)' : 'POS Item'"></button>
+                    v-text="isArabic ? 'أصناف نقاط البيع' : 'POS Item'"></button>
 
             <button @click="materialFilter = 'ACTIVE'"
                     :class="materialFilter === 'ACTIVE' ? 'bg-blue-600 text-white shadow-sm font-black' : 'liquid-glass-btn text-slate-300 font-bold'"
@@ -180,7 +181,7 @@
 
             <!-- Category Selector Dropdown -->
             <select v-model="selectedCategoryFilter" class="liquid-glass-btn border border-white/10 rounded-lg text-xs font-bold text-slate-200 px-2.5 py-1.5 outline-none focus:border-cyan-400">
-                <option value="" class="bg-slate-900 text-white">[[ isArabic ? 'جميع الفئات (All Categories)' : 'All Categories' ]]</option>
+                <option value="" class="bg-slate-900 text-white">[[ isArabic ? 'جميع الفئات' : 'All Categories' ]]</option>
                 <option v-for="c in categories" :key="c.id" :value="c.id" class="bg-slate-900 text-white">[[ c.name ]]</option>
             </select>
         </div>

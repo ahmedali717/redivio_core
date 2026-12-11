@@ -211,7 +211,7 @@
                             </div>
                         </div>
 
-                        <div class="col-span-2 md:col-span-1">
+                        <div v-if="isModulePurchased('restaurant_pos_module')" class="col-span-2 md:col-span-1">
                             <label class="block text-xs font-bold text-slate-700 mb-1">[[ isArabic ? 'المجموعة البيعية' : 'Sale Group' ]]</label>
                             <div class="flex gap-1">
                                 <select v-model="forms.material.sale_group" class="flex-grow px-3 py-2 border rounded-lg text-xs font-bold focus:ring-2 focus:ring-blue-500">
@@ -278,8 +278,8 @@
                                 </div>
                             </div>
 
-                            <div>
-                                <h4 class="text-xs font-black text-red-600 mb-3 uppercase tracking-wider text-right" dir="rtl">[[ isArabic ? 'إعدادات نقطة البيع' : 'POS Settings' ]]</h4>
+                            <div v-if="isModulePurchased('restaurant_pos_module')">
+                                <h4 class="text-xs font-black text-red-600 mb-3 uppercase tracking-wider" :class="isArabic ? 'text-right' : 'text-left'">[[ isArabic ? 'إعدادات نقطة البيع' : 'POS Settings' ]]</h4>
                                 <div class="grid grid-cols-1 gap-2">
                                     <label class="flex items-center justify-between p-2 border-2 border-slate-100 rounded-xl cursor-pointer hover:border-red-200 transition-all" :class="forms.material.is_pos_item ? 'bg-red-50/30 border-red-100' : ''">
                                         <div class="flex items-center gap-2">
