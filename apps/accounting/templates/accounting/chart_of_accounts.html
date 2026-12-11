@@ -8,7 +8,7 @@
             </div>
             <div>
                 <div class="flex items-center gap-2.5 flex-wrap">
-                    <h2 class="text-2xl font-black text-[var(--heading-color)] tracking-tight">[[ isArabic ? "دليل وشجرة الحسابات المالية (Chart of Accounts)" : "Chart of Accounts" ]]</h2>
+                    <h2 class="text-2xl font-black text-[var(--heading-color)] tracking-tight">[[ isArabic ? "دليل وشجرة الحسابات المالية" : "Chart of Accounts" ]]</h2>
                 </div>
                 <!-- Quick Stats -->
                 <div class="flex items-center gap-4 mt-2 text-[11px] font-bold text-[var(--text-secondary)] flex-wrap">
@@ -201,32 +201,32 @@
                     </button>
                     <span v-else class="w-4 h-4 inline-block shrink-0"></span>
 
-                    <!-- Sleek Compact Node Icon (w-5 h-5 text-[10px]) -->
-                    <span class="w-5 h-5 rounded-md flex items-center justify-center text-[10px] shrink-0"
+                    <!-- Sleek Compact Node Icon (High-Contrast in Light & Dark Mode) -->
+                    <span class="w-6 h-6 rounded-md flex items-center justify-center text-[11px] shrink-0"
                         :class="[
-                            acc.level === 0 ? 'bg-slate-900 text-white font-black' :
-                            acc.is_group ? (acc.isExpanded ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500') :
-                            'bg-slate-50 text-slate-400 border border-slate-200/60'
+                            acc.level === 0 ? 'bg-[#3360BC] text-white font-black' :
+                            acc.is_group ? (acc.isExpanded ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' : 'bg-blue-500/15 text-blue-400 border border-blue-500/25') :
+                            'bg-slate-500/15 text-slate-400 border border-slate-500/25'
                         ]">
                         <i v-if="acc.is_group" :class="acc.isExpanded ? 'fas fa-folder-open' : 'fas fa-folder'"></i>
-                        <i v-else-if="acc.account_type === 'BANK'" class="fas fa-building-columns text-blue-500"></i>
-                        <i v-else-if="acc.account_type === 'CASH'" class="fas fa-money-bill-wave text-emerald-500"></i>
-                        <i v-else-if="acc.account_type === 'RECEIVABLE'" class="fas fa-user-tag text-indigo-500"></i>
-                        <i v-else-if="acc.account_type === 'PAYABLE'" class="fas fa-hand-holding-dollar text-rose-500"></i>
-                        <i v-else-if="acc.account_type === 'STOCK'" class="fas fa-boxes-stacked text-amber-600"></i>
-                        <i v-else-if="acc.account_type === 'TAX'" class="fas fa-percent text-purple-500"></i>
-                        <i v-else-if="acc.account_type === 'FIXED_ASSET'" class="fas fa-city text-teal-600"></i>
-                        <i v-else-if="acc.account_type === 'ACCUMULATED_DEPRECIATION'" class="fas fa-arrow-trend-down text-rose-600"></i>
-                        <i v-else class="fas fa-file-invoice"></i>
+                        <i v-else-if="acc.account_type === 'BANK'" class="fas fa-building-columns text-blue-400"></i>
+                        <i v-else-if="acc.account_type === 'CASH'" class="fas fa-money-bill-wave text-emerald-400"></i>
+                        <i v-else-if="acc.account_type === 'RECEIVABLE'" class="fas fa-user-tag text-indigo-400"></i>
+                        <i v-else-if="acc.account_type === 'PAYABLE'" class="fas fa-hand-holding-dollar text-rose-400"></i>
+                        <i v-else-if="acc.account_type === 'STOCK'" class="fas fa-boxes-stacked text-amber-400"></i>
+                        <i v-else-if="acc.account_type === 'TAX'" class="fas fa-percent text-purple-400"></i>
+                        <i v-else-if="acc.account_type === 'FIXED_ASSET'" class="fas fa-city text-teal-400"></i>
+                        <i v-else-if="acc.account_type === 'ACCUMULATED_DEPRECIATION'" class="fas fa-arrow-trend-down text-rose-400"></i>
+                        <i v-else class="fas fa-file-invoice text-blue-400"></i>
                     </span>
 
                     <!-- Account Number & Title -->
                     <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-                        <span class="font-mono text-[11px] px-1.5 py-0.5 rounded font-bold shrink-0 shadow-2xs"
+                        <span class="font-mono text-[11px] px-2 py-0.5 rounded font-bold shrink-0 border"
                             :class="[
-                                acc.level === 0 ? 'bg-slate-900 text-white' :
-                                acc.is_group ? 'bg-slate-200 text-slate-700' :
-                                'bg-slate-100 text-slate-600'
+                                acc.level === 0 ? 'bg-[#3360BC] text-white border-[#3360BC]' :
+                                acc.is_group ? 'bg-blue-500/15 text-blue-500 dark:text-blue-300 border-blue-500/30' :
+                                'bg-slate-500/15 text-slate-700 dark:text-slate-200 border-slate-500/25'
                             ]">
                             [[ acc.account_number ]]
                         </span>
@@ -266,7 +266,7 @@
                             ]">
                             [[ formatNumber(acc.balance) ]]
                         </div>
-                        <div class="text-[8px] text-slate-400 font-bold uppercase">[[ acc.currency || 'SAR' ]]</div>
+                        <div class="text-[8px] text-slate-400 font-bold uppercase">[[ getCurrency() ]]</div>
                     </div>
 
                     <!-- Quick Actions Hover Bar -->
@@ -309,8 +309,8 @@
                         <div class="flex items-center gap-1.5">
                             <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">[[ acc.account_number ]]</span>
                             <span class="text-xs text-slate-800">[[ acc.account_name ]]</span>
-                            <span v-if="acc.is_group" class="text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase bg-amber-50 text-amber-700 border border-amber-200">
-                                Group
+                            <span v-if="acc.is_group" class="text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                                [[ isArabic ? "مجموعة" : "Group" ]]
                             </span>
                         </div>
                         <div class="text-[9px] text-slate-400 mt-0.5 flex items-center gap-2">
@@ -332,7 +332,7 @@
                             ]">
                             [[ formatNumber(acc.balance) ]]
                         </div>
-                        <div class="text-[8px] text-slate-400 font-bold uppercase">[[ acc.currency || 'SAR' ]]</div>
+                        <div class="text-[8px] text-slate-400 font-bold uppercase">[[ getCurrency() ]]</div>
                     </div>
 
                     <!-- Quick Actions -->
