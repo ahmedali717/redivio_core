@@ -174,6 +174,11 @@
                     class="px-3 py-1.5 rounded-lg text-xs transition-all"
                     v-text="isArabic ? 'أصناف نقاط البيع' : 'POS Item'"></button>
 
+            <button @click="materialFilter = 'ECOMMERCE'"
+                    :class="materialFilter === 'ECOMMERCE' ? 'bg-[#3360BC] text-white shadow-sm font-black' : 'bg-[#3360BC]/10 text-[#3360BC] border border-[#3360BC]/25 font-bold'"
+                    class="px-3 py-1.5 rounded-lg text-xs transition-all"
+                    v-text="isArabic ? 'التجارة الإلكترونية' : 'E-Commerce'"></button>
+
             <button @click="materialFilter = 'ACTIVE'"
                     :class="materialFilter === 'ACTIVE' ? 'bg-blue-600 text-white shadow-sm font-black' : 'liquid-glass-btn text-slate-300 font-bold'"
                     class="px-3 py-1.5 rounded-lg text-xs transition-all"
@@ -218,6 +223,10 @@
                                 <i class="fas fa-ban"></i> [[ isArabic ? 'معطل' : 'Deactivated' ]]
                             </span>
                             
+                            <span v-if="item.is_ecommerce_item"
+                                  class="text-[8px] bg-[#3360BC]/15 text-[#3360BC] px-2 py-0.5 rounded-full font-black border border-[#3360BC]/30">
+                                <i class="fas fa-globe"></i> [[ isArabic ? 'متجر إلكتروني' : 'E-Commerce' ]]
+                            </span>
                             <span v-if="item.has_variants || (item.variants && item.variants.length > 0)" 
                                   @click.stop="openVariantsManagerModal(item)"
                                   class="text-[8px] bg-blue-500/15 text-cyan-400 hover:bg-blue-600 hover:text-white transition-all cursor-pointer shadow-sm px-2 py-0.5 rounded-full font-black border border-blue-400/30"

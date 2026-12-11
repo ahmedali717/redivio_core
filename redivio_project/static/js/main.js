@@ -653,6 +653,8 @@ createApp({
                     reorder_level: 0,
                     max_level: 0,
                     is_pos_item: false,
+                    is_ecommerce_item: false,
+                    ecommerce_price: '',
                     is_combo: false,
                     sale_group: '',
                     expiry_date: null,
@@ -2268,6 +2270,8 @@ createApp({
                     list = list.filter(item => item.has_variants);
                 } else if (this.materialFilter === 'POS') {
                     list = list.filter(item => item.is_pos_item);
+                } else if (this.materialFilter === 'ECOMMERCE') {
+                    list = list.filter(item => item.is_ecommerce_item);
                 } else if (this.materialFilter === 'ACTIVE') {
                     list = list.filter(item => item.is_active !== false);
                 }
@@ -8512,6 +8516,8 @@ createApp({
                     sales_price: itemData.sales_price || 0,
                     tax_rate: itemData.tax_rate || 15,
                     is_pos_item: itemData.is_pos_item || false,
+                    is_ecommerce_item: itemData.is_ecommerce_item || false,
+                    ecommerce_price: itemData.ecommerce_price !== null && itemData.ecommerce_price !== undefined ? itemData.ecommerce_price : '',
                     recipe_lines: itemData.recipe_lines || [],
                     // 🚀 POS & Recipe & Combo & Variants
                     is_combo: itemData.is_combo || false,
@@ -10147,7 +10153,7 @@ createApp({
                 this.forms.material = {
                     id: null, sku: '', name: '', item_type: 'GOODS', description: '', is_active: true,
                     category: '', sale_group: '', base_uom: 'PCS', alternate_uom: '', uom_conversion_factor: 1, barcode: '',
-                    standard_price: 0, sales_price: 0, tax_rate: 14, is_pos_item: false, is_combo: false,
+                    standard_price: 0, sales_price: 0, tax_rate: 14, is_pos_item: false, is_ecommerce_item: false, ecommerce_price: '', is_combo: false,
                     company_assignments: [{ opco_id: this.activeOpcoId, bins: [], primary_bin: null, plant_sales_price: 0, plant_standard_price: 0 }],
                     tracking: 'none', expiry_date: null, reorder_level: 1, max_level: 0, recipe_lines: [], combo_lines: [],
                     has_variants: false, variants: [],

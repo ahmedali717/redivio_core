@@ -97,6 +97,10 @@ class Material(TenantBaseModel):
         help_text='نقاط البيع المسموح بظهور هذا الصنف فيها'
     )
     
+    # --- 🌐 E-Commerce & Omnichannel Extensions ---
+    is_ecommerce_item = models.BooleanField(default=False, help_text="عرض هذا الصنف في التجارة الإلكترونية وقنوات البيع")
+    ecommerce_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, help_text="سعر خاص بالتجارة الإلكترونية (اختياري)")
+
     # --- 🏗️ BOM & Component Integration ---
     has_bom = models.BooleanField(default=False, verbose_name="له قائمة مواد (Has BOM)")
     alternative_bom_no = models.PositiveIntegerField(null=True, blank=True, verbose_name="رقم BOM البديل (Alternative BOM No.)")

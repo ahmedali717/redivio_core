@@ -233,6 +233,49 @@
                             <input type="checkbox" v-model="forms.material.is_active" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
                         </div>
 
+                        <!-- 🌐 E-Commerce & Omnichannel Publishing -->
+                        <div class="col-span-2 p-3 rounded-xl border transition-all"
+                             :class="forms.material.is_ecommerce_item ? 'border-[#3360BC]/40 bg-[#3360BC]/5' : 'bg-slate-50 border-slate-200'">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                                          style="background: rgba(51, 96, 188, 0.12); color: #3360BC;">
+                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-800 cursor-pointer">
+                                            [[ isArabic ? 'عرض المنتج على التجارة الإلكترونية' : 'Publish on E-Commerce' ]]
+                                        </label>
+                                        <p class="text-[10px] text-slate-400">
+                                            [[ isArabic ? 'إتاحة الصنف للنشر والمزامنة مع أمازون، نون، شوبيفاي والمتجر الإلكتروني' : 'Make item available for Amazon, Noon, Shopify & online storefront sync' ]]
+                                        </p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" v-model="forms.material.is_ecommerce_item" class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                            </div>
+
+                            <div v-if="forms.material.is_ecommerce_item" class="mt-3 pt-3 border-t border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                                        [[ isArabic ? 'سعر التجارة الإلكترونية (اختياري)' : 'E-Commerce Price (Optional)' ]]
+                                    </label>
+                                    <input type="number" step="0.01" min="0" v-model="forms.material.ecommerce_price"
+                                           :placeholder="isArabic ? 'يستخدم سعر البيع الافتراضي إذا تُرك فارغاً' : 'Defaults to Sales Price if left empty'"
+                                           class="w-full px-3 py-1.5 border rounded-lg text-xs font-bold focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div v-if="forms.material.id" class="flex sm:justify-end">
+                                    <button type="button"
+                                            @click="showModal = false; navigateTo('ecommerce_module', 'mappings')"
+                                            class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white transition-colors inline-flex items-center gap-1.5"
+                                            style="background-color: #3360BC;">
+                                        <span>[[ isArabic ? 'ربط المنتج بقنوات البيع (أمازون / نون / شوبيفاي)' : 'Map to Amazon / Noon / Shopify' ]]</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- 🚀 Item 11: Material Description Field -->
                         <div class="col-span-2">
                             <label class="block text-xs font-bold text-slate-700 mb-1">

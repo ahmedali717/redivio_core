@@ -43,6 +43,8 @@ class MaterialSerializer(serializers.ModelSerializer):
     has_bom = serializers.BooleanField(required=False, default=False)
     alternative_bom_no = serializers.IntegerField(required=False, allow_null=True)
     is_component = serializers.BooleanField(required=False, default=False)
+    is_ecommerce_item = serializers.BooleanField(required=False, default=False)
+    ecommerce_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False, allow_null=True)
     component_definitions = serializers.SerializerMethodField()
     
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), required=False, allow_null=True)
@@ -63,6 +65,7 @@ class MaterialSerializer(serializers.ModelSerializer):
             'default_vendor', 'default_vendor_name', 'default_vendor_code', 'vendor_part_number', 'lead_time_days',
             'image', 'extra_images', 'tracking', 'reorder_level', 'max_level', 'on_hand', 'stock_details',
             'is_pos_item', 'is_combo', 'expiry_date', 'recipe_lines', 'combo_lines', 'allowed_terminals',
+            'is_ecommerce_item', 'ecommerce_price',
             'has_variants', 'parent_template', 'variant_name', 'variants',
             'has_bom', 'alternative_bom_no', 'is_component', 'component_definitions'
         ]
@@ -95,6 +98,10 @@ class MaterialSerializer(serializers.ModelSerializer):
             raw_data = data.copy()
         else:
             raw_data = dict(data)
+
+        # 🌐 تحويل القيمة الفارغة لسعر التجارة الإلكترونية إلى None لتجنب خطأ DecimalField مع FormData
+        if raw_data.get('ecommerce_price') in ('', 'null', 'undefined'):
+            raw_data['ecommerce_price'] = None
 
         # 🚀 معالجة معرض الصور الإضافية extra_images
         extra_imgs = raw_data.get('extra_images')
