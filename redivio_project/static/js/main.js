@@ -10025,6 +10025,15 @@ createApp({
         },
 
         viewStagnantStock() {
+            this.view = 'inventory_module';
+            this.inventoryTab = 'levels';
+            this.showToast(this.isArabic ? "جاري عرض الأصناف الحالية" : "Viewing Current Stock Levels", 'info');
+        },
+
+        openModal(type, data = null) {
+            const plan = this.license.plan;
+            if (type === 'plant') {
+                const count = this.plants.length;
                 if ((plan === 'starter' || plan === 'free') && count >= 1) {
                     Swal.fire({
                         title: this.isArabic ? 'ترقية مطلوبة' : 'Upgrade Required',
