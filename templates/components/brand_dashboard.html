@@ -350,6 +350,33 @@
                 </div>
                 <span class="text-xs font-semibold" style="color: #3360BC;">[[ isArabic ? 'فتح نقاط البيع ←' : 'Open POS →' ]]</span>
             </div>
+
+            <!-- E-Commerce & Omnichannel -->
+            <div @click="navigateTo('ecommerce_module', 'overview')"
+                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
+                        <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-bold leading-tight">[[ isArabic ? 'التجارة الإلكترونية' : 'E-Commerce' ]]</h3>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'أمازون، نون، شوبيفاي' : 'Amazon, Noon, Shopify' ]]</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                    <div>
+                        <p class="text-lg font-bold">[[ (ecommerceChannels || []).length ]]</p>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'القنوات' : 'Channels' ]]</p>
+                    </div>
+                    <div>
+                        <p class="text-lg font-bold">[[ (ecommerceOrders || []).length ]]</p>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'الطلبات' : 'Orders' ]]</p>
+                    </div>
+                </div>
+                <span class="text-xs font-semibold" style="color: #3360BC;">[[ isArabic ? 'فتح التجارة الإلكترونية ←' : 'Open E-Commerce →' ]]</span>
+            </div>
         </div>
     </div>
 </div>

@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.accounting",
     "apps.contracting",
     "apps.restaurant_pos",
+    "apps.ecommerce",
     "apps.ai_assistant",
 ]
 

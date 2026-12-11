@@ -194,6 +194,35 @@
                 <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'نقاط البيع' : 'Point of Sale' ]]</span>
             </button>
         </div>
+
+        <!-- 7. E-Commerce & Omnichannel -->
+        <div>
+            <button type="button"
+                    @click="navigateTo('ecommerce_module', 'overview')"
+                    :title="!isBrandSidebarOpen ? (isArabic ? 'التجارة الإلكترونية' : 'E-Commerce') : ''"
+                    :class="[
+                        view === 'ecommerce_module' ? 'brand-nav-active' : 'brand-hover',
+                        !isBrandSidebarOpen ? 'justify-center px-0' : 'justify-between px-3'
+                    ]"
+                    class="w-full flex items-center py-2.5 rounded-lg text-[13px] font-medium transition-colors">
+                <span class="flex items-center" :class="!isBrandSidebarOpen ? '' : 'gap-3 min-w-0'">
+                    <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+                    </svg>
+                    <span v-show="isBrandSidebarOpen" class="truncate">[[ isArabic ? 'التجارة الإلكترونية' : 'E-Commerce' ]]</span>
+                </span>
+                <svg v-show="isBrandSidebarOpen" class="w-3.5 h-3.5 shrink-0 transition-transform" :class="view === 'ecommerce_module' ? 'rotate-180' : 'opacity-50'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m6 9 6 6 6-6"/>
+                </svg>
+            </button>
+            <div v-if="view === 'ecommerce_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+                <button type="button" @click="navigateTo('ecommerce_module', 'overview')" :class="ecommerceTab === 'overview' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'نظرة عامة' : 'Overview' ]]</button>
+                <button type="button" @click="navigateTo('ecommerce_module', 'channels')" :class="ecommerceTab === 'channels' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'القنوات والربط' : 'Channels' ]]</button>
+                <button type="button" @click="navigateTo('ecommerce_module', 'mappings')" :class="ecommerceTab === 'mappings' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'ربط المنتجات' : 'SKU Mapping' ]]</button>
+                <button type="button" @click="navigateTo('ecommerce_module', 'orders')" :class="ecommerceTab === 'orders' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الطلبات الموحدة' : 'Unified Orders' ]]</button>
+                <button type="button" @click="navigateTo('ecommerce_module', 'logs')" :class="ecommerceTab === 'logs' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'سجل المزامنة' : 'Sync Logs' ]]</button>
+            </div>
+        </div>
     </nav>
 
     <!-- Bottom Pinned: Settings & Plan -->

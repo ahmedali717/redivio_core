@@ -134,6 +134,11 @@
                 </div>
             </div>
 
+            <!-- E-Commerce & Omnichannel Module -->
+            <div v-if="view === 'ecommerce_module'" class="animate-in fade-in duration-300">
+                {% include "ecommerce/dashboard.html" %}
+            </div>
+
             <!-- Contracting & Projects Module (RCMS Architecture) -->
             <div v-if="view === 'contracting_module'" class="flex flex-col h-full space-y-4 p-4">
                 <div class="flex-1 relative min-h-[500px]">
