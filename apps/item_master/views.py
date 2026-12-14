@@ -103,6 +103,52 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+    def destroy(self, request, *args, **kwargs):
+        """Block deleting an item referenced by orders, stock moves, POS, or e-commerce."""
+        instance = self.get_object()
+        in_use_reasons = []
+        try:
+            from apps.sales.models import SalesOrderLine
+            if SalesOrderLine.objects.filter(material=instance).exists():
+                in_use_reasons.append("Sales Orders / أوامر البيع")
+        except Exception:
+            pass
+        try:
+            from apps.procurement.models import PurchaseOrderLine
+            if PurchaseOrderLine.objects.filter(material=instance).exists():
+                in_use_reasons.append("Purchase Orders / أوامر الشراء")
+        except Exception:
+            pass
+        try:
+            from apps.wms.models import StockMove, StockQuant
+            if StockMove.objects.filter(material=instance).exists() or StockQuant.objects.filter(material=instance, quantity__gt=0).exists():
+                in_use_reasons.append("Inventory & Stock Moves / المخزون وحركاته")
+        except Exception:
+            pass
+        try:
+            from apps.restaurant_pos.models import POSOrderItem
+            if POSOrderItem.objects.filter(material=instance).exists():
+                in_use_reasons.append("POS Orders / طلبات نقاط البيع")
+        except Exception:
+            pass
+        try:
+            from apps.ecommerce.models import EcommerceOrderLine
+            if EcommerceOrderLine.objects.filter(material=instance).exists():
+                in_use_reasons.append("E-Commerce Orders / طلبات التجارة الإلكترونية")
+        except Exception:
+            pass
+
+        if in_use_reasons:
+            reasons_str = ", ".join(in_use_reasons)
+            return Response(
+                {
+                    "error": f"Cannot delete item '{instance.sku}' because it is used in: {reasons_str}. Please deactivate it instead. / لا يمكن حذف الصنف '{instance.sku}' لارتباطه بـ: {reasons_str}. يمكنك تعطيله بدلاً من الحذف.",
+                    "detail": f"Item is in use ({reasons_str}). Deactivate it instead of deleting."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         opco_id = self.request.data.get('opco') or self.request.session.get('active_opco_id')
         if not opco_id:

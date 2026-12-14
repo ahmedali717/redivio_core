@@ -28,10 +28,10 @@ class MaterialSerializer(serializers.ModelSerializer):
     sale_group_name = serializers.CharField(source='sale_group.name', read_only=True)
     default_vendor_name = serializers.CharField(source='default_vendor.name', read_only=True)
     default_vendor_code = serializers.CharField(source='default_vendor.code', read_only=True)
-    standard_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False, default=0)
-    sales_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False, default=0)
-    reorder_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False, default=0)
-    max_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False, default=0)
+    standard_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
+    sales_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
+    reorder_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
+    max_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
     company_assignments = serializers.SerializerMethodField()
     on_hand = serializers.SerializerMethodField()
     recipe_lines = serializers.SerializerMethodField()
@@ -115,8 +115,10 @@ class MaterialSerializer(serializers.ModelSerializer):
         for custom_field in ['company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'plant_prices', 'stock_details', 'on_hand']:
             raw_data.pop(custom_field, None)
 
-        # 🚀 تنظيف الحقول المرتبطة (Foreign Keys)
+        # 🚀 تنظيف الحقول المرتبطة (Foreign Keys) — فقط الحقول المرسلة فعلياً في الطلب (يمنع مسحها في PATCH الجزئي)
         for fk_field in ['category', 'sale_group', 'parent_template', 'default_vendor']:
+            if fk_field not in raw_data:
+                continue
             val = raw_data.get(fk_field)
             if isinstance(val, list):
                 val = val[0] if len(val) > 0 else None
@@ -125,14 +127,18 @@ class MaterialSerializer(serializers.ModelSerializer):
 
         # 🚀 تنظيف حقل التواريخ
         for date_field in ['expiry_date']:
+            if date_field not in raw_data:
+                continue
             val = raw_data.get(date_field)
             if isinstance(val, list):
                 val = val[0] if len(val) > 0 else None
             if val in ['', 'null', 'undefined', 'None', None]:
                 raw_data[date_field] = None
 
-        # 🚀 تنظيف حقول الأرقام والمبالغ
+        # 🚀 تنظيف حقول الأرقام والمبالغ — فقط الحقول المرسلة فعلياً حتى لا تُصفّر الأسعار والضريبة عند PATCH جزئي
         for num_field in ['reorder_level', 'max_level', 'standard_price', 'sales_price', 'tax_rate', 'weight', 'volume', 'uom_conversion_factor']:
+            if num_field not in raw_data:
+                continue
             val = raw_data.get(num_field)
             if isinstance(val, list):
                 val = val[0] if len(val) > 0 else None
@@ -140,11 +146,12 @@ class MaterialSerializer(serializers.ModelSerializer):
                 raw_data[num_field] = 0
 
         # تنظيف حقل alternative_bom_no
-        alt_bom = raw_data.get('alternative_bom_no')
-        if isinstance(alt_bom, list):
-            alt_bom = alt_bom[0] if len(alt_bom) > 0 else None
-        if alt_bom in ['', 'null', 'undefined', 'None', None]:
-            raw_data['alternative_bom_no'] = None
+        if 'alternative_bom_no' in raw_data:
+            alt_bom = raw_data.get('alternative_bom_no')
+            if isinstance(alt_bom, list):
+                alt_bom = alt_bom[0] if len(alt_bom) > 0 else None
+            if alt_bom in ['', 'null', 'undefined', 'None', None]:
+                raw_data['alternative_bom_no'] = None
 
         # تنظيف الحقول المنطقية (Booleans)
         for bool_field in ['has_bom', 'is_component', 'is_active', 'is_pos_item', 'is_ecommerce_item', 'is_combo', 'has_variants']:

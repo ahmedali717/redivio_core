@@ -129,7 +129,7 @@
                         <span class="font-mono">[[ formatCurrency(cartSubtotal) ]]</span>
                     </div>
                     <div class="flex justify-between text-xs text-slate-400">
-                        <span>[[ isArabic ? 'ض.ق.م (15%)' : 'VAT (15%)' ]]</span>
+                        <span>[[ isArabic ? 'ضريبة القيمة المضافة' : 'VAT' ]]</span>
                         <span class="font-mono">[[ formatCurrency(cartVAT) ]]</span>
                     </div>
                     <div v-if="posOrderType === 'DINE_IN'" class="flex justify-between text-xs text-slate-400">
@@ -216,7 +216,7 @@
                     </div>
                     <div>
                         <h3 class="font-black text-slate-800 uppercase tracking-wide text-xs">[[ isArabic ? 'الطلب الحالي' : 'Current Order' ]]</h3>
-                        <p class="text-[9px] text-slate-400 font-bold uppercase">Ticket #0001</p>
+                        <p class="text-[9px] text-slate-400 font-bold uppercase">[[ (isArabic ? 'تذكرة #' : 'Ticket #') + String(((posOrdersHistory && posOrdersHistory.length) || 0) + 1).padStart(4, '0') ]]</p>
                     </div>
                 </div>
                 <button @click="clearCart()" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors shadow-sm">

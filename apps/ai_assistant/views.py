@@ -48,9 +48,9 @@ def chat_api(request):
     if not api_key:
         return JsonResponse({
             'reply': (
-                'المساعد الذكي غير مفعل حالياً. يرجى إضافة GEMINI_API_KEY في إعدادات السيرفر.'
+                'المساعد الذكي غير مفعّل حالياً لهذه المساحة. يرجى التواصل مع مسؤول النظام لتفعيله.'
                 if is_ar else
-                'AI Assistant is not configured yet. Please set GEMINI_API_KEY in your server environment or .env file.'
+                'The AI Assistant is currently unavailable for this workspace. Please contact your system administrator to enable it.'
             )
         })
 

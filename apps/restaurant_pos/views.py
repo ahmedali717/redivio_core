@@ -203,7 +203,12 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             return Response({'error': 'اسم الشركة (OpCo) مطلوب لبدء الوردية.'}, status=status.HTTP_400_BAD_REQUEST)
 
         cashier_name = request.data.get('cashier_name', 'Admin')
-        opening_balance = request.data.get('opening_balance', 0)
+        try:
+            opening_balance = float(request.data.get('opening_balance', 0) or 0)
+        except (ValueError, TypeError):
+            return Response({'error': 'Invalid opening balance. / رصيد الافتتاح غير صالح.'}, status=status.HTTP_400_BAD_REQUEST)
+        if opening_balance < 0:
+            return Response({'error': 'Opening balance cannot be negative. / لا يمكن أن يكون رصيد الافتتاح بالسالب.'}, status=status.HTTP_400_BAD_REQUEST)
         
         terminal_id = request.data.get('terminal')
         if terminal_id and terminal_id not in ['null', 'undefined', '']:
@@ -348,6 +353,63 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             order.kitchen_received_at = timezone.now()
         
         order.save()
+
+        # 📒 ترحيل فاتورة نقاط البيع إلى الأستاذ العام (P2)
+        try:
+            from decimal import Decimal
+            from apps.accounting.models import Account, GLEntry
+            voucher_no = order.order_ref or f"POS-{order.id}"
+            if not GLEntry.objects.filter(opco=order.opco, voucher_type='POSOrder', voucher_no=voucher_no).exists():
+                total_amt = Decimal(str(order.total_amount or 0))
+                if total_amt > 0:
+                    debit_code = '1111' if (order.payment_method or 'cash') == 'cash' else '1112'
+                    debit_acc = Account.objects.filter(opco=order.opco, code=debit_code, is_group=False).first() or \
+                                Account.objects.filter(opco=order.opco, account_type__in=['CASH', 'BANK'], is_group=False).first()
+                    sales_acc = Account.objects.filter(opco=order.opco, code='4110', is_group=False).first() or \
+                                Account.objects.filter(opco=order.opco, root_type='INCOME', is_group=False).first()
+                    vat_acc = Account.objects.filter(opco=order.opco, code='2140', is_group=False).first() or \
+                              Account.objects.filter(opco=order.opco, account_type='TAX', is_group=False).first()
+                    # Calculate line-based VAT from actual item tax_rate
+                    lines_sub = Decimal('0')
+                    lines_vat = Decimal('0')
+                    for ln in order.lines.select_related('material').all():
+                        ln_sub = Decimal(str(ln.subtotal or 0))
+                        rate = Decimal(str(getattr(ln.material, 'tax_rate', 14) or 0))
+                        lines_sub += ln_sub
+                        lines_vat += (ln_sub * rate / Decimal('100')).quantize(Decimal('0.01'))
+                    if lines_vat > total_amt:
+                        lines_vat = Decimal('0')
+                    net_sales = (total_amt - lines_vat).quantize(Decimal('0.01'))
+                    posting_date = timezone.now().date()
+                    if debit_acc and sales_acc:
+                        GLEntry.objects.create(
+                            opco=order.opco, posting_date=posting_date, account=debit_acc,
+                            debit=total_amt, credit=Decimal('0'),
+                            voucher_type='POSOrder', voucher_no=voucher_no,
+                            remarks=f"POS Sale {voucher_no} ({order.payment_method})"
+                        )
+                        if vat_acc and lines_vat > 0:
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=sales_acc,
+                                debit=Decimal('0'), credit=net_sales,
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS Sales Revenue {voucher_no}"
+                            )
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=vat_acc,
+                                debit=Decimal('0'), credit=lines_vat,
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS Output VAT {voucher_no}"
+                            )
+                        else:
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=sales_acc,
+                                debit=Decimal('0'), credit=total_amt,
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS Sales Revenue {voucher_no}"
+                            )
+        except Exception as gl_err:
+            print(f"[POS GL Posting Warning] {gl_err}")
         
         # 🚚 إنشاء / ربط عميل في موديول المبيعات لطلبات التوصيل
         if order.order_type == 'DELIVERY' and order.customer_phone:
@@ -617,19 +679,79 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         
         try:
             amount = Decimal(str(request.data.get('amount', 0)))
-        except:
-            return Response({'error': 'Invalid amount'}, status=400)
+        except Exception:
+            return Response({'error': 'Invalid amount. / المبلغ غير صالح.'}, status=400)
+
+        if amount <= 0:
+            return Response({'error': 'Amount must be greater than zero. / يجب أن يكون المبلغ أكبر من صفر.'}, status=400)
+
+        tx_type = (request.data.get('type') or 'OUT').upper()
+        if tx_type == 'OUT':
+            from django.db.models import Sum
+            valid_statuses = ['paid', 'inprogress', 'done']
+            cash_sales = POSOrder.objects.filter(
+                session=session, status__in=valid_statuses, payment_method='cash'
+            ).aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0')
+            cash_in = POSCashTransaction.objects.filter(
+                session=session, type='IN'
+            ).aggregate(Sum('amount'))['amount__sum'] or Decimal('0')
+            available_cash = Decimal(str(session.opening_balance or 0)) + Decimal(str(cash_sales)) + Decimal(str(cash_in)) - Decimal(str(session.total_expenses or 0))
+            if amount > available_cash:
+                return Response({
+                    'error': f'Insufficient cash in drawer! Available: {float(available_cash):.2f}, requested: {float(amount):.2f}. / الرصيد النقدي في الدرج غير كافٍ! المتاح: {float(available_cash):.2f}.'
+                }, status=status.HTTP_400_BAD_REQUEST)
 
         trans = POSCashTransaction.objects.create(
             session=session,
-            type=request.data.get('type'), # 'IN' or 'OUT'
+            type=tx_type,  # 'IN' or 'OUT'
             amount=amount,
-            reason=request.data.get('reason')
+            reason=request.data.get('reason') or ''
         )
         
         if trans.type == 'OUT':
             session.total_expenses += trans.amount
         session.save()
+
+        # 📒 ترحيل حركة الدرج النقدي إلى الأستاذ العام (P2)
+        try:
+            from apps.accounting.models import Account, GLEntry
+            cash_acc = Account.objects.filter(opco=session.opco, code='1111', is_group=False).first() or \
+                       Account.objects.filter(opco=session.opco, account_type='CASH', is_group=False).first()
+            exp_acc = Account.objects.filter(opco=session.opco, code__in=['5210', '5200', '5110'], is_group=False).first() or \
+                      Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).first()
+            if cash_acc and exp_acc:
+                v_no = f"POS-CASH-{trans.id}"
+                posting_date = timezone.now().date()
+                if trans.type == 'OUT':
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=exp_acc,
+                        debit=amount, credit=Decimal('0'),
+                        voucher_type='POSCashTransaction', voucher_no=v_no,
+                        remarks=f"POS Cash Out: {trans.reason or 'Drawer Expense'}"
+                    )
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=cash_acc,
+                        debit=Decimal('0'), credit=amount,
+                        voucher_type='POSCashTransaction', voucher_no=v_no,
+                        remarks=f"POS Cash Out: {trans.reason or 'Drawer Expense'}"
+                    )
+                else:
+                    other_acc = Account.objects.filter(opco=session.opco, code='1112', is_group=False).first() or exp_acc
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=cash_acc,
+                        debit=amount, credit=Decimal('0'),
+                        voucher_type='POSCashTransaction', voucher_no=v_no,
+                        remarks=f"POS Cash In: {trans.reason or 'Drawer Top-up'}"
+                    )
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=other_acc,
+                        debit=Decimal('0'), credit=amount,
+                        voucher_type='POSCashTransaction', voucher_no=v_no,
+                        remarks=f"POS Cash In: {trans.reason or 'Drawer Top-up'}"
+                    )
+        except Exception as gl_err:
+            print(f"[POS Cash GL Warning] {gl_err}")
+
         return Response({'success': True})
 
     @action(detail=True, methods=['post'])

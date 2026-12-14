@@ -238,7 +238,7 @@ createApp({
                 { code: 'SALLA', badge: 'SAL', protocol: 'OAuth API', bg: 'rgba(6,182,212,0.14)', fg: '#0891B2', nameEn: 'Salla', nameAr: 'سلة', descEn: 'Direct GCC store integration via Salla API', descAr: 'ربط مباشر مع متاجر منصة سلة' },
                 { code: 'ZID', badge: 'ZID', protocol: 'Partner API', bg: 'rgba(99,102,241,0.14)', fg: '#4F46E5', nameEn: 'Zid', nameAr: 'زد', descEn: 'Sync catalog and orders with Zid stores', descAr: 'مزامنة المنتجات والطلبات مع منصة زد' },
                 { code: 'JUMIA', badge: 'JUM', protocol: 'Vendor API', bg: 'rgba(249,115,22,0.14)', fg: '#EA580C', nameEn: 'Jumia', nameAr: 'جوميا', descEn: 'Jumia Seller Center Egypt & Africa', descAr: 'ربط مباشر مع مركز بائعي جوميا' },
-                { code: 'BUILTIN', badge: 'RED', protocol: 'Native', bg: 'rgba(51,96,188,0.14)', fg: '#3360BC', nameEn: 'Redivio Store', nameAr: 'متجر Redivio', descEn: 'Built-in storefront directly linked to RIMS', descAr: 'متجر إلكتروني مدمج متصل مباشرة بالمخزون والمحاسبة' }
+                { code: 'REDIVIO_STORE', badge: 'RED', protocol: 'Native', bg: 'rgba(51,96,188,0.14)', fg: '#3360BC', nameEn: 'Redivio Store', nameAr: 'متجر Redivio', descEn: 'Built-in storefront directly linked to RIMS', descAr: 'متجر إلكتروني مدمج متصل مباشرة بالمخزون والمحاسبة' }
             ],
             soSearch: '',
             soViewMode: 'list',
@@ -1257,10 +1257,10 @@ createApp({
                 .filter(i => !['PAID', 'paid', 'CANCELLED', 'cancelled'].includes(i.status))
                 .reduce((s, i) => s + parseFloat(i.balance_due !== undefined ? i.balance_due : (i.total_amount || i.grand_total || 0)), 0);
 
-            const sos = (this.salesOrders || []).filter(so => !['DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
+            const sos = (this.salesOrders || []).filter(so => !['DRAFT', 'draft', 'DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
             const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.grand_total || so.total_amount || 0), 0);
 
-            const pos = (this.purchase_orders || []).filter(po => !['RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
+            const pos = (this.purchase_orders || []).filter(po => !['DRAFT', 'draft', 'RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
             const openPOsValue = pos.reduce((s, po) => s + parseFloat(po.grand_total || po.total_amount || 0), 0);
 
             const mats = this.materials_list || [];
@@ -2161,8 +2161,11 @@ createApp({
             return Math.round(this.posCart.reduce((sum, item) => sum + (item.price * item.qty), 0) * 100) / 100;
         },
         cartVAT() {
-            // ضريبة القيمة المضافة 15% على المجموع الفرعي
-            return Math.round(this.cartSubtotal * 0.15 * 100) / 100;
+            // حساب ضريبة القيمة المضافة حسب نسبة الضريبة الفعلية لكل صنف (P1)
+            return Math.round(this.posCart.reduce((sum, item) => {
+                const rate = (item.tax_rate !== undefined && item.tax_rate !== null && item.tax_rate !== '') ? parseFloat(item.tax_rate) : 14;
+                return sum + ((parseFloat(item.price || 0) * parseFloat(item.qty || 0)) * (rate / 100));
+            }, 0) * 100) / 100;
         },
         cartServiceCharge() {
             // رسوم الخدمة 12% — فقط للمحلي (Dine-In)
@@ -4090,7 +4093,7 @@ createApp({
                     sku: item.sku,
                     name: displayName,
                     price: price,
-                    tax_rate: item.tax_rate || 15,
+                    tax_rate: (item.tax_rate !== undefined && item.tax_rate !== null && item.tax_rate !== '') ? parseFloat(item.tax_rate) : 14,
                     qty: 1,
                     on_hand: onHand,
                     has_no_bom: hasNoBOM,
@@ -4317,7 +4320,7 @@ createApp({
                         <span style="font-size:14px;color:#e2e8f0;font-family:monospace;font-weight:700;">${fc(subtotal)}</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                        <span style="font-size:12px;color:#94a3b8;font-weight:700;">${isAr?'ض.ق.م (15%)':'VAT (15%)'}</span>
+                        <span style="font-size:12px;color:#94a3b8;font-weight:700;">${isAr?'ضريبة القيمة المضافة':'VAT'}</span>
                         <span style="font-size:14px;color:#e2e8f0;font-family:monospace;font-weight:700;">${fc(vat)}</span>
                     </div>
                     ${sc > 0 ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:${discountAmount > 0 ? '8px' : '14px'}">
@@ -4822,7 +4825,13 @@ createApp({
             ) / 100;
 
             const subtotal = Math.round((foodSubtotal + deliveryFee) * 100) / 100;
-            const vatAmount     = Math.round(subtotal * 0.15 * 100) / 100;  // VAT 15% دائماً
+            const vatAmount = Math.round(
+                cart.reduce((s, i) => {
+                    const lineSub = Number(i.price || i.unit_price || 0) * Number(i.qty || 0);
+                    const rate = (i.tax_rate !== undefined && i.tax_rate !== null && i.tax_rate !== '') ? Number(i.tax_rate) : 14;
+                    return s + (lineSub * rate / 100);
+                }, 0) * 100
+            ) / 100;
             // رسوم الخدمة 12% — فقط للمحلي (Dine-In)
             const serviceCharge = order.order_type === 'DINE_IN'
                 ? Math.round(subtotal * 0.12 * 100) / 100
@@ -4999,7 +5008,7 @@ createApp({
                             <span>${deliveryFee.toFixed(2)}</span>
                         </div>` : ''}
                         <div class="summary-line">
-                            <span>${this.isArabic ? 'ضريبة القيمة المضافة (15%)' : 'VAT (15%)'}</span>
+                            <span>${this.isArabic ? 'ضريبة القيمة المضافة' : 'VAT'}</span>
                             <span>${vatAmount.toFixed(2)}</span>
                         </div>
                         ${serviceCharge > 0 ? `
@@ -5031,19 +5040,19 @@ createApp({
                         <p style="font-size: 9px; margin-top: 8px;">${this.activeOpco?.tax_id ? 'Tax ID: ' + this.activeOpco.tax_id : ''}</p>
                         <p style="font-size: 8px; margin-top: 15px; opacity: 0.5;">Tax Invoice Generated by REDIVIO CLOUD POS</p>
                     </div>
+                    <div class="no-print" style="margin-top:16px;text-align:center;">
+                        <button onclick="window.print()" style="background:#3360BC;color:#fff;border:none;padding:8px 20px;border-radius:8px;font-weight:700;cursor:pointer;">${this.isArabic ? 'طباعة الإيصال' : 'Print Receipt'}</button>
+                        <button onclick="window.close()" style="background:#e2e8f0;color:#0f172a;border:none;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer;margin-left:8px;">${this.isArabic ? 'إغلاق' : 'Close'}</button>
+                    </div>
                 </body>
                 </html>
             `;
             
-            printWindow.document.open();
-            printWindow.document.write(html);
-            printWindow.document.close();
-            
-            setTimeout(() => {
-                printWindow.focus();
-                printWindow.print();
-                printWindow.close();
-            }, 600);
+            if (printWindow) {
+                printWindow.document.open();
+                printWindow.document.write(html);
+                printWindow.document.close();
+            }
         },
 
         async endSession() {
@@ -5054,32 +5063,49 @@ createApp({
                 const prevRes = await fetch('/api/pos/orders/session_preview/?opco=' + this.activeOpcoId + termParam);
                 if (prevRes.ok) {
                     const summary = await prevRes.json();
+                    const ar = this.isArabic;
+                    const expectedCash = Number(summary.expected_cash || 0);
                     const { value: actualBalance } = await Swal.fire({
-                        title: this.isArabic ? 'إغلاق الوردية وتصفية الحساب' : 'Close Shift & Settlement',
+                        title: ar ? 'إغلاق الوردية وتصفية الحساب' : 'Close Shift & Settlement',
                         html: `
-                            <div style="text-align:right; font-size: 14px;" dir="rtl">
-                                <p>رصيد البداية: <b>${Number(summary.opening_balance).toFixed(2)}</b></p>
-                                <div style="margin: 10px 0; padding: 10px; bg-slate-50; border-radius: 10px; border: 1px solid #eee;">
-                                    <p style="color:#059669">مبيعات كاش (+): <b>${Number(summary.cash_sales).toFixed(2)}</b></p>
-                                    <p style="color:#6366f1">مبيعات إلكترونية (InstaPay): <b>${Number(summary.instapay_sales).toFixed(2)}</b></p>
-                                    <p style="color:#f43f5e">مبيعات آجلة (Credit): <b>${Number(summary.credit_sales).toFixed(2)}</b></p>
+                            <div style="text-align:${ar ? 'right' : 'left'}; font-size: 14px;" dir="${ar ? 'rtl' : 'ltr'}">
+                                <p>${ar ? 'رصيد البداية' : 'Opening Balance'}: <b>${Number(summary.opening_balance).toFixed(2)}</b></p>
+                                <div style="margin: 10px 0; padding: 10px; background:#f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
+                                    <p style="color:#059669">${ar ? 'مبيعات كاش (+)' : 'Cash Sales (+)'}: <b>${Number(summary.cash_sales).toFixed(2)}</b></p>
+                                    <p style="color:#6366f1">${ar ? 'مبيعات إلكترونية (InstaPay)' : 'Electronic Sales (InstaPay)'}: <b>${Number(summary.instapay_sales).toFixed(2)}</b></p>
+                                    <p style="color:#f43f5e">${ar ? 'مبيعات آجلة (Credit)' : 'Credit Sales'}: <b>${Number(summary.credit_sales).toFixed(2)}</b></p>
                                 </div>
-                                <p>إجمالي المصاريف (-): <b style="color:red">${Number(summary.total_expenses).toFixed(2)}</b></p>
-                                <hr>
-                                <p style="font-size:18px">الرصيد الكاش المتوقع: <b style="color:#0f172a">${Number(summary.expected_cash).toFixed(2)}</b></p>
-                                <p style="font-size:10px; color:#666">*(لا يشمل الفيزا أو الأونلاين)*</p>
+                                <p>${ar ? 'إجمالي المصاريف (-)' : 'Total Cash Out (-)'}: <b style="color:#dc2626">${Number(summary.total_expenses).toFixed(2)}</b></p>
+                                <hr style="margin:10px 0;">
+                                <p style="font-size:17px">${ar ? 'الرصيد النقدي المتوقع' : 'Expected Cash in Drawer'}: <b style="color:#0f172a">${expectedCash.toFixed(2)}</b></p>
+                                <p style="font-size:11px; color:#64748b">${ar ? '*(لا يشمل البطاقات أو التحويل الإلكتروني)*' : '*(Excludes card and electronic transfers)*'}</p>
                                 <br>
-                                <label>أدخل المبلغ الفعلي الموجود في الدرج الآن:</label>
+                                <label style="font-weight:700;">${ar ? 'أدخل المبلغ الفعلي الموجود في الدرج الآن:' : 'Enter actual counted cash in drawer:'}</label>
                             </div>
                         `,
                         input: 'number',
-                        inputAttributes: { step: '0.01' },
-                        inputValue: summary.expected_cash,
+                        inputAttributes: { step: '0.01', min: '0' },
+                        inputValue: Math.max(0, expectedCash).toFixed(2),
                         showCancelButton: true,
-                        confirmButtonText: this.isArabic ? 'تأكيد الإغلاق' : 'Confirm Close'
+                        cancelButtonText: ar ? 'إلغاء' : 'Cancel',
+                        confirmButtonText: ar ? 'تأكيد الإغلاق' : 'Confirm Close'
                     });
 
                     if (actualBalance === undefined || actualBalance === null) return;
+                    const diff = Number((parseFloat(actualBalance || 0) - expectedCash).toFixed(2));
+                    if (Math.abs(diff) >= 0.01) {
+                        const confirmDiff = await Swal.fire({
+                            icon: 'warning',
+                            title: ar ? 'يوجد فرق نقدي بالدرج' : 'Cash Variance Detected',
+                            text: ar
+                                ? `الفرق بين الفعلي والمتوقع هو ${diff.toFixed(2)}. هل تريد المتابعة وإغلاق الوردية؟`
+                                : `Difference between counted and expected cash is ${diff.toFixed(2)}. Proceed with closing shift?`,
+                            showCancelButton: true,
+                            confirmButtonText: ar ? 'متابعة الإغلاق' : 'Proceed & Close',
+                            cancelButtonText: ar ? 'مراجعة العد' : 'Recount'
+                        });
+                        if (!confirmDiff.isConfirmed) return;
+                    }
                     
                     const res = await fetch('/api/pos/orders/close_session/', {
                         method: 'POST',
@@ -5117,30 +5143,32 @@ createApp({
             }
         },
 
-        async addCashTransaction() {
+        async addCashTransaction(defaultType = 'OUT') {
             if (!this.activePOSSession) {
                 this.showToast(this.isArabic ? "برجاء فتح وردية أولاً!" : "Please start a session first!", "error");
                 return;
             }
+            const ar = this.isArabic;
+            const initialType = (defaultType === 'IN') ? 'IN' : 'OUT';
 
             const { value: formValues } = await Swal.fire({
-                title: this.isArabic ? 'إدارة النقدية بالخزينة' : 'Cash Drawer Management',
+                title: ar ? 'إدارة النقدية بالخزينة' : 'Cash Drawer Management',
                 html: `
-                    <div style="text-align:right" dir="rtl" class="space-y-4">
+                    <div style="text-align:${ar ? 'right' : 'left'}" dir="${ar ? 'rtl' : 'ltr'}" class="space-y-4">
                         <div class="mb-3">
-                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">نوع العملية</label>
+                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">${ar ? 'نوع العملية' : 'Transaction Type'}</label>
                             <select id="swal-type" class="swal2-input" style="margin: 0; width: 100%;">
-                                <option value="IN">${this.isArabic ? 'إيداع / إضافة كاش (Cash In)' : 'Cash In'}</option>
-                                <option value="OUT">${this.isArabic ? 'صرف / سحب كاش (Cash Out)' : 'Cash Out'}</option>
+                                <option value="OUT" ${initialType === 'OUT' ? 'selected' : ''}>${ar ? 'صرف / سحب نقدي' : 'Cash Out'}</option>
+                                <option value="IN" ${initialType === 'IN' ? 'selected' : ''}>${ar ? 'إيداع / توريد نقدي' : 'Cash In'}</option>
                             </select>
                         </div>
                         <div class="mb-3">
-                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">المبلغ</label>
-                            <input id="swal-amount" class="swal2-input" type="number" step="0.01" placeholder="0.00" style="margin: 0; width: 100%;">
+                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">${ar ? 'المبلغ' : 'Amount'}</label>
+                            <input id="swal-amount" class="swal2-input" type="number" step="0.01" min="0.01" placeholder="0.00" style="margin: 0; width: 100%;">
                         </div>
                         <div class="mb-3">
-                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">السبب / البيان</label>
-                            <input id="swal-reason" class="swal2-input" type="text" placeholder="${this.isArabic ? 'مثلاً: دفعة تمويل، شراء خضروات، عجز عهده...' : 'e.g. Cash supply, buying supplies...'}" style="margin: 0; width: 100%;">
+                            <label style="font-weight:bold; font-size:12px; color:#666; display:block; margin-bottom:5px;">${ar ? 'السبب / البيان' : 'Reason / Notes'}</label>
+                            <input id="swal-reason" class="swal2-input" type="text" placeholder="${ar ? 'مثلاً: مصاريف تشغيل، توريد عهدة...' : 'e.g. Operating expense, drawer top-up...'}" style="margin: 0; width: 100%;">
                         </div>
                     </div>
                 `,
@@ -8117,6 +8145,7 @@ createApp({
         // 🚀 نظام التنبيهات الاحترافي (Item 15: رسائل الخطأ والتحذيرات لا تختفي إلا بعد الإقرار Acknowledgment)
         showToast(message, type = 'success') {
             console.log("Toast Triggered:", message, type);
+            document.querySelectorAll('.custom-toast').forEach(el => el.remove());
             const isPersistent = (type === 'error' || type === 'warning');
             const toast = document.createElement('div');
             toast.className = `custom-toast ${type}`;
@@ -8222,6 +8251,10 @@ createApp({
                 }
             }
             return cookieValue;
+        },
+
+        getCsrfToken() {
+            return this.getCookie('csrftoken');
         },
 
         syncGlobalConfig(opcoId) {
@@ -9866,6 +9899,9 @@ createApp({
                 this.plants = results[1];
                 this.locations = results[2];
                 this.bins = results[3];
+                if (typeof this.fetchEcommerceData === 'function') {
+                    this.fetchEcommerceData();
+                }
             } catch (e) {
                 console.error("Core Data Fetch Error:", e);
             }

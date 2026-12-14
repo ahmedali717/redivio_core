@@ -235,6 +235,13 @@ class EcommerceOrderViewSet(viewsets.ModelViewSet):
                 'message': f"Already linked to {order.linked_sales_order.so_number}.",
             })
 
+        valid_lines = list(order.lines.select_related('material').all())
+        if not valid_lines or not any(l.material_id for l in valid_lines):
+            return Response({
+                'ok': False,
+                'error': "Cannot convert an e-commerce order with no mapped line items. / لا يمكن تحويل طلب إلكتروني بدون أصناف مربوطة."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         with transaction.atomic():
             customer = order.channel.default_customer
             if not customer:
@@ -309,10 +316,10 @@ def ecommerce_stats(request):
     orders = EcommerceOrder.objects.filter(opco_id=opco_id) if opco_id else EcommerceOrder.objects.all()
     mappings = ChannelProductMapping.objects.filter(channel__opco_id=opco_id) if opco_id else ChannelProductMapping.objects.all()
 
-    total_gmv = sum((float(o.grand_total or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED')), 0.0)
-    total_commission = sum((float(o.platform_commission or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED')), 0.0)
+    total_gmv = max(0.0, sum((float(o.grand_total or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.grand_total or 0) > 0), 0.0))
+    total_commission = max(0.0, sum((float(o.platform_commission or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.platform_commission or 0) > 0), 0.0))
     pending_orders = orders.filter(fulfillment_status__in=['PENDING', 'CONFIRMED', 'PROCESSING']).count()
-    cod_pending = sum((float(o.grand_total or 0) for o in orders if o.payment_method == 'COD' and not o.is_paid and o.fulfillment_status not in ('CANCELLED', 'RETURNED')), 0.0)
+    cod_pending = max(0.0, sum((float(o.grand_total or 0) for o in orders if o.payment_method == 'COD' and not o.is_paid and o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.grand_total or 0) > 0), 0.0))
 
     by_channel = []
     for ch in channels:
@@ -320,10 +327,11 @@ def ecommerce_stats(request):
         by_channel.append({
             'id': ch.id,
             'name': ch.name,
-            'platform': ch.platform,
+            'platform': ch.get_platform_display(),
+            'platform_code': ch.platform,
             'status': ch.connection_status,
             'orders_count': len(ch_orders),
-            'gmv': sum(float(o.grand_total or 0) for o in ch_orders),
+            'gmv': max(0.0, sum(float(o.grand_total or 0) for o in ch_orders if float(o.grand_total or 0) > 0)),
         })
 
     return Response({

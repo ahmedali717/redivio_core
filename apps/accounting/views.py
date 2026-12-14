@@ -382,6 +382,12 @@ class PaymentEntryViewSet(viewsets.ModelViewSet):
             if auto_submit in (True, 'true', 'True', 1, '1'):
                 entry.submit_and_post()
 
+    def destroy(self, request, *args, **kwargs):
+        entry = self.get_object()
+        with transaction.atomic():
+            GLEntry.objects.filter(voucher_type='PaymentEntry', voucher_no=entry.entry_number).delete()
+            return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=['post'], url_path='submit')
     def submit_payment(self, request, pk=None):
         entry = self.get_object()

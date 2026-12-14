@@ -502,7 +502,7 @@
                             <option value="SALLA">Salla</option>
                             <option value="ZID">Zid</option>
                             <option value="JUMIA">Jumia</option>
-                            <option value="BUILTIN">[[ isArabic ? 'متجر Redivio المدمج' : 'Redivio Built-in Store' ]]</option>
+                            <option value="REDIVIO_STORE">[[ isArabic ? 'متجر Redivio المدمج' : 'Redivio Built-in Store' ]]</option>
                         </select>
                     </div>
                     <div>
@@ -518,6 +518,7 @@
                     <div>
                         <label class="block font-semibold mb-1">[[ isArabic ? 'رابط المتجر' : 'Store URL / Domain' ]]</label>
                         <input type="text" v-model="ecommerceChannelForm.store_url"
+                               autocomplete="off" name="ecommerce_store_url"
                                placeholder="https://my-store.myshopify.com"
                                class="w-full h-9 px-3 rounded-lg border"
                                :class="theme === 'dark' ? 'bg-[#161B22] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
@@ -536,7 +537,7 @@
                 </div>
 
                 <!-- Dynamic API Credentials per Platform -->
-                <div v-if="ecommerceChannelForm.platform !== 'BUILTIN'"
+                <div v-if="ecommerceChannelForm.platform !== 'REDIVIO_STORE'"
                      class="p-3.5 rounded-xl border space-y-3"
                      :class="theme === 'dark' ? 'bg-[#161B22]/70 border-white/10' : 'bg-gray-50 border-gray-200'">
                     <p class="font-bold text-[11px] uppercase tracking-wider brand-muted">
@@ -548,6 +549,7 @@
                         <div>
                             <label class="block font-semibold mb-1">Admin API Access Token</label>
                             <input type="password" v-model="ecommerceChannelForm.credentials.access_token"
+                                   autocomplete="new-password" name="shopify_api_token"
                                    placeholder="shpat_xxxxxxxxxxxxxxxx"
                                    class="w-full h-9 px-3 rounded-lg border"
                                    :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
@@ -559,13 +561,13 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-semibold mb-1">Consumer Key</label>
-                                <input type="text" v-model="ecommerceChannelForm.credentials.consumer_key" placeholder="ck_..."
+                                <input type="text" v-model="ecommerceChannelForm.credentials.consumer_key" autocomplete="off" placeholder="ck_..."
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
                             <div>
                                 <label class="block font-semibold mb-1">Consumer Secret</label>
-                                <input type="password" v-model="ecommerceChannelForm.credentials.consumer_secret" placeholder="cs_..."
+                                <input type="password" v-model="ecommerceChannelForm.credentials.consumer_secret" autocomplete="new-password" placeholder="cs_..."
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
@@ -577,25 +579,25 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block font-semibold mb-1">LWA Client ID</label>
-                                <input type="text" v-model="ecommerceChannelForm.credentials.client_id" placeholder="amzn1.application-oa2-client..."
+                                <input type="text" v-model="ecommerceChannelForm.credentials.client_id" autocomplete="off" placeholder="amzn1.application-oa2-client..."
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
                             <div>
                                 <label class="block font-semibold mb-1">LWA Client Secret</label>
-                                <input type="password" v-model="ecommerceChannelForm.credentials.client_secret"
+                                <input type="password" v-model="ecommerceChannelForm.credentials.client_secret" autocomplete="new-password"
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
                             <div>
                                 <label class="block font-semibold mb-1">Refresh Token</label>
-                                <input type="password" v-model="ecommerceChannelForm.credentials.refresh_token" placeholder="Atzr|..."
+                                <input type="password" v-model="ecommerceChannelForm.credentials.refresh_token" autocomplete="new-password" placeholder="Atzr|..."
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
                             <div>
                                 <label class="block font-semibold mb-1">Marketplace ID</label>
-                                <input type="text" v-model="ecommerceChannelForm.credentials.marketplace_id" placeholder="ARBP9OOSHTCHU (EG) / A17E79C6D8DWNP (SA)"
+                                <input type="text" v-model="ecommerceChannelForm.credentials.marketplace_id" autocomplete="off" placeholder="ARBP9OOSHTCHU (EG) / A17E79C6D8DWNP (SA)"
                                        class="w-full h-9 px-3 rounded-lg border"
                                        :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                             </div>
@@ -607,6 +609,7 @@
                         <div>
                             <label class="block font-semibold mb-1">API Key / Access Token</label>
                             <input type="password" v-model="ecommerceChannelForm.credentials.api_key"
+                                   autocomplete="new-password" name="channel_api_key"
                                    class="w-full h-9 px-3 rounded-lg border"
                                    :class="theme === 'dark' ? 'bg-[#101318] border-white/15 text-gray-100' : 'bg-white border-gray-300 text-gray-900'">
                         </div>

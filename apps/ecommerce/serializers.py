@@ -25,6 +25,11 @@ class SalesChannelSerializer(serializers.ModelSerializer):
             'credentials': {'write_only': True, 'required': False},
         }
 
+    def validate_commission_rate(self, value):
+        if value is not None and (float(value) < 0 or float(value) > 100):
+            raise serializers.ValidationError("Commission rate must be between 0% and 100%.")
+        return value
+
     def get_orders_count(self, obj):
         return obj.orders.count()
 
@@ -59,6 +64,16 @@ class ChannelProductMappingSerializer(serializers.ModelSerializer):
             'is_listed', 'created_at',
         ]
         read_only_fields = ['id', 'last_synced_qty', 'last_synced_at', 'created_at']
+
+    def validate_stock_buffer(self, value):
+        if value is not None and int(value) < 0:
+            raise serializers.ValidationError("Stock buffer cannot be negative.")
+        return value
+
+    def validate_channel_price(self, value):
+        if value is not None and float(value) < 0:
+            raise serializers.ValidationError("Channel price cannot be negative.")
+        return value
 
     def get_on_hand(self, obj):
         return float(getattr(obj.material, 'total_on_hand', 0) or 0)
@@ -107,8 +122,30 @@ class EcommerceOrderSerializer(serializers.ModelSerializer):
     def get_net_settlement(self, obj):
         return float(obj.net_settlement)
 
+    def validate(self, attrs):
+        for field in ('subtotal', 'discount_amount', 'shipping_fee', 'platform_commission', 'tax_amount', 'grand_total'):
+            val = attrs.get(field)
+            if val is not None and float(val) < 0:
+                raise serializers.ValidationError({field: f"{field.replace('_', ' ').title()} cannot be negative."})
+        subtotal = float(attrs.get('subtotal') or 0)
+        discount = float(attrs.get('discount_amount') or 0)
+        tax = float(attrs.get('tax_amount') or 0)
+        shipping = float(attrs.get('shipping_fee') or 0)
+        grand_total = attrs.get('grand_total')
+        if grand_total is not None and subtotal > 0:
+            expected = round(subtotal - discount + tax + shipping, 2)
+            if abs(float(grand_total) - expected) > 0.05:
+                raise serializers.ValidationError({
+                    'grand_total': f"Grand total ({float(grand_total):.2f}) does not match subtotal - discount + tax + shipping ({expected:.2f})."
+                })
+        return attrs
+
     def create(self, validated_data):
         lines_data = self.initial_data.get('lines') or []
+        channel = validated_data.get('channel')
+        grand_total = float(validated_data.get('grand_total') or 0)
+        if channel and float(validated_data.get('platform_commission') or 0) == 0 and float(channel.commission_rate or 0) > 0 and grand_total > 0:
+            validated_data['platform_commission'] = round(grand_total * float(channel.commission_rate) / 100.0, 2)
         order = super().create(validated_data)
         for line in lines_data:
             if not isinstance(line, dict):
