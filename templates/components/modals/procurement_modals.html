@@ -1,0 +1,1195 @@
+            <div v-if="modalType === 'po'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                
+                <!-- Odoo-Style Control & Smart Buttons Bar (Item 14: Save -> Confirm -> Release Workflow) -->
+                <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Stage 1 to 2: Confirm Order (Buyer action) -->
+                        <button type="button" 
+                                v-if="(forms.po.status === 'draft' || forms.po.status === 'DRAFT') && forms.po.id"
+                                @click="updatePOStatus(forms.po.id, 'CONFIRMED')"
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-check-double"></i>
+                            <span>[[ isArabic ? 'تأكيد الطلب (Confirm Order)' : 'Confirm Order' ]]</span>
+                        </button>
+
+                        <!-- Stage 2 to 3: Release / Final Approval (Procurement Manager / Admin action) -->
+                        <button type="button" 
+                                v-if="['CONFIRMED', 'confirmed'].includes(forms.po.status) && forms.po.id"
+                                @click="updatePOStatus(forms.po.id, 'RELEASED')"
+                                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-stamp"></i>
+                            <span>[[ isArabic ? 'اعتماد وإطلاق أمر الشراء (Release PO)' : 'Release & Authorize' ]]</span>
+                        </button>
+
+                        <!-- Back to Draft button if needed -->
+                        <button type="button" 
+                                v-if="['CONFIRMED', 'confirmed'].includes(forms.po.status) && forms.po.id"
+                                @click="updatePOStatus(forms.po.id, 'DRAFT')"
+                                class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5">
+                            <i class="fas fa-undo"></i>
+                            <span>[[ isArabic ? 'إعادة لمسودة' : 'Reset to Draft' ]]</span>
+                        </button>
+
+                        <!-- Stage 3 to Inbound Receipt: Available after Released / Approved (Official WMS Receipt) -->
+                        <button type="button" 
+                                v-if="['RELEASED', 'released', 'APPROVED', 'approved', 'RECEIVED', 'received'].includes(forms.po.status) && forms.po.id"
+                                @click="openReceiptModal(forms.po.id)"
+                                class="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-box-open"></i>
+                            <span>[[ isArabic ? 'إنشاء إذن استلام مخزني' : 'Receive Products' ]]</span>
+                        </button>
+
+                        <!-- Stage 4: Create Purchase Bill / Invoice (ربط فواتير المشتريات) -->
+                        <button type="button" 
+                                v-if="['RELEASED', 'released', 'APPROVED', 'approved', 'RECEIVED', 'received'].includes(forms.po.status) && forms.po.id"
+                                @click="openPurchaseInvoiceForPO(forms.po)"
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                            <span>[[ isArabic ? 'إنشاء فاتورة شراء' : 'Create Bill' ]]</span>
+                        </button>
+
+                        <button type="button" 
+                                v-if="forms.po.id"
+                                @click="printPO(forms.po.id)"
+                                class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all flex items-center gap-2">
+                            <i class="fas fa-print"></i>
+                            <span>[[ isArabic ? 'طباعة PDF' : 'Print' ]]</span>
+                        </button>
+                    </div>
+
+                    <!-- Right Side: Smart Buttons & Status Pipeline (3-stage: Draft -> Confirmed -> Released -> Received) -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" 
+                                @click="forms.po.activeTab = 'receipts'"
+                                class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl flex items-center gap-2 text-xs font-bold text-slate-700 shadow-2xs hover:border-emerald-500 hover:text-emerald-700 hover:shadow-xs transition-all cursor-pointer"
+                                :title="isArabic ? 'عرض سجل الاستلامات السابقة' : 'View Previous Receipts'">
+                            <i class="fas fa-boxes text-emerald-500 text-[11px]"></i>
+                            <span>[[ forms.po.receipts_count || (forms.po.receipts ? forms.po.receipts.length : 0) ]] [[ isArabic ? 'شحنات استلام' : 'Receipts' ]]</span>
+                        </button>
+
+                        <!-- Smart Button: Linked Bills / Invoices -->
+                        <button type="button" 
+                                @click="forms.po.activeTab = 'invoices'"
+                                class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl flex items-center gap-2 text-xs font-bold text-slate-700 shadow-2xs hover:border-blue-500 hover:text-blue-700 hover:shadow-xs transition-all cursor-pointer"
+                                :title="isArabic ? 'عرض فواتير المشتريات المرتبطة' : 'View Linked Bills'">
+                            <i class="fas fa-file-invoice-dollar text-blue-500 text-[11px]"></i>
+                            <span>[[ getPOInvoicesCount(forms.po.id) ]] [[ isArabic ? 'فواتير مشتريات' : 'Bills' ]]</span>
+                        </button>
+
+                        <!-- Status Pipeline Breadcrumb (Item 14) -->
+                        <div class="flex items-center bg-slate-100 p-1 rounded-2xl text-[10px] font-black uppercase tracking-wider">
+                            <span :class="(!forms.po.status || forms.po.status === 'draft' || forms.po.status === 'DRAFT') ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-400'"
+                                  class="px-2.5 py-1 rounded-xl transition-all">
+                                [[ isArabic ? '1. مسودة' : 'Draft' ]]
+                            </span>
+                            <i class="fas fa-chevron-left text-[8px] text-slate-300 mx-1"></i>
+                            <span :class="['CONFIRMED', 'confirmed'].includes(forms.po.status) ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-2.5 py-1 rounded-xl transition-all">
+                                [[ isArabic ? '2. مؤكد' : 'Confirmed' ]]
+                            </span>
+                            <i class="fas fa-chevron-left text-[8px] text-slate-300 mx-1"></i>
+                            <span :class="['RELEASED', 'released', 'APPROVED', 'approved'].includes(forms.po.status) ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-2.5 py-1 rounded-xl transition-all">
+                                [[ isArabic ? '3. معتمد ومطلق' : 'Released' ]]
+                            </span>
+                            <i class="fas fa-chevron-left text-[8px] text-slate-300 mx-1"></i>
+                            <span :class="['RECEIVED', 'received'].includes(forms.po.status) ? 'bg-white text-teal-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-2.5 py-1 rounded-xl transition-all">
+                                [[ isArabic ? 'مستلم' : 'Received' ]]
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Odoo Form Header Card -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-5">
+                    <!-- Sourcing & PR / RFQ Reference Selection (Items 12 & 13) -->
+                    <div class="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-black text-blue-800 flex items-center gap-1.5">
+                                <i class="fas fa-sitemap text-blue-600"></i>
+                                <span>[[ isArabic ? 'مصدر أمر الشراء (Sourcing / PR / RFQ):' : 'Sourcing Reference:' ]]</span>
+                            </span>
+                        </div>
+                        <div class="flex items-center flex-wrap gap-3 w-full sm:w-auto">
+                            <!-- في حالة الاعتماد: عرض المصدر كمرجع مغلق للقراءة فقط لمنع تغيير المصدر بعد الاعتماد -->
+                            <template v-if="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)">
+                                <div class="flex items-center gap-2">
+                                    <span v-if="forms.po.pr" class="px-2.5 py-1 bg-white border border-blue-200 text-blue-800 rounded-xl font-bold font-mono text-[11px] flex items-center gap-1 shadow-2xs">
+                                        <i class="fas fa-link text-blue-500 text-[10px]"></i>
+                                        <span>PR:</span>
+                                        <span>[[ (purchase_requisitions || []).find(p => p.id === forms.po.pr)?.requisition_number || ('#' + forms.po.pr) ]]</span>
+                                    </span>
+                                    <span v-if="forms.po.rfq" class="px-2.5 py-1 bg-white border border-blue-200 text-blue-800 rounded-xl font-bold font-mono text-[11px] flex items-center gap-1 shadow-2xs">
+                                        <i class="fas fa-link text-blue-500 text-[10px]"></i>
+                                        <span>RFQ:</span>
+                                        <span>[[ (rfqs || []).find(r => r.id === forms.po.rfq)?.rfq_number || ('#' + forms.po.rfq) ]]</span>
+                                    </span>
+                                    <span v-if="!forms.po.pr && !forms.po.rfq" class="text-slate-400 font-bold text-[11px] italic">
+                                        [[ isArabic ? 'أمر شراء مباشر (بدون PR/RFQ)' : 'Direct PO' ]]
+                                    </span>
+                                </div>
+                            </template>
+
+                            <!-- في حالة المسودة (Draft): إتاحة سحب وربط طلب الشراء أو عرض السعر -->
+                            <template v-else>
+                                <!-- Select PR -->
+                                <div class="flex items-center gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-600">[[ isArabic ? 'طلب شراء (PR):' : 'PR:' ]]</label>
+                                    <select v-model="forms.po.pr" @change="onPOPRSelect()" class="bg-white border border-blue-200 rounded-xl px-2.5 py-1 text-xs font-bold text-blue-900 outline-none">
+                                        <option :value="null">[[ isArabic ? '-- اختياري: سحب من PR --' : '-- None --' ]]</option>
+                                        <option v-for="pr in (purchase_requisitions || [])" :key="pr.id" :value="pr.id">
+                                            [[ pr.requisition_number ]]
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <!-- Select RFQ -->
+                                <div class="flex items-center gap-1.5">
+                                    <label class="text-[10px] font-bold text-slate-600">[[ isArabic ? 'طلب أسعار (RFQ):' : 'RFQ:' ]]</label>
+                                    <select v-model="forms.po.rfq" @change="onPORFQSelect()" class="bg-white border border-blue-200 rounded-xl px-2.5 py-1 text-xs font-bold text-blue-900 outline-none">
+                                        <option :value="null">[[ isArabic ? '-- اختياري: سحب من RFQ --' : '-- None --' ]]</option>
+                                        <option v-for="rfq in (rfqs || [])" :key="rfq.id" :value="rfq.id">
+                                            [[ rfq.rfq_number ]]
+                                        </option>
+                                    </select>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'المورد (Vendor)' : 'Vendor' ]]</label>
+                            <div class="flex gap-2">
+                                <select v-model="forms.po.vendor" 
+                                        :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                        :class="{'opacity-75 cursor-not-allowed bg-slate-100 text-slate-600': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                        class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" required>
+                                    <option value="">[[ isArabic ? 'اختر المورد...' : 'Select Vendor...' ]]</option>
+                                    <option v-for="v in vendors" :key="v.id" :value="v.id" v-text="v.name"></option>
+                                </select>
+                                <button type="button" 
+                                        v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
+                                        @click.prevent="openVendorModal()" 
+                                        class="bg-slate-50 border border-slate-200 text-slate-500 w-9 h-9 rounded-xl hover:text-emerald-600 hover:border-emerald-200 flex items-center justify-center transition-all">
+                                    <i class="fas fa-plus text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'رقم أمر التوريد' : 'PO Number' ]]</label>
+                            <input type="text" v-model="forms.po.po_number" 
+                                   :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                   :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold text-emerald-700 outline-none" placeholder="PO-2026-0001">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'تاريخ الاستلام المتوقع' : 'Expected Delivery' ]]</label>
+                            <input type="date" v-model="forms.po.expected_delivery_date" 
+                                   :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                   :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2 border-t border-slate-100 text-xs">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'شروط السداد' : 'Payment Terms' ]]</label>
+                            <select v-model="forms.po.payment_terms" 
+                                    :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                    :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                    class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                <option value="IMMEDIATE">[[ isArabic ? 'سداد فوري (Cash)' : 'Immediate' ]]</option>
+                                <option value="NET 15">Net 15 Days</option>
+                                <option value="NET 30">Net 30 Days</option>
+                                <option value="NET 60">Net 60 Days</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'العملة' : 'Currency' ]]</label>
+                            <div class="flex gap-1 mt-1">
+                                <select v-model="forms.po.currency" 
+                                        :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                        :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                        class="w-24 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                    <option value="SAR">SAR</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="EGP">EGP</option>
+                                </select>
+                                <input type="number" step="0.0001" v-model="forms.po.exchange_rate" placeholder="Rate" 
+                                       :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                       :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                       class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                            </div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'شروط الشحن (Incoterms)' : 'Shipping Terms' ]]</label>
+                            <input type="text" v-model="forms.po.shipping_terms" :placeholder="isArabic ? 'تسليم مستودع المورد / CIF / FOB' : 'e.g. Ex-Works / CIF / FOB'" 
+                                   :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                   :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                   class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Tabs Navigation (ERPNext & Odoo Style) -->
+                <div class="flex border-b border-slate-200 gap-6 px-2 text-xs font-bold overflow-x-auto">
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'items'" 
+                            :class="(!forms.po.activeTab || forms.po.activeTab === 'items') ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-boxes"></i>
+                        <span>[[ isArabic ? 'البنود والأسعار' : 'Items & Pricing' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'receipts'" 
+                            :class="forms.po.activeTab === 'receipts' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-truck-ramp-box"></i>
+                        <span>[[ isArabic ? 'شحنات الاستلام السابقة' : 'Receipt History' ]]</span>
+                        <span v-if="forms.po.receipts_count || (forms.po.receipts && forms.po.receipts.length)" class="px-2 py-0.5 text-[10px] bg-emerald-100 text-emerald-800 rounded-full font-black">
+                            [[ forms.po.receipts_count || forms.po.receipts.length ]]
+                        </span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'invoices'" 
+                            :class="forms.po.activeTab === 'invoices' ? 'border-b-2 border-blue-600 text-blue-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-file-invoice-dollar"></i>
+                        <span>[[ isArabic ? 'فواتير المشتريات المرتبطة' : 'Linked Bills' ]]</span>
+                        <span v-if="getPOInvoicesCount(forms.po.id)" class="px-2 py-0.5 text-[10px] bg-blue-100 text-blue-800 rounded-full font-black">
+                            [[ getPOInvoicesCount(forms.po.id) ]]
+                        </span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'shipping'" 
+                            :class="forms.po.activeTab === 'shipping' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-shipping-fast"></i>
+                        <span>[[ isArabic ? 'عناوين الشحن والتوريد' : 'Shipping & Addresses' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'terms'" 
+                            :class="forms.po.activeTab === 'terms' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-file-contract"></i>
+                        <span>[[ isArabic ? 'الشروط والملاحظات' : 'Terms & Notes' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.po.activeTab = 'custom'" 
+                            :class="forms.po.activeTab === 'custom' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2 whitespace-nowrap">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>[[ isArabic ? 'حقول التخصيص الذاتي' : 'Custom Fields' ]]</span>
+                    </button>
+                </div>
+
+                <!-- Tab 1: Items & Pricing -->
+                <div v-show="!forms.po.activeTab || forms.po.activeTab === 'items'" class="space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+                        <table class="w-full text-sm">
+                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                                <tr>
+                                    <th class="p-3 text-right">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                                    <th class="p-3 text-center w-24">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
+                                    <th class="p-3 text-center w-24">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
+                                    <th class="p-3 text-center w-28">[[ isArabic ? 'سعر الوحدة' : 'Unit Cost' ]]</th>
+                                    <th class="p-3 text-center w-20">[[ isArabic ? 'خصم %' : 'Disc %' ]]</th>
+                                    <th class="p-3 text-center w-20">[[ isArabic ? 'ضريبة %' : 'Tax %' ]]</th>
+                                    <th class="p-3 text-left w-28">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
+                                    <th class="p-3 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="(line, idx) in forms.po.lines" :key="idx" class="hover:bg-slate-50/50">
+                                    <td class="p-2.5">
+                                        <select v-model="line.material" @change="onPOMaterialChange(line)" 
+                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                                class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-xs font-bold text-slate-800 outline-none" required>
+                                            <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
+                                            <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
+                                        </select>
+                                        <div v-if="getSelectedMaterial(line.material)" class="mt-1 px-2 py-0.5 bg-slate-50 rounded text-[10px] text-slate-500 flex flex-wrap items-center gap-2">
+                                            <span v-if="getSelectedMaterial(line.material).sku" class="font-mono text-blue-700 font-bold bg-blue-50 px-1 rounded">
+                                                SKU: [[ getSelectedMaterial(line.material).sku ]]
+                                            </span>
+                                            <span v-if="getSelectedMaterial(line.material).barcode"><i class="fas fa-barcode mr-1"></i>[[ getSelectedMaterial(line.material).barcode ]]</span>
+                                            <span v-if="getSelectedMaterial(line.material).category_name"><i class="fas fa-tag mr-1"></i>[[ getSelectedMaterial(line.material).category_name ]]</span>
+                                            <span v-if="line.pr_reference" class="text-amber-700 font-black bg-amber-50 px-1 rounded"><i class="fas fa-link mr-1"></i>[[ line.pr_reference ]]</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input type="text" v-model="line.uom" 
+                                               :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                               :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="Unit">
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input type="number" step="any" v-model="line.quantity" 
+                                               :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                               :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-black text-slate-800 outline-none" required>
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input type="number" step="0.01" v-model="line.unit_price" 
+                                               :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                               :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none">
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input type="number" step="any" v-model="line.discount_rate" 
+                                               :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                               :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="0">
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <input type="number" step="any" v-model="line.tax_rate" 
+                                               :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                               :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="15">
+                                    </td>
+                                    <td class="p-2.5 text-left font-black text-slate-900 font-mono text-xs">
+                                        [[ formatCurrency ? formatCurrency(calculatePOLineTotal(line)) : calculatePOLineTotal(line).toFixed(2) ]]
+                                    </td>
+                                    <td class="p-2.5 text-center">
+                                        <button type="button" 
+                                                v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
+                                                @click.prevent="removePOLine(idx)" 
+                                                class="text-slate-300 hover:text-red-500 transition-colors">
+                                            <i class="fas fa-trash-alt text-xs"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <button type="button" 
+                                v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
+                                @click.prevent="addPOLine" 
+                                class="w-full py-3 bg-slate-50 text-slate-500 text-xs font-bold hover:bg-slate-100 hover:text-emerald-600 transition-all border-t border-dashed border-slate-200 flex items-center justify-center gap-2">
+                            <i class="fas fa-plus-circle"></i>
+                            <span>[[ isArabic ? 'إضافة صنف جديد' : 'Add Item' ]]</span>
+                        </button>
+                    </div>
+
+                    <!-- Summary Totals Section -->
+                    <div class="flex justify-end pt-2">
+                        <div class="w-full md:w-80 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+                            <div class="flex justify-between text-xs font-bold text-slate-500">
+                                <span>[[ isArabic ? 'المجموع قبل الخصم' : 'Subtotal' ]]:</span>
+                                <span class="font-mono text-slate-800">[[ formatCurrency ? formatCurrency(calculatePOSubtotal()) : calculatePOSubtotal().toFixed(2) ]]</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-bold text-slate-500">
+                                <span>[[ isArabic ? 'إجمالي الخصومات' : 'Discounts' ]]:</span>
+                                <span class="font-mono text-rose-600">- [[ formatCurrency ? formatCurrency(calculatePODiscounts()) : calculatePODiscounts().toFixed(2) ]]</span>
+                            </div>
+                            <div class="flex justify-between text-xs font-bold text-slate-500">
+                                <span>[[ isArabic ? 'ضريبة القيمة المضافة (VAT)' : 'Tax Amount' ]]:</span>
+                                <span class="font-mono text-emerald-600">+ [[ formatCurrency ? formatCurrency(calculatePOTax()) : calculatePOTax().toFixed(2) ]]</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3.5 bg-slate-900 rounded-2xl text-white">
+                                <span class="text-xs font-bold uppercase tracking-wider">[[ isArabic ? 'الإجمالي النهائي' : 'Grand Total' ]]:</span>
+                                <span class="text-lg font-black text-emerald-400 font-mono">
+                                    [[ formatCurrency ? formatCurrency(calculatePOGrandTotal()) : calculatePOGrandTotal().toFixed(2) ]]
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Shipping & Addresses -->
+                <div v-show="forms.po.activeTab === 'shipping'" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">[[ isArabic ? 'عنوان الفواتير (Billing Address)' : 'Billing Address' ]]</label>
+                            <textarea v-model="forms.po.billing_address" 
+                                      :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                      :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                      rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-700 outline-none" :placeholder="isArabic ? 'عنوان المقر الرئيسي والفوترة...' : 'Headquarters billing address...'"></textarea>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">[[ isArabic ? 'عنوان وجهة الاستلام / المستودع' : 'Shipping / Warehouse Destination' ]]</label>
+                            <textarea v-model="forms.po.shipping_address" 
+                                      :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                      :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                      rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-700 outline-none" :placeholder="isArabic ? 'عنوان المستودع ورقم البوابة...' : 'Warehouse delivery location...'"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Terms & Notes -->
+                <div v-show="forms.po.activeTab === 'terms'" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">[[ isArabic ? 'الشروط والأحكام الخاصة بالتوريد' : 'Terms & Conditions' ]]</label>
+                        <textarea v-model="forms.po.terms_and_conditions" 
+                                  :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                  :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                  rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-700 outline-none" :placeholder="isArabic ? 'اكتب شروط الاستلام، الفحص، وفترة السماح...' : 'Delivery, inspection and return terms...'"></textarea>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1.5">[[ isArabic ? 'ملاحظات داخلية' : 'Internal Notes' ]]</label>
+                        <textarea v-model="forms.po.notes" 
+                                  :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                  :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
+                                  rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-semibold text-slate-700 outline-none" :placeholder="isArabic ? 'أي ملاحظات للمراجعة...' : 'Internal notes...'"></textarea>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Dynamic Custom Fields (Self-Implementation) -->
+                <div v-show="forms.po.activeTab === 'custom'" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-800">[[ isArabic ? 'الحقول المخصصة ذاتياً (Dynamic Custom Fields)' : 'No-Code Custom Fields' ]]</h4>
+                            <p class="text-[10px] text-slate-400">[[ isArabic ? 'أضف أي حقول مخصصة ترغب بها لمنشأتك دون الحاجة لتعديل الكود البرمجي' : 'Self-implementation custom parameters stored dynamically' ]]</p>
+                        </div>
+                        <button type="button" 
+                                v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
+                                @click.prevent="addCustomField(forms.po)" 
+                                class="px-3.5 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                            <i class="fas fa-plus"></i>
+                            <span>[[ isArabic ? 'إضافة حقل جديد' : 'Add Custom Field' ]]</span>
+                        </button>
+                    </div>
+
+                    <div v-if="!forms.po.extra_data || Object.keys(forms.po.extra_data).length === 0" class="p-8 text-center text-slate-400 text-xs border border-dashed border-slate-200 rounded-2xl">
+                        <i class="fas fa-sliders-h text-2xl mb-2 text-slate-300 block"></i>
+                        [[ isArabic ? 'لا توجد حقول مخصصة مضافة حالياً. انقر على الزر أعلاه لإضافة حقل.' : 'No custom fields defined. Click the button above to add one.' ]]
+                    </div>
+
+                    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div v-for="(val, key) in forms.po.extra_data" :key="key" class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+                            <div class="flex-1">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-wider block" v-text="key"></label>
+                                <input type="text" v-model="forms.po.extra_data[key]" 
+                                       :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
+                                       class="w-full bg-white border border-slate-200 rounded-lg p-1.5 text-xs font-bold text-slate-800 outline-none mt-1">
+                            </div>
+                            <button type="button" 
+                                    v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
+                                    @click.prevent="delete forms.po.extra_data[key]" 
+                                    class="text-slate-300 hover:text-red-500 transition-colors p-2">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 5: Previous Receipts History (سجل الاستلامات السابقة) -->
+                <div v-show="forms.po.activeTab === 'receipts'" class="space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+                        <div class="p-4 bg-slate-50 border-b flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-truck-ramp-box text-emerald-600"></i>
+                                <h4 class="font-bold text-xs text-slate-800">[[ isArabic ? 'سجل وأذونات الاستلام المخزني المرتبطة بأمر الشراء' : 'Goods Receipts (GRN) History' ]]</h4>
+                            </div>
+                            <button type="button" 
+                                    v-if="['RELEASED', 'released', 'APPROVED', 'approved', 'RECEIVED', 'received'].includes(forms.po.status)"
+                                    @click="openReceiptModal(forms.po.id)" 
+                                    class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fas fa-plus"></i>
+                                <span>[[ isArabic ? 'استلام شحنة جديدة في المستودع' : 'Receive New Shipment' ]]</span>
+                            </button>
+                        </div>
+
+                        <div v-if="!forms.po.receipts || forms.po.receipts.length === 0" class="py-12 text-center text-slate-400">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-box-open text-2xl"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-600">[[ isArabic ? 'لم يتم تسجيل أي شحنات استلام مخزنية لهذا الأمر حتى الآن' : 'No receipts recorded yet for this PO' ]]</p>
+                            <p class="text-[10px] text-slate-400 mt-1">[[ isArabic ? 'يمكنك الضغط على زر "إنشاء إذن استلام مخزني" باللون الفيروزي أعلاه للانتقال لشاشة استلام البضاعة في المستودع' : 'Click "Receive Products" above to receive goods via WMS' ]]</p>
+                        </div>
+
+                        <div v-else class="divide-y divide-slate-100">
+                            <div v-for="rc in forms.po.receipts" :key="rc.id" class="p-4 hover:bg-slate-50/50 transition-all space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                                    <div class="flex items-center gap-3">
+                                        <span class="px-2.5 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-mono font-black text-xs">
+                                            <i class="fas fa-file-invoice text-emerald-500 mr-1"></i>[[ rc.receipt_number ]]
+                                        </span>
+                                        <span class="text-xs text-slate-500 font-bold">
+                                            <i class="far fa-calendar-alt mr-1"></i>[[ rc.date ]]
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[11px] font-bold text-slate-600">
+                                            [[ isArabic ? 'عدد الأصناف المستلمة:' : 'Items Count:' ]] <span class="font-mono text-emerald-700 font-black">[[ rc.items ? rc.items.length : 0 ]]</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <table class="w-full text-xs text-right">
+                                    <thead class="text-[10px] text-slate-400 uppercase font-black bg-slate-50/80">
+                                        <tr>
+                                            <th class="p-2">[[ isArabic ? 'الصنف المستلم' : 'Material' ]]</th>
+                                            <th class="p-2 text-center w-28">[[ isArabic ? 'الكمية المستلمة' : 'Qty Received' ]]</th>
+                                            <th class="p-2 text-center w-36">[[ isArabic ? 'الرف / الموقع' : 'Storage Bin' ]]</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="(it, iIdx) in (rc.items || [])" :key="iIdx">
+                                            <td class="p-2 font-bold text-slate-800">
+                                                <span>[[ it.material_name || ('الصنف #' + it.material) ]]</span>
+                                                <span v-if="it.material_sku" class="mr-2 text-[10px] text-blue-600 font-mono bg-blue-50 px-1 rounded">[[ it.material_sku ]]</span>
+                                            </td>
+                                            <td class="p-2 text-center font-black text-emerald-600 font-mono">
+                                                [[ it.quantity ]]
+                                            </td>
+                                            <td class="p-2 text-center">
+                                                <span class="px-2 py-0.5 bg-slate-100 rounded-lg text-[10px] font-mono text-slate-700 font-bold">
+                                                    <i class="fas fa-layer-group text-slate-400 mr-1"></i>[[ it.storage_bin_code || it.storage_bin || '-' ]]
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 6: Linked Invoices / Bills (فواتير المشتريات المرتبطة بأمر الشراء) -->
+                <div v-show="forms.po.activeTab === 'invoices'" class="space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+                        <div class="p-4 bg-slate-50 border-b flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-file-invoice-dollar text-blue-600"></i>
+                                <h4 class="font-bold text-xs text-slate-800">[[ isArabic ? 'فواتير المشتريات الصادرة لأمر التوريد هذا' : 'Vendor Bills Linked to this PO' ]]</h4>
+                            </div>
+                            <button type="button" 
+                                    v-if="['RELEASED', 'released', 'APPROVED', 'approved', 'RECEIVED', 'received'].includes(forms.po.status)"
+                                    @click="openPurchaseInvoiceForPO(forms.po)" 
+                                    class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fas fa-plus"></i>
+                                <span>[[ isArabic ? 'إصدار فاتورة شراء جديدة' : 'Create New Bill' ]]</span>
+                            </button>
+                        </div>
+
+                        <div v-if="!getPOInvoices(forms.po.id) || getPOInvoices(forms.po.id).length === 0" class="py-12 text-center text-slate-400">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-500 flex items-center justify-center mx-auto mb-3">
+                                <i class="fas fa-file-invoice text-2xl"></i>
+                            </div>
+                            <p class="text-sm font-bold text-slate-700">[[ isArabic ? 'لم يتم إصدار أي فواتير شراء لهذا الأمر حتى الآن' : 'No bills issued for this PO yet' ]]</p>
+                            <p class="text-[10px] text-slate-400 mt-1">[[ isArabic ? 'اضغط على زر "إنشاء فاتورة شراء" أعلاه لإنشاء فاتورة مشتريات بناءً على الكميات المستلمة في المخزن' : 'Click "Create Bill" above to generate an invoice based on received quantities' ]]</p>
+                        </div>
+
+                        <div v-else class="divide-y divide-slate-100">
+                            <div v-for="inv in getPOInvoices(forms.po.id)" :key="inv.id" class="p-4 hover:bg-slate-50/50 transition-all flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center font-bold text-sm">
+                                        <i class="fas fa-receipt"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="font-mono font-black text-xs text-blue-700">[[ inv.invoice_number || ('INV-#' + inv.id) ]]</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                                                  :class="inv.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'">
+                                                [[ inv.status || 'UNPAID' ]]
+                                            </span>
+                                        </div>
+                                        <span class="text-[11px] text-slate-400 font-bold block mt-0.5">
+                                            <i class="far fa-calendar-alt mr-1"></i> [[ inv.bill_date || inv.date || '-' ]]
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="text-right">
+                                        <span class="text-[10px] text-slate-400 font-bold uppercase block">[[ isArabic ? 'إجمالي الفاتورة' : 'Total Amount' ]]</span>
+                                        <span class="font-black text-sm text-slate-900 font-mono">[[ formatCurrency ? formatCurrency(inv.grand_total || inv.total_amount) : (inv.grand_total || inv.total_amount) ]]</span>
+                                    </div>
+                                    <button type="button" @click="openPurchaseInvoiceDetails(inv)" class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs">
+                                        <i class="fas fa-file-invoice text-blue-600"></i>
+                                        <span>[[ isArabic ? 'استعراض الفاتورة والقيود' : 'View Bill & GL' ]]</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chatter & Collaboration Component -->
+                <div v-if="forms.po.id" class="mt-8 border-t border-slate-200 pt-6">
+                    {% include "components/odoo_chatter.html" %}
+                </div>
+
+            </div>
+
+            <div v-if="modalType === 'pr'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-5 rounded-3xl border border-slate-100">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">رقم طلب الشراء</label>
+                        <input type="text" v-model="forms.pr.pr_number" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-mono font-bold text-blue-700 outline-none" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">عنوان الطلب</label>
+                        <input type="text" v-model="forms.pr.title" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: طلب شراء أصناف للمخزن الرئيسي" required>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">القسم الطالب</label>
+                        <input type="text" v-model="forms.pr.requesting_department" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مثال: قسم المشتريات / المخازن">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                    <table class="w-full text-right text-sm">
+                        <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                            <tr>
+                                <th class="p-4">الصنف المطلوب (Item)</th>
+                                <th class="p-4 text-center w-36">الكمية المطلوبة</th>
+                                <th class="p-4 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="(line, index) in forms.pr.lines" :key="index" class="group">
+                                <td class="p-3">
+                                    <select v-model="line.material" class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-blue-200 rounded-lg p-2.5 text-xs font-bold transition-all" required>
+                                        <option value="">اختر الصنف...</option>
+                                        <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
+                                    </select>
+                                </td>
+                                <td class="p-3">
+                                    <input type="number" v-model="line.quantity" class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-blue-200 rounded-lg p-2.5 text-center font-bold text-xs outline-none" step="any" required>
+                                </td>
+                                <td class="p-3 text-center">
+                                    <button @click.prevent="forms.pr.lines.splice(index, 1)" class="text-slate-300 hover:text-red-500 transition-colors">
+                                        <i class="fas fa-times-circle"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button @click.prevent="forms.pr.lines.push({ material: '', quantity: 1 })" class="w-full py-3 bg-slate-50 text-slate-500 text-xs font-bold hover:bg-slate-100 hover:text-blue-600 transition-all border-t border-dashed border-slate-200">
+                        <i class="fas fa-plus-circle mr-1"></i> إضافة صنف جديد إلى طلب الشراء
+                    </button>
+                </div>
+            </div>
+
+            <!-- RFQ: طلب تقديم عروض أسعار للموردين -->
+            <div v-if="modalType === 'rfq'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-900/50 p-5 rounded-3xl border border-slate-200 dark:border-white/10">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'رقم RFQ' : 'RFQ #' ]]</label>
+                        <input type="text" v-model="forms.rfq.rfq_number" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-3 text-sm font-mono font-bold text-blue-700 dark:text-blue-400 outline-none" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'طلب الشراء المرتبط (PR)' : 'Linked PR' ]]</label>
+                        <select v-model="forms.rfq.pr" @change="onRFQPRSelected" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-3 text-xs font-bold text-slate-800 dark:text-white outline-none">
+                            <option value="">[[ isArabic ? 'بدون ربط (طلب أسعار مباشر)' : 'Direct RFQ (No PR)' ]]</option>
+                            <option v-for="pr in purchase_requisitions" :key="pr.id" :value="pr.id">
+                                [[ pr.requisition_number || ('PR #' + pr.id) ]] - [[ pr.title || pr.requesting_department || '' ]] ([[ pr.status ]])
+                            </option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'العنوان / الغرض' : 'Title' ]]</label>
+                        <input type="text" v-model="forms.rfq.title" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-3 text-sm font-bold text-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none" :placeholder="isArabic ? 'طلب تقديم عروض أسعار' : 'Request for Quotation'" required>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'آخر موعد للتقديم' : 'Deadline' ]]</label>
+                        <input type="date" v-model="forms.rfq.deadline" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-3 text-sm font-bold text-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Vendors to Invite Checklist -->
+                <div class="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-3xl border border-slate-200 dark:border-white/10">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="block text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fas fa-truck text-blue-600"></i>
+                            <span>[[ isArabic ? 'الموردون المدعوون لتقديم العروض' : 'Invited Vendors' ]]</span>
+                        </label>
+                        <span class="text-[10px] font-bold text-slate-400">[[ (forms.rfq.vendors || []).length ]] [[ isArabic ? 'مورد محدد' : 'vendors selected' ]]</span>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 max-h-36 overflow-y-auto p-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/10">
+                        <label v-for="v in vendors" :key="v.id" class="flex items-center gap-2 p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                            <input type="checkbox" :value="v.id" v-model="forms.rfq.vendors" class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4">
+                            <span class="truncate">[[ v.name ]]</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- RFQ Items Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-100 dark:border-white/10 flex justify-between items-center bg-slate-50/50 dark:bg-white/[0.02]">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-boxes-stacked text-blue-600"></i>
+                            <h4 class="font-black text-xs text-slate-800 dark:text-white uppercase tracking-wider">
+                                [[ isArabic ? 'الأصناف والكميات المطلوبة للتسعير' : 'Items & Quantities for Quotation' ]]
+                            </h4>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                                [[ forms.rfq.lines ? forms.rfq.lines.filter(l => l.selected !== false).length : 0 ]] [[ isArabic ? 'صنف محدد' : 'items' ]]
+                            </span>
+                        </div>
+                        <div v-if="forms.rfq.pr" class="flex items-center gap-2">
+                            <button type="button" @click="toggleAllRFQLines(true)" class="px-2.5 py-1 text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg transition-colors">
+                                [[ isArabic ? 'تحديد الكل' : 'Select All' ]]
+                            </button>
+                            <button type="button" @click="toggleAllRFQLines(false)" class="px-2.5 py-1 text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg transition-colors">
+                                [[ isArabic ? 'إلغاء التحديد' : 'Deselect All' ]]
+                            </button>
+                        </div>
+                    </div>
+
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                            <tr>
+                                <th v-if="forms.rfq.pr" class="p-3 text-center w-14">
+                                    [[ isArabic ? 'طلب' : 'Include' ]]
+                                </th>
+                                <th class="p-3 text-right">[[ isArabic ? 'الصنف والمواصفات' : 'Material / Description' ]]</th>
+                                <th class="p-3 text-center w-32">[[ isArabic ? 'الكمية المطلوبة' : 'Quantity' ]]</th>
+                                <th class="p-3 text-center w-36">[[ isArabic ? 'السعر التقديري (اختياري)' : 'Target Price' ]]</th>
+                                <th v-if="!forms.rfq.pr" class="p-3 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                            <tr v-for="(line, idx) in forms.rfq.lines" :key="idx" :class="line.selected === false ? 'opacity-40 bg-slate-50/50' : ''">
+                                <td v-if="forms.rfq.pr" class="p-3 text-center">
+                                    <input type="checkbox" v-model="line.selected" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                </td>
+                                <td class="p-2.5">
+                                    <!-- If linked to PR, display the PR material read-only with SKU -->
+                                    <div v-if="forms.rfq.pr" class="flex items-center gap-2">
+                                        <span class="font-mono text-xs font-black text-blue-600">[[ line.material_sku || (materials_list.find(m => m.id === line.material)?.sku) || '-' ]]</span>
+                                        <span class="font-bold text-xs text-slate-800 dark:text-white">[[ line.material_name || (materials_list.find(m => m.id === line.material)?.name) || 'Item' ]]</span>
+                                    </div>
+                                    <!-- If manual RFQ, allow selecting material from database -->
+                                    <select v-else v-model="line.material" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs font-bold text-slate-800 dark:text-white outline-none" required>
+                                        <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
+                                        <option v-for="m in materials_list" :key="m.id" :value="m.id">[[ m.sku ]] - [[ m.name ]]</option>
+                                    </select>
+                                </td>
+                                <td class="p-2.5 text-center">
+                                    <input type="number" step="any" v-model="line.quantity" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs text-center font-black outline-none" required>
+                                </td>
+                                <td class="p-2.5 text-center">
+                                    <input type="number" step="0.01" v-model="line.target_price" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs text-center font-bold outline-none" placeholder="0.00">
+                                </td>
+                                <td v-if="!forms.rfq.pr" class="p-2.5 text-center">
+                                    <button type="button" @click="forms.rfq.lines.splice(idx, 1)" class="text-slate-300 hover:text-red-500">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr v-if="!forms.rfq.lines || forms.rfq.lines.length === 0">
+                                <td colspan="5" class="py-6 text-center text-slate-400 text-xs font-bold">
+                                    [[ isArabic ? 'لا توجد أصناف مضافة. اختر طلب شراء لتحميل الأصناف أو أضف صنفاً يدوياً.' : 'No items. Select a PR or add items manually.' ]]
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button v-if="!forms.rfq.pr" type="button" @click="forms.rfq.lines.push({ selected: true, material: '', quantity: 1, target_price: 0 })" class="w-full py-3 bg-slate-50 dark:bg-slate-800/50 text-slate-500 text-xs font-bold hover:bg-slate-100 transition-all border-t border-dashed border-slate-200 dark:border-white/10">
+                        <i class="fas fa-plus-circle mr-1"></i> [[ isArabic ? 'إضافة صنف لطلب عروض الأسعار' : 'Add Item' ]]
+                    </button>
+                </div>
+            </div>
+
+            <!-- SQ: تسجيل عرض سعر مورد (Supplier Quotation) -->
+            <div v-if="modalType === 'sq'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 dark:bg-slate-900/50 p-5 rounded-3xl border border-slate-200 dark:border-white/10">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'طلب الأسعار (RFQ)' : 'RFQ Ref' ]]</label>
+                        <select v-model="forms.sq.rfq" @change="onSQRFQSelected" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white outline-none" required>
+                            <option value="">[[ isArabic ? 'اختر طلب الأسعار...' : 'Select RFQ...' ]]</option>
+                            <option v-for="r in rfqs" :key="r.id" :value="r.id">[[ r.rfq_number ]] - [[ r.notes || r.title || 'RFQ' ]]</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'المورد مقدم العرض' : 'Vendor' ]]</label>
+                        <select v-model="forms.sq.vendor" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white outline-none" required>
+                            <option value="">[[ isArabic ? 'اختر المورد...' : 'Select Vendor...' ]]</option>
+                            <option v-for="v in vendors" :key="v.id" :value="v.id" v-text="v.name"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'صلاحية العرض حتى' : 'Valid Until' ]]</label>
+                        <input type="date" v-model="forms.sq.valid_until" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-700 dark:text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'مدة التوريد (أيام)' : 'Lead Time (Days)' ]]</label>
+                        <input type="number" min="1" v-model="forms.sq.delivery_lead_time_days" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-700 dark:text-white outline-none" placeholder="1">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-200 dark:border-white/10">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                            <i class="fas fa-file-pdf text-rose-500 mr-1"></i> [[ isArabic ? 'إرفاق عرض السعر الرسمي (PDF)' : 'Attach Vendor Quote (PDF)' ]]
+                        </label>
+                        <input type="file" @change="onSQFileSelected" accept=".pdf,application/pdf" class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 file:cursor-pointer">
+                        <div v-if="forms.sq.attachment" class="mt-2">
+                            <a :href="forms.sq.attachment" target="_blank" class="text-xs text-rose-600 font-bold hover:underline flex items-center gap-1.5">
+                                <i class="fas fa-external-link-alt"></i> [[ isArabic ? 'عرض ملف العرض المرفق حالياً' : 'View Current Attached PDF' ]]
+                            </a>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'ملاحظات العرض' : 'Quotation Notes' ]]</label>
+                        <input type="text" v-model="forms.sq.notes" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-700 dark:text-white outline-none" placeholder="أي شروط خاصة أو ملاحظات...">
+                    </div>
+                </div>
+
+                <!-- SQ Items Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+                    <div class="p-4 border-b border-slate-100 dark:border-white/10 flex justify-between items-center bg-slate-50/50 dark:bg-white/[0.02]">
+                        <h4 class="font-black text-xs text-slate-800 dark:text-white uppercase tracking-wider flex items-center gap-2">
+                            <i class="fas fa-file-invoice-dollar text-blue-600"></i>
+                            <span>[[ isArabic ? 'تسعير الأصناف المطلوبة في هذا الـ RFQ' : 'Quoted Items & Pricing' ]]</span>
+                        </h4>
+                        <span class="text-xs font-black text-blue-700 dark:text-blue-400">
+                            [[ isArabic ? 'إجمالي العرض:' : 'Total:' ]] [[ ((forms.sq.lines || []).reduce((acc, l) => acc + (parseFloat(l.quantity || 0) * parseFloat(l.unit_price || 0)), 0)).toLocaleString() ]] [[ getCurrency() ]]
+                        </span>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                            <tr>
+                                <th class="p-3 text-right">[[ isArabic ? 'الصنف والمواصفات' : 'Material' ]]</th>
+                                <th class="p-3 text-center w-28">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
+                                <th class="p-3 text-center w-36">[[ isArabic ? 'سعر الوحدة المعروض' : 'Unit Price' ]]</th>
+                                <th class="p-3 text-left w-36">[[ isArabic ? 'إجمالي البند' : 'Total' ]]</th>
+                                <th v-if="!forms.sq.rfq" class="p-3 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                            <tr v-for="(line, idx) in forms.sq.lines" :key="idx">
+                                <td class="p-2.5">
+                                    <div v-if="forms.sq.rfq && (line.material_name || line.material_sku)" class="flex items-center gap-2">
+                                        <span class="font-mono text-xs font-black text-blue-600">[[ line.material_sku || (materials_list.find(m => m.id === line.material)?.sku) ]]</span>
+                                        <span class="font-bold text-xs text-slate-800 dark:text-white">[[ line.material_name || (materials_list.find(m => m.id === line.material)?.name) ]]</span>
+                                    </div>
+                                    <select v-else v-model="line.material" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs font-bold text-slate-800 dark:text-white outline-none" required>
+                                        <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
+                                        <option v-for="m in materials_list" :key="m.id" :value="m.id">[[ m.sku ]] - [[ m.name ]]</option>
+                                    </select>
+                                </td>
+                                <td class="p-2.5 text-center">
+                                    <input type="number" step="any" v-model="line.quantity" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs text-center font-black outline-none" required>
+                                </td>
+                                <td class="p-2.5 text-center">
+                                    <input type="number" step="0.01" v-model="line.unit_price" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl p-2 text-xs text-center font-black outline-none" placeholder="0.00" required>
+                                </td>
+                                <td class="p-2.5 text-left font-black text-slate-900 dark:text-white font-mono">
+                                    [[ ((parseFloat(line.quantity || 0) * parseFloat(line.unit_price || 0)) || 0).toLocaleString() ]]
+                                </td>
+                                <td v-if="!forms.sq.rfq" class="p-2.5 text-center">
+                                    <button type="button" @click="forms.sq.lines.splice(idx, 1)" class="text-slate-300 hover:text-red-500">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button v-if="!forms.sq.rfq" type="button" @click="forms.sq.lines.push({ material: '', quantity: 1, unit_price: 0 })" class="w-full py-3 bg-slate-50 dark:bg-slate-800/50 text-slate-500 text-xs font-bold hover:bg-slate-100 transition-all border-t border-dashed border-slate-200 dark:border-white/10">
+                        <i class="fas fa-plus-circle mr-1"></i> [[ isArabic ? 'إضافة صنف جديد لعرض السعر' : 'Add Item' ]]
+                    </button>
+                </div>
+            </div>
+
+            <!-- Matrix: مصفوفة المقارنة والترسية (Comparison Matrix) -->
+            <div v-if="modalType === 'matrix'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-900/50 p-5 rounded-3xl border border-slate-200 dark:border-white/10">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'طلب الأسعار المستهدف (RFQ)' : 'Target RFQ' ]]</label>
+                        <select v-model="forms.matrix.rfq" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white outline-none" required>
+                            <option value="">[[ isArabic ? 'اختر طلب الأسعار...' : 'Select RFQ...' ]]</option>
+                            <option v-for="r in rfqs" :key="r.id" :value="r.id">[[ r.rfq_number ]] - [[ r.title ]]</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'عنوان المفاضلة والمقارنة' : 'Matrix Title' ]]</label>
+                        <input type="text" v-model="forms.matrix.title" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-700 dark:text-white outline-none" placeholder="مقارنة عروض التوريد">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'المورد الفائز المقترح (اختياري)' : 'Awarded Vendor' ]]</label>
+                        <select v-model="forms.matrix.winning_vendor" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white outline-none">
+                            <option value="">[[ isArabic ? '-- سيتم التحديد لاحقاً --' : 'Select later' ]]</option>
+                            <option v-for="v in vendors" :key="v.id" :value="v.id" v-text="v.name"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Side-by-Side Quotation Comparison Section -->
+                <div v-if="forms.matrix.rfq" class="space-y-4">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-sm">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-slate-800 dark:text-white">
+                                    [[ isArabic ? 'جدول المقارنة الفنية والمالية بين العروض' : 'Technical & Commercial Comparison Matrix' ]]
+                                </h4>
+                                <p class="text-[11px] font-semibold text-slate-400">
+                                    [[ isArabic ? 'مقارنة مباشرة بين أسعار الموردين وشروط السداد وفترات التوريد' : 'Direct side-by-side comparison of supplier quotes, payment terms and lead times' ]]
+                                </p>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-full text-xs font-black border border-blue-200 dark:border-blue-800">
+                            [[ getQuotationsForRFQ(forms.matrix.rfq).length ]] [[ isArabic ? 'عروض مستلمة' : 'Quotes' ]]
+                        </span>
+                    </div>
+
+                    <!-- Side-by-side comparison cards -->
+                    <div v-if="getQuotationsForRFQ(forms.matrix.rfq).length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id"
+                             :class="forms.matrix.winning_vendor == q.vendor ? 'border-2 border-blue-600 bg-blue-50/20 dark:bg-blue-950/30 shadow-md shadow-blue-500/10' : 'border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-white/20'"
+                             class="rounded-2xl p-4 transition-all relative flex flex-col justify-between">
+                            
+                            <!-- Winner Badge if selected -->
+                            <div v-if="forms.matrix.winning_vendor == q.vendor" class="absolute -top-3 start-4 px-3 py-0.5 bg-blue-600 text-white rounded-full text-[10px] font-black uppercase tracking-wider shadow-sm flex items-center gap-1">
+                                <i class="fas fa-check-circle"></i>
+                                <span>[[ isArabic ? 'العرض الفائز المختار' : 'Awarded Winner' ]]</span>
+                            </div>
+
+                            <div>
+                                <!-- Vendor & Quote Ref -->
+                                <div class="flex items-start justify-between gap-2 mb-3 pt-1">
+                                    <div>
+                                        <span class="text-[10px] font-mono font-bold text-blue-600 dark:text-blue-400 block">[[ q.quotation_number || ('SQ #' + q.id) ]]</span>
+                                        <h5 class="text-sm font-black text-slate-800 dark:text-white">
+                                            [[ q.vendor_name || (vendors.find(v => v.id === q.vendor)?.name) || (isArabic ? 'مورد غير محدد' : 'Unknown Vendor') ]]
+                                        </h5>
+                                    </div>
+                                    <a v-if="q.attachment" :href="q.attachment" target="_blank" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition-colors" :title="isArabic ? 'عرض ملف العرض الرسمي' : 'View PDF'">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                </div>
+
+                                <!-- Key Criteria List -->
+                                <div class="space-y-2.5 text-xs bg-slate-50 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-100 dark:border-white/5 mb-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-400 font-bold">[[ isArabic ? 'القيمة الإجمالية:' : 'Total Price:' ]]</span>
+                                        <span class="font-mono font-black text-slate-900 dark:text-white text-sm">
+                                            [[ formatCurrency ? formatCurrency(q.total_amount) : q.total_amount ]]
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-400 font-bold">[[ isArabic ? 'مدة التوريد:' : 'Lead Time:' ]]</span>
+                                        <span class="font-bold text-slate-700 dark:text-slate-200">
+                                            [[ q.delivery_lead_time_days || 1 ]] [[ isArabic ? 'أيام' : 'days' ]]
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-slate-400 font-bold">[[ isArabic ? 'شروط السداد:' : 'Payment Terms:' ]]</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                                            [[ q.payment_terms || 'CASH' ]]
+                                        </span>
+                                    </div>
+                                    <div v-if="q.valid_until" class="flex items-center justify-between">
+                                        <span class="text-slate-400 font-bold">[[ isArabic ? 'صلاحية العرض:' : 'Validity:' ]]</span>
+                                        <span class="font-mono text-slate-600 dark:text-slate-300 text-[11px]">[[ q.valid_until ]]</span>
+                                    </div>
+                                    <div v-if="q.notes" class="pt-1 border-t border-slate-200 dark:border-white/5 text-[11px] text-slate-500 italic">
+                                        "[[ q.notes ]]"
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Award Selection Action -->
+                            <button type="button" 
+                                    @click="forms.matrix.winning_vendor = q.vendor; forms.matrix.title = (isArabic ? 'ترسية طلب الأسعار على ' : 'Awarded to ') + (q.vendor_name || (vendors.find(v => v.id === q.vendor)?.name || ''))"
+                                    :class="forms.matrix.winning_vendor == q.vendor ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-blue-900/30'"
+                                    class="w-full py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-1.5">
+                                <i :class="forms.matrix.winning_vendor == q.vendor ? 'fa-check-circle' : 'fa-hand-pointer'" class="fas"></i>
+                                <span>[[ forms.matrix.winning_vendor == q.vendor ? (isArabic ? 'تم اختيار هذا العرض للترسية' : 'Selected for Award') : (isArabic ? 'ترسية على هذا العرض' : 'Award this Quote') ]]</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Comparison Table View (Detailed side-by-side) -->
+                    <div v-if="getQuotationsForRFQ(forms.matrix.rfq).length > 1" class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 mt-3">
+                        <table class="w-full text-sm text-right" :dir="isArabic ? 'rtl' : 'ltr'">
+                            <thead class="bg-slate-100 dark:bg-white/[0.04] text-[10px] font-black uppercase text-slate-500 border-b border-slate-200 dark:border-white/10">
+                                <tr>
+                                    <th class="py-2.5 px-4 text-slate-400">[[ isArabic ? 'معيار المقارنة / البند' : 'Comparison Criteria' ]]</th>
+                                    <th v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center"
+                                        :class="forms.matrix.winning_vendor == q.vendor ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 font-black' : ''">
+                                        [[ q.vendor_name || (vendors.find(v => v.id === q.vendor)?.name) ]]
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-white/5 text-xs">
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'رقم العرض (Quote Ref)' : 'Quote Ref' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center font-mono font-bold text-blue-600">
+                                        [[ q.quotation_number || ('SQ #' + q.id) ]]
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'السعر الإجمالي المقدم' : 'Offered Total' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center font-mono font-black text-sm text-slate-900 dark:text-white">
+                                        [[ formatCurrency ? formatCurrency(q.total_amount) : q.total_amount ]]
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'فترة التوريد (أيام)' : 'Delivery Lead Time' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center font-bold text-slate-700 dark:text-slate-300">
+                                        [[ q.delivery_lead_time_days || 1 ]] [[ isArabic ? 'يوم' : 'days' ]]
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'شروط السداد والدفع' : 'Payment Terms' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center">
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-black bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200">
+                                            [[ q.payment_terms || 'CASH' ]]
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'تاريخ الصلاحية' : 'Valid Until' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center font-mono text-slate-600 dark:text-slate-400">
+                                        [[ q.valid_until || '-' ]]
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'ملف العرض الرسمي' : 'Attachment' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center">
+                                        <a v-if="q.attachment" :href="q.attachment" target="_blank" class="inline-flex items-center gap-1 text-rose-600 hover:underline font-bold text-xs">
+                                            <i class="fas fa-file-pdf"></i> PDF
+                                        </a>
+                                        <span v-else class="text-slate-300 font-bold">-</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-4 font-bold text-slate-500">[[ isArabic ? 'قرار الترسية' : 'Award Decision' ]]</td>
+                                    <td v-for="q in getQuotationsForRFQ(forms.matrix.rfq)" :key="q.id" class="py-2.5 px-4 text-center">
+                                        <button type="button" 
+                                                @click="forms.matrix.winning_vendor = q.vendor; forms.matrix.title = (isArabic ? 'ترسية طلب الأسعار على ' : 'Awarded to ') + (q.vendor_name || (vendors.find(v => v.id === q.vendor)?.name || ''))"
+                                                :class="forms.matrix.winning_vendor == q.vendor ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-blue-50 text-slate-700'"
+                                                class="px-3 py-1 rounded-lg text-[10px] font-black transition-all">
+                                            [[ forms.matrix.winning_vendor == q.vendor ? (isArabic ? 'الفائز المختار' : 'Awarded') : (isArabic ? 'اختيار' : 'Select') ]]
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Empty Quotes state -->
+                    <div v-if="getQuotationsForRFQ(forms.matrix.rfq).length === 0" class="py-8 px-4 text-center bg-slate-50 dark:bg-white/[0.02] rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
+                        <i class="fas fa-inbox text-3xl text-slate-300 dark:text-slate-600 mb-2 block"></i>
+                        <h5 class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                            [[ isArabic ? 'لا توجد عروض أسعار مسجلة لهذا الطلب حتى الآن' : 'No supplier quotes recorded for this RFQ yet' ]]
+                        </h5>
+                        <p class="text-[11px] text-slate-400 mb-3">
+                            [[ isArabic ? 'يمكنك إضافة عروض الموردين أولاً لإجراء المقارنة والمفاضلة' : 'Add supplier quotes first to perform evaluation and comparison' ]]
+                        </p>
+                        <button type="button" @click="openModal('sq', { rfq_id: forms.matrix.rfq })" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-all inline-flex items-center gap-1.5">
+                            <i class="fas fa-plus"></i>
+                            <span>[[ isArabic ? 'إضافة عرض سعر للمورد' : 'Add Vendor Quote' ]]</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Empty RFQ Selection state -->
+                <div v-else class="py-8 px-4 text-center bg-slate-50 dark:bg-white/[0.02] rounded-2xl border border-dashed border-slate-200 dark:border-white/10">
+                    <i class="fas fa-tasks text-3xl text-blue-500/50 mb-2 block"></i>
+                    <h5 class="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        [[ isArabic ? 'يرجى اختيار طلب الأسعار (RFQ) لعرض مصفوفة المقارنة الفورية' : 'Please select an RFQ to view the live comparison matrix' ]]
+                    </h5>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">[[ isArabic ? 'مبررات الترسية والتقييم الفني والمالي' : 'Evaluation Notes' ]]</label>
+                    <textarea v-model="forms.matrix.notes" rows="3" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl p-3 text-xs font-semibold text-slate-700 dark:text-white outline-none" placeholder="تم تقييم العروض واختيار العرض الأنسب فنياً ومالياً..."></textarea>
+                </div>
+            </div>
+
+            <div v-if="modalType === 'rtv'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-5 rounded-3xl border border-slate-100">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">رقم إذن المرتجع (RTV)</label>
+                        <input type="text" v-model="forms.rtv.return_number" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-mono font-bold text-rose-700 outline-none" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">المورد</label>
+                        <select v-model="forms.rtv.vendor" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-rose-500 outline-none">
+                            <option value="">اختر المورد...</option>
+                            <option v-for="v in vendors" :key="v.id" :value="v.id" v-text="v.name"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">سبب الإرجاع</label>
+                        <input type="text" v-model="forms.rtv.notes" class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-rose-500 outline-none" placeholder="تالف / غير مطابق للمواصفات">
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="modalType === 'view_po'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                <div class="bg-gradient-to-r from-slate-900 to-blue-950 p-6 rounded-3xl text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-2xl font-black text-emerald-400 font-mono">[[ forms.po.po_number ]]</span>
+                            <span :class="{'bg-rose-500/20 text-rose-300 border-rose-500/30': forms.po.status === 'draft' || forms.po.status === 'DRAFT', 'bg-amber-500/20 text-amber-300 border-amber-500/30': forms.po.status === 'CONFIRMED' || forms.po.status === 'confirmed', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30': forms.po.status === 'RECEIVED' || forms.po.status === 'received'}" class="px-3 py-1 rounded-full text-xs font-bold uppercase border">
+                                [[ forms.po.status ]]
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 font-bold mt-2">
+                            <i class="fas fa-building text-blue-400 mr-1"></i> [[ isArabic ? 'المورد:' : 'Vendor:' ]] [[ forms.po.vendor_name || 'N/A' ]]
+                            <span class="mx-2">•</span>
+                            <i class="fas fa-calendar text-blue-400 mr-1"></i> [[ forms.po.date ]]
+                        </p>
+                    </div>
+                    <div class="text-left bg-white/5 p-4 rounded-2xl border border-white/10">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">[[ isArabic ? 'إجمالي أمر الشراء' : 'Total PO Amount' ]]</span>
+                        <span class="text-2xl font-black text-emerald-400 font-mono">[[ formatCurrency ? formatCurrency(getPOTotalAmount(forms.po)) : getPOTotalAmount(forms.po) ]]</span>
+                    </div>
+                </div>
+
+                <!-- Lines Table -->
+                <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                            <tr>
+                                <th class="p-4 text-right">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                                <th class="p-4 text-center">[[ isArabic ? 'كود الصنف' : 'SKU' ]]</th>
+                                <th class="p-4 text-center">[[ isArabic ? 'الكمية المطلوبة' : 'Ordered Qty' ]]</th>
+                                <th class="p-4 text-center">[[ isArabic ? 'الكمية المستلمة' : 'Received Qty' ]]</th>
+                                <th class="p-4 text-center">[[ isArabic ? 'سعر الوحدة' : 'Unit Cost' ]]</th>
+                                <th class="p-4 text-left">[[ isArabic ? 'الإجمالي' : 'Subtotal' ]]</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="line in (forms.po.lines || [])" :key="line.id" class="hover:bg-slate-50">
+                                <td class="p-3 font-bold text-slate-800">[[ line.material_name || line.material ]]</td>
+                                <td class="p-3 text-center font-mono text-slate-500 text-xs">[[ line.material_sku || '-' ]]</td>
+                                <td class="p-3 text-center font-black">[[ line.quantity ]]</td>
+                                <td class="p-3 text-center font-bold text-emerald-600">[[ line.received_qty || 0 ]]</td>
+                                <td class="p-3 text-center font-bold">[[ formatCurrency ? formatCurrency(line.unit_price) : line.unit_price ]]</td>
+                                <td class="p-3 text-left font-black text-slate-900">[[ formatCurrency ? formatCurrency(line.quantity * line.unit_price) : (line.quantity * line.unit_price) ]]</td>
+                            </tr>
+                            <tr v-if="!forms.po.lines || forms.po.lines.length === 0">
+                                <td colspan="6" class="p-6 text-center text-slate-400 font-bold text-xs">
+                                    [[ isArabic ? 'لا توجد أصناف مسجلة في أمر الشراء هذا' : 'No line items recorded for this PO' ]]
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Actions Footer -->
+                <div class="flex justify-between items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <button type="button" @click="showModal = false" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs transition-all">
+                        [[ isArabic ? 'إغلاق' : 'Close' ]]
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" v-if="forms.po.status === 'draft' || forms.po.status === 'DRAFT'" @click="updatePOStatus(forms.po.id, 'CONFIRMED'); showModal = false;" class="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black text-xs shadow-md transition-all flex items-center gap-2">
+                            <i class="fas fa-check-circle"></i>
+                            <span>[[ isArabic ? 'اعتماد الطلب' : 'Validate PO' ]]</span>
+                        </button>
+                        <button type="button" v-if="forms.po.status === 'CONFIRMED' || forms.po.status === 'confirmed'" @click="showModal = false; openModal('stock_entry', { receipt_type: 'PURCHASE', po: forms.po.id });" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-black text-xs shadow-md transition-all flex items-center gap-2">
+                            <i class="fas fa-box-open"></i>
+                            <span>[[ isArabic ? 'إنشاء إذن استلام' : 'Receive Goods' ]]</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+

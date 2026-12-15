@@ -1,0 +1,297 @@
+            <div v-if="modalType === 'vendor'" class="space-y-6">
+                <!-- Identity & Classification Banner -->
+                <div class="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-blue-500/10 border border-emerald-500/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-emerald-500/20">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-emerald-700 uppercase tracking-widest">
+                                [[ isArabic ? 'ملف المورد الذكي' : 'Smart Vendor Master' ]]
+                            </div>
+                            <div class="text-xs text-slate-500 font-medium">
+                                [[ isArabic ? 'ملف تجاري وتشغيلي وائتماني متكامل للمورد' : 'Integrated Commercial & Financial Profile' ]]
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-slate-400">[[ isArabic ? 'الكود:' : 'Code:' ]]</span>
+                        <span class="font-mono font-black text-sm bg-white px-3 py-1 rounded-xl border border-slate-200 text-slate-800 shadow-sm">
+                            [[ forms.vendor.code || 'Auto-generated' ]]
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Basic Info: Name, Type, Group -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'اسم المورد / الشركة *' : 'Vendor / Company Name *' ]]
+                        </label>
+                        <input type="text" v-model="forms.vendor.name" required
+                               placeholder="e.g. Al-Marai Supplies Co." 
+                               class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all shadow-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'كود المورد' : 'Vendor Code' ]]
+                        </label>
+                        <input type="text" v-model="forms.vendor.code"
+                               placeholder="V-1001" 
+                               class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'نوع الكيان (Entity Type)' : 'Entity Type' ]]
+                        </label>
+                        <select v-model="forms.vendor.vendor_type" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all shadow-sm">
+                            <option value="COMPANY">[[ isArabic ? 'شركة / مؤسسة (Company)' : 'Company' ]]</option>
+                            <option value="INDIVIDUAL">[[ isArabic ? 'فرد / تاجر حر (Individual)' : 'Individual' ]]</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'تصنيف المورد (Supplier Group)' : 'Supplier Group' ]]
+                        </label>
+                        <select v-model="forms.vendor.vendor_group" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all shadow-sm">
+                            <option value="Local">[[ isArabic ? 'مورد محلي (Local)' : 'Local' ]]</option>
+                            <option value="International">[[ isArabic ? 'مورد دولي / استيراد (International)' : 'International' ]]</option>
+                            <option value="Raw Material">[[ isArabic ? 'مواد خام وإنتاج (Raw Material)' : 'Raw Material' ]]</option>
+                            <option value="Services">[[ isArabic ? 'خدمات وصيانة (Services)' : 'Services' ]]</option>
+                            <option value="Distributor">[[ isArabic ? 'موزع معتمد (Distributor)' : 'Distributor' ]]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tax & Contact Info -->
+                <div class="border-t border-slate-100 pt-4">
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <i class="fas fa-address-book text-emerald-500"></i>
+                        <span>[[ isArabic ? 'الضرائب وبيانات التواصل' : 'Tax & Contact Information' ]]</span>
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الرقم الضريبي (VAT / Tax ID)' : 'VAT / Tax ID' ]] <span class="text-rose-500 font-black">*</span>
+                            </label>
+                            <input type="text" v-model="forms.vendor.tax_id" required
+                                   placeholder="e.g. 300000000000003"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                            <span class="text-[10px] text-slate-400 block mt-1">[[ isArabic ? 'حقل مفتاح فريد لمنع تكرار الموردين' : 'Unique key to prevent duplicate suppliers' ]]</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الشخص المسؤول (Contact Person)' : 'Contact Person' ]]
+                            </label>
+                            <input type="text" v-model="forms.vendor.contact_name"
+                                   placeholder="e.g. John Doe"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الهاتف / الجوال' : 'Phone / Mobile' ]]
+                            </label>
+                            <input type="tel" v-model="forms.vendor.phone"
+                                   placeholder="+20 10 000 0000"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'البريد الإلكتروني' : 'Email' ]]
+                            </label>
+                            <input type="email" v-model="forms.vendor.email"
+                                   placeholder="supplier@company.com"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الموقع الإلكتروني' : 'Website' ]]
+                            </label>
+                            <input type="url" v-model="forms.vendor.website"
+                                   placeholder="https://vendor.com"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Address & Country -->
+                <div class="border-t border-slate-100 pt-4">
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <i class="fas fa-map-marker-alt text-rose-500"></i>
+                        <span>[[ isArabic ? 'العنوان والموقع الجغرافي' : 'Address & Location' ]]</span>
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الدولة' : 'Country' ]] <span class="text-rose-500 font-black">*</span>
+                            </label>
+                            <select v-model="forms.vendor.country" @change="onVendorCountryChange()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 bg-white focus:border-emerald-500 outline-none">
+                                <option value="Egypt">[[ isArabic ? 'مصر (Egypt)' : 'Egypt' ]]</option>
+                                <option value="Saudi Arabia">[[ isArabic ? 'المملكة العربية السعودية (Saudi Arabia)' : 'Saudi Arabia' ]]</option>
+                                <option value="United Arab Emirates">[[ isArabic ? 'الإمارات العربية المتحدة (UAE)' : 'United Arab Emirates' ]]</option>
+                                <option value="Kuwait">[[ isArabic ? 'الكويت (Kuwait)' : 'Kuwait' ]]</option>
+                                <option value="Qatar">[[ isArabic ? 'قطر (Qatar)' : 'Qatar' ]]</option>
+                                <option value="Bahrain">[[ isArabic ? 'البحرين (Bahrain)' : 'Bahrain' ]]</option>
+                                <option value="Oman">[[ isArabic ? 'سلطنة عمان (Oman)' : 'Oman' ]]</option>
+                                <option value="Jordan">[[ isArabic ? 'الأردن (Jordan)' : 'Jordan' ]]</option>
+                                <option value="China">[[ isArabic ? 'الصين (China)' : 'China' ]]</option>
+                                <option value="USA">[[ isArabic ? 'الولايات المتحدة (USA)' : 'USA' ]]</option>
+                                <option value="Other">[[ isArabic ? 'دولة أخرى (Other)' : 'Other' ]]</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">[[ isArabic ? 'المدينة' : 'City' ]]</label>
+                            <input type="text" v-model="forms.vendor.city" placeholder="e.g. Cairo / Riyadh"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">[[ isArabic ? 'العنوان التفصيلي' : 'Address' ]]</label>
+                            <input type="text" v-model="forms.vendor.address" placeholder="e.g. Industrial Zone, Street 10"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-800 focus:border-emerald-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financial & Credit Terms -->
+                <div class="border-t border-slate-100 pt-4 bg-slate-50/70 -mx-6 -mb-6 p-6 rounded-b-3xl">
+                    <h4 class="text-xs font-black text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <i class="fas fa-file-invoice-dollar text-blue-500"></i>
+                        <span>[[ isArabic ? 'الشروط المالية والمحاسبية المعتمدة' : 'Financial & Credit Terms' ]]</span>
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'شروط السداد (Payment Terms)' : 'Payment Terms' ]]
+                            </label>
+                            <select v-model="forms.vendor.payment_terms" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 bg-white focus:border-emerald-500 outline-none">
+                                <option value="IMMEDIATE">[[ isArabic ? 'فوري عند الاستلام (Immediate)' : 'Immediate' ]]</option>
+                                <option value="NET 15">NET 15 Days</option>
+                                <option value="NET 30">NET 30 Days</option>
+                                <option value="NET 60">NET 60 Days</option>
+                                <option value="NET 90">NET 90 Days</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'الحد الائتماني (Credit Limit)' : 'Credit Limit' ]]
+                            </label>
+                            <input type="number" step="0.01" v-model.number="forms.vendor.credit_limit"
+                                   placeholder="0.00"
+                                   class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-800 focus:border-emerald-500 outline-none bg-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">
+                                [[ isArabic ? 'عملة التعامل الافتراضية' : 'Default Currency' ]] <span class="text-rose-500 font-black">*</span>
+                            </label>
+                            <select v-model="forms.vendor.currency" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold text-slate-700 bg-white focus:border-emerald-500 outline-none">
+                                <option value="SAR">SAR - ريال سعودي</option>
+                                <option value="EGP">EGP - جنيه مصري</option>
+                                <option value="USD">USD - دولار أمريكي</option>
+                                <option value="EUR">EUR - يورو</option>
+                                <option value="AED">AED - درهم إماراتي</option>
+                                <option value="KWD">KWD - دينار كويتي</option>
+                                <option value="QAR">QAR - ريال قطري</option>
+                                <option value="BHD">BHD - دينار بحريني</option>
+                                <option value="OMR">OMR - ريال عماني</option>
+                                <option value="JOD">JOD - دينار أردني</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 6. CATEGORY / ITEM GROUP MODAL (المجموعات المخزنية) -->
+            <!-- ========================================== -->
+            <div v-if="modalType === 'category'" class="space-y-5">
+                <!-- Identity Banner -->
+                <div class="bg-gradient-to-r from-blue-500/10 via-blue-500/10 to-pink-500/10 border border-blue-500/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-blue-500/20">
+                            <i class="fas fa-folder-tree"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black text-blue-700 uppercase tracking-widest">
+                                [[ isArabic ? 'بطاقة المجموعة المخزنية' : 'Item Group / Category' ]]
+                            </div>
+                            <div class="text-xs text-slate-500 font-medium">
+                                [[ isArabic ? 'تصنيف هرمي وقواعد توجيه الأرفف والمواقع' : 'Hierarchical grouping & putaway strategy' ]]
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black text-slate-400">[[ isArabic ? 'الكود:' : 'Code:' ]]</span>
+                        <span class="font-mono font-black text-sm bg-white px-3 py-1 rounded-xl border border-slate-200 text-slate-800 shadow-sm">
+                            [[ forms.category.code || 'CAT-AUTO' ]]
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Code & Name -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'كود المجموعة *' : 'Category Code *' ]]
+                        </label>
+                        <input type="text" v-model="forms.category.code" required
+                               placeholder="e.g. CAT-RAW"
+                               class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-mono font-bold text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-sm">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'اسم المجموعة / الفئة *' : 'Category Name *' ]]
+                        </label>
+                        <input type="text" v-model="forms.category.name" required
+                               placeholder="e.g. Raw Materials / مواد خام"
+                               class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Parent Category & Putaway Strategy -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'المجموعة الرئيسية (الأب)' : 'Parent Category' ]]
+                        </label>
+                        <select v-model="forms.category.parent" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-sm">
+                            <option :value="null">[[ isArabic ? '-- فئة رئيسية (Root Category) --' : '-- Root Category --' ]]</option>
+                            <option v-for="c in (categories || []).filter(x => !forms.category.id || x.id !== forms.category.id)" :key="c.id" :value="c.id">
+                                [[ c.name ]] ([[ c.code ]])
+                            </option>
+                        </select>
+                        <p class="text-[10px] text-slate-400 mt-1">
+                            [[ isArabic ? 'اختر فئة رئيسية لتكون هذه الفئة فرعية منها، أو اتركها كفئة رئيسية.' : 'Select a parent category to create a sub-category hierarchy.' ]]
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">
+                            [[ isArabic ? 'استراتيجية التخزين (Putaway Strategy)' : 'Putaway Strategy' ]]
+                        </label>
+                        <select v-model="forms.category.default_putaway_strategy" class="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-700 bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-sm">
+                            <option value="fixed">[[ isArabic ? 'الرف الثابت (Fixed Bin) - توجيه الصنف لرف محدد' : 'Fixed Bin - Store in primary bin' ]]</option>
+                            <option value="closest">[[ isArabic ? 'الموقع الأقرب (Closest Location) - للمدخل ومناطق التجهيز' : 'Closest Location' ]]</option>
+                            <option value="fifo">[[ isArabic ? 'الوارد أولاً يصرف أولاً (FIFO) - الأقدم أولاً' : 'FIFO - First In First Out' ]]</option>
+                        </select>
+                        <p class="text-[10px] text-slate-400 mt-1">
+                            [[ isArabic ? 'تحدد كيفية توجيه أصناف هذه الفئة عند الاستلام والتخزين في الرفوف.' : 'Determines how inbound items are routed to warehouse bins.' ]]
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🏗️ Contracting: Project Modal -->

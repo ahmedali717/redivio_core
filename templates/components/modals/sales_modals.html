@@ -1,0 +1,359 @@
+            <div v-if="modalType === 'customer'" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" v-text="isArabic ? 'كود العميل' : 'Code'"></label>
+                        <input v-model="forms.customer.code" type="text" class="w-full border p-2.5 rounded-xl font-mono uppercase" placeholder="CUST-001" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" v-text="isArabic ? 'الرقم الضريبي' : 'Tax ID'"></label>
+                        <input v-model="forms.customer.tax_id" type="text" class="w-full border p-2.5 rounded-xl font-mono" placeholder="100-200-300">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1" v-text="isArabic ? 'اسم العميل' : 'Customer Name'"></label>
+                    <input v-model="forms.customer.name" type="text" class="w-full border p-2.5 rounded-xl" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" v-text="isArabic ? 'البريد الإلكتروني' : 'Email'"></label>
+                        <input v-model="forms.customer.email" type="email" class="w-full border p-2.5 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1" v-text="isArabic ? 'الهاتف' : 'Phone'"></label>
+                        <input v-model="forms.customer.phone" type="tel" placeholder="+20 10 000 0000" class="w-full border p-2.5 rounded-xl font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="modalType === 'salesorder'" class="space-y-6 animate-in zoom-in-95 duration-300">
+                
+                <!-- Odoo-Style Control & Smart Buttons Bar -->
+                <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" 
+                                v-if="forms.salesorder.status === 'DRAFT' && forms.salesorder.id"
+                                @click="updateSOStatus(forms.salesorder.id, 'CONFIRMED')"
+                                class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-check-circle"></i>
+                            <span>[[ isArabic ? 'تأكيد أمر البيع' : 'Confirm Order' ]]</span>
+                        </button>
+
+                        <button type="button" 
+                                v-if="['CONFIRMED', 'SHIPPED'].includes(forms.salesorder.status) && forms.salesorder.id"
+                                @click="startDelivery(forms.salesorder)"
+                                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-truck-loading"></i>
+                            <span>[[ isArabic ? 'إنشاء إذن تسليم' : 'Deliver Items' ]]</span>
+                        </button>
+
+                        <button type="button" 
+                                v-if="['CONFIRMED', 'SHIPPED'].includes(forms.salesorder.status) && forms.salesorder.id"
+                                @click="generateInvoice(forms.salesorder)"
+                                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                            <span>[[ isArabic ? 'إصدار فاتورة' : 'Create Invoice' ]]</span>
+                        </button>
+
+                        <button type="button" 
+                                v-if="forms.salesorder.id"
+                                @click="printSO(forms.salesorder.id)"
+                                class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all flex items-center gap-2">
+                            <i class="fas fa-print"></i>
+                            <span>[[ isArabic ? 'طباعة PDF' : 'Print' ]]</span>
+                        </button>
+                    </div>
+
+                    <!-- Right Side: Smart Buttons & Status Pipeline -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Smart Buttons (Stat Boxes) -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" 
+                                    @click="openSODeliveries(forms.salesorder)"
+                                    :title="isArabic ? 'عرض أذون الصرف المخزني المرتبطة' : 'View Linked Warehouse Deliveries'"
+                                    class="px-3.5 py-1.5 bg-slate-50 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40 border border-slate-200/80 hover:border-emerald-300 dark:border-slate-700 rounded-xl flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-emerald-700 dark:text-slate-300 dark:hover:text-emerald-400 shadow-2xs transition-all cursor-pointer">
+                                <i class="fas fa-truck text-emerald-500 text-[11px]"></i>
+                                <span>[[ forms.salesorder.deliveries_count || (forms.salesorder.deliveries ? forms.salesorder.deliveries.length : 0) ]] [[ isArabic ? 'تسليم' : 'Deliveries' ]]</span>
+                            </button>
+                            <button type="button" 
+                                    @click="openSOInvoices(forms.salesorder)"
+                                    :title="isArabic ? 'عرض فواتير المبيعات المرتبطة' : 'View Linked Sales Invoices'"
+                                    class="px-3.5 py-1.5 bg-slate-50 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/40 border border-slate-200/80 hover:border-blue-300 dark:border-slate-700 rounded-xl flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-blue-700 dark:text-slate-300 dark:hover:text-blue-400 shadow-2xs transition-all cursor-pointer">
+                                <i class="fas fa-file-invoice text-blue-500 text-[11px]"></i>
+                                <span>[[ forms.salesorder.invoices_count || (forms.salesorder.invoices ? forms.salesorder.invoices.length : 0) ]] [[ isArabic ? 'فواتير' : 'Invoices' ]]</span>
+                            </button>
+                        </div>
+
+                        <!-- Status Pipeline Breadcrumb -->
+                        <div class="flex items-center bg-slate-100 p-1 rounded-2xl text-[10px] font-black uppercase tracking-wider">
+                            <span :class="(!forms.salesorder.status || forms.salesorder.status === 'DRAFT') ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-3 py-1 rounded-xl transition-all">
+                                [[ isArabic ? 'مسودة' : 'Draft' ]]
+                            </span>
+                            <i class="fas fa-chevron-left text-[8px] text-slate-300 mx-1"></i>
+                            <span :class="forms.salesorder.status === 'CONFIRMED' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-3 py-1 rounded-xl transition-all">
+                                [[ isArabic ? 'مؤكد' : 'Confirmed' ]]
+                            </span>
+                            <i class="fas fa-chevron-left text-[8px] text-slate-300 mx-1"></i>
+                            <span :class="forms.salesorder.status === 'SHIPPED' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-400'"
+                                  class="px-3 py-1 rounded-xl transition-all">
+                                [[ isArabic ? 'تم الشحن' : 'Shipped' ]]
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Odoo Form Header Card -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'العميل' : 'Customer' ]]</label>
+                            <div class="flex gap-2">
+                                <select v-model="forms.salesorder.customer" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-800 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" required>
+                                    <option value="">[[ isArabic ? 'اختر العميل...' : 'Select Customer...' ]]</option>
+                                    <option v-for="c in customers" :key="c.id" :value="c.id" v-text="c.name"></option>
+                                </select>
+                                <button type="button" @click.prevent="openModal('customer')" class="bg-slate-50 border border-slate-200 text-slate-500 w-9 h-9 rounded-xl hover:text-rose-600 hover:border-rose-200 flex items-center justify-center transition-all">
+                                    <i class="fas fa-plus text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'رقم أمر البيع' : 'SO Number' ]]</label>
+                            <input type="text" v-model="forms.salesorder.so_number" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold text-rose-700 outline-none" readonly>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'تاريخ التسليم المتوقع' : 'Expected Delivery' ]]</label>
+                            <input type="date" v-model="forms.salesorder.delivery_date" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-bold text-slate-700 focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-3 pt-2 border-t border-slate-100 text-xs">
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'رقم أمر شراء العميل (PO Ref)' : 'Customer PO Ref' ]]</label>
+                            <input type="text" v-model="forms.salesorder.customer_po_reference" :placeholder="isArabic ? 'مثال: PO-CUST-889' : 'e.g. PO-889'" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'تاريخ أمر شراء العميل' : 'Customer PO Date' ]]</label>
+                            <input type="date" v-model="forms.salesorder.customer_po_date" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'شروط السداد' : 'Payment Terms' ]]</label>
+                            <select v-model="forms.salesorder.payment_terms" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                <option value="IMMEDIATE">[[ isArabic ? 'سداد فوري (Cash)' : 'Immediate' ]]</option>
+                                <option value="NET 15">Net 15 Days</option>
+                                <option value="NET 30">Net 30 Days</option>
+                                <option value="NET 60">Net 60 Days</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'العملة' : 'Currency' ]]</label>
+                            <div class="flex gap-1 mt-1">
+                                <select v-model="forms.salesorder.currency" class="w-20 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                    <option value="SAR">SAR</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="EGP">EGP</option>
+                                </select>
+                                <input type="number" step="0.0001" v-model="forms.salesorder.exchange_rate" placeholder="Rate" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'شروط الشحن (Incoterms)' : 'Shipping Terms' ]]</label>
+                            <input type="text" v-model="forms.salesorder.shipping_terms" :placeholder="isArabic ? 'تسليم مستودع / Ex-Works' : 'e.g. Ex-Works / Delivered'" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Tabs Navigation (ERPNext & Odoo Style) -->
+                <div class="flex border-b border-slate-200 gap-6 px-2 text-xs font-bold">
+                    <button type="button" 
+                            @click="forms.salesorder.activeTab = 'items'" 
+                            :class="(!forms.salesorder.activeTab || forms.salesorder.activeTab === 'items') ? 'border-b-2 border-rose-600 text-rose-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2">
+                        <i class="fas fa-boxes"></i>
+                        <span>[[ isArabic ? 'البنود والأسعار' : 'Items & Pricing' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.salesorder.activeTab = 'shipping'" 
+                            :class="forms.salesorder.activeTab === 'shipping' ? 'border-b-2 border-rose-600 text-rose-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2">
+                        <i class="fas fa-shipping-fast"></i>
+                        <span>[[ isArabic ? 'بيانات الشحن والعناوين' : 'Shipping & Addresses' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.salesorder.activeTab = 'terms'" 
+                            :class="forms.salesorder.activeTab === 'terms' ? 'border-b-2 border-rose-600 text-rose-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2">
+                        <i class="fas fa-file-contract"></i>
+                        <span>[[ isArabic ? 'الشروط والملاحظات' : 'Terms & Conditions' ]]</span>
+                    </button>
+
+                    <button type="button" 
+                            @click="forms.salesorder.activeTab = 'custom'" 
+                            :class="forms.salesorder.activeTab === 'custom' ? 'border-b-2 border-rose-600 text-rose-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            class="transition-all flex items-center gap-2">
+                        <i class="fas fa-sliders-h"></i>
+                        <span>[[ isArabic ? 'حقول مخصصة (Custom Fields)' : 'Custom Fields' ]]</span>
+                    </button>
+                </div>
+
+                <!-- Tab 1: Items & Pricing -->
+                <div v-show="!forms.salesorder.activeTab || forms.salesorder.activeTab === 'items'" class="space-y-4">
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
+                        <table class="w-full text-right text-xs">
+                            <thead class="bg-slate-900 text-slate-300 text-[10px] uppercase font-black">
+                                <tr>
+                                    <th class="p-3.5">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
+                                    <th class="p-3.5 text-center w-28">[[ isArabic ? 'سعر الوحدة' : 'Rate' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'خصم %' : 'Disc %' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'ضريبة %' : 'Tax %' ]]</th>
+                                    <th class="p-3.5 text-left w-32">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
+                                    <th class="p-3.5 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="(line, index) in forms.salesorder.lines" :key="index" class="hover:bg-slate-50/70 transition-colors">
+                                    <td class="p-3">
+                                        <select v-model="line.material" @change="onMaterialChange(line)" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-300 rounded-xl p-2 text-xs font-bold transition-all" required>
+                                            <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
+                                            <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
+                                        </select>
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="text" v-model="line.uom" placeholder="Unit" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold">
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" step="any" v-model="line.quantity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-800" required>
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" step="any" v-model="line.unit_price" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-800" required>
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" step="any" v-model="line.discount_rate" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-500">
+                                    </td>
+                                    <td class="p-3">
+                                        <input type="number" step="any" v-model="line.tax_rate" placeholder="15" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-500">
+                                    </td>
+                                    <td class="p-3 text-left font-black text-slate-800">
+                                        [[ calculateLineTotal(line).toFixed(2) ]]
+                                    </td>
+                                    <td class="p-3 text-center">
+                                        <button type="button" @click.prevent="removeSalesOrderLine(index)" class="text-slate-300 hover:text-red-500 transition-colors">
+                                            <i class="fas fa-trash-alt text-xs"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                            <button type="button" @click.prevent="addSalesOrderLine" class="px-4 py-2 bg-white hover:bg-slate-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-2xs">
+                                <i class="fas fa-plus text-xs"></i>
+                                <span>[[ isArabic ? 'إضافة سطر جديد' : 'Add Item Row' ]]</span>
+                            </button>
+
+                            <div class="text-xs text-slate-400 font-medium">
+                                <span>[[ forms.salesorder.lines ? forms.salesorder.lines.length : 0 ]] [[ isArabic ? 'سطور مدخلة' : 'Items' ]]</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Totals Summary Card (ERPNext Style) -->
+                    <div class="flex justify-end">
+                        <div class="w-full md:w-80 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-2.5 text-xs">
+                            <div class="flex justify-between text-slate-500">
+                                <span>[[ isArabic ? 'المجموع الفرعي (Subtotal)' : 'Subtotal' ]]</span>
+                                <span class="font-bold text-slate-700">[[ calculateOrderSubtotal().toFixed(2) ]] [[ forms.salesorder.currency || 'SAR' ]]</span>
+                            </div>
+                            <div class="flex justify-between text-slate-500">
+                                <span>[[ isArabic ? 'إجمالي الخصومات (Discounts)' : 'Discounts' ]]</span>
+                                <span class="font-bold text-rose-600">- [[ calculateOrderDiscounts().toFixed(2) ]]</span>
+                            </div>
+                            <div class="flex justify-between text-slate-500">
+                                <span>[[ isArabic ? 'ضريبة القيمة المضافة (VAT)' : 'VAT' ]]</span>
+                                <span class="font-bold text-slate-700">+ [[ calculateOrderTax().toFixed(2) ]]</span>
+                            </div>
+                            <div class="border-t border-slate-100 pt-2 flex justify-between text-sm font-black text-slate-900">
+                                <span>[[ isArabic ? 'الصافي النهائي (Grand Total)' : 'Grand Total' ]]</span>
+                                <span class="text-rose-600">[[ calculateOrderGrandTotal().toFixed(2) ]] [[ forms.salesorder.currency || 'SAR' ]]</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Shipping & Addresses -->
+                <div v-show="forms.salesorder.activeTab === 'shipping'" class="space-y-4">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'عنوان تسليم البضاعة (Shipping Address)' : 'Shipping Address' ]]</label>
+                            <textarea v-model="forms.salesorder.shipping_address" rows="4" :placeholder="isArabic ? 'العنوان الوطني أو موقع المستودع للتسليم...' : 'Enter delivery address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-rose-500"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'عنوان الفوترة (Billing Address)' : 'Billing Address' ]]</label>
+                            <textarea v-model="forms.salesorder.billing_address" rows="4" :placeholder="isArabic ? 'عنوان إرسال الفواتير الضريبية...' : 'Enter billing address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-rose-500"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Terms & Notes -->
+                <div v-show="forms.salesorder.activeTab === 'terms'" class="space-y-4">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'الشروط والأحكام المطبوعة (Terms & Conditions)' : 'Terms & Conditions' ]]</label>
+                            <textarea v-model="forms.salesorder.terms_and_conditions" rows="3" :placeholder="isArabic ? 'تظهر أسفل أمر البيع المطبوع...' : 'Printed on PO/SO document...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'ملاحظات عامة' : 'Internal Notes' ]]</label>
+                            <textarea v-model="forms.salesorder.notes" rows="2" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 4: Custom Fields (Self-Implementation & No-Code Customization) -->
+                <div v-show="forms.salesorder.activeTab === 'custom'" class="space-y-4">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-800">[[ isArabic ? 'حقول وتخصيصات بدون كود (Self Customization)' : 'No-Code Custom Fields' ]]</h4>
+                                <p class="text-[10px] text-slate-400">[[ isArabic ? 'يمكنك إضافة أي حقول خاصة بنشاط شركتك وحفظها آلياً' : 'Add custom fields on the fly without database changes' ]]</p>
+                            </div>
+                            <button type="button" @click="addCustomField(forms.salesorder)" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                                <i class="fas fa-plus text-[10px]"></i>
+                                <span>[[ isArabic ? 'إضافة حقل' : 'Add Field' ]]</span>
+                            </button>
+                        </div>
+
+                        <div v-if="!forms.salesorder.extra_data || Object.keys(forms.salesorder.extra_data).length === 0" class="text-center py-6 text-slate-400 text-xs">
+                            <i class="fas fa-sliders-h text-2xl mb-1.5 opacity-40"></i>
+                            <p>[[ isArabic ? 'لا توجد حقول مخصصة مضافة حالياً. اضغط (إضافة حقل) لتخصيص بيانات إضافية.' : 'No custom fields added yet.' ]]</p>
+                        </div>
+
+                        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div v-for="(val, key) in forms.salesorder.extra_data" :key="key" class="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between gap-3">
+                                <div class="flex-1">
+                                    <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ key ]]</span>
+                                    <input type="text" v-model="forms.salesorder.extra_data[key]" class="w-full bg-white border border-slate-200 rounded-xl p-2 mt-1 text-xs font-bold text-slate-700 outline-none">
+                                </div>
+                                <button type="button" @click="delete forms.salesorder.extra_data[key]" class="text-slate-300 hover:text-red-500 p-1">
+                                    <i class="fas fa-times-circle"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Odoo-Style Chatter & Collaboration Feed -->
+                <template v-if="forms.salesorder.id">
+                    {% include "components/odoo_chatter.html" %}
+                </template>
+
+            </div>
+
