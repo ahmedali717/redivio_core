@@ -78,7 +78,7 @@ class CustomerViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
         return queryset
 
 class SalesOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
-    queryset = SalesOrder.objects.all().order_by('-created_at')
+    queryset = SalesOrder.objects.select_related('customer', 'opco').prefetch_related('lines__material', 'invoices', 'deliveries').order_by('-created_at')
     serializer_class = SalesOrderSerializer
 
     def create(self, request, *args, **kwargs):

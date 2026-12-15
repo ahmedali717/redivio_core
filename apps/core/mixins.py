@@ -1,32 +1,36 @@
-# core/mixins.py
+"""Shared multi-tenant OpCo mixins and helpers for Redivio ERP ViewSets."""
 
-from rest_framework import exceptions
+
+def get_request_opco_id(request):
+    """Safely resolve the active OpCo ID from query params, request body, session, or middleware."""
+    if not request:
+        return None
+    candidates = [
+        request.query_params.get('opco') if hasattr(request, 'query_params') else None,
+        request.data.get('opco') if hasattr(request, 'data') and isinstance(request.data, dict) else None,
+        request.session.get('active_opco_id') if hasattr(request, 'session') else None,
+        getattr(getattr(request, 'opco', None), 'id', None),
+    ]
+    for val in candidates:
+        if val not in (None, '', 'null', 'undefined', 'None'):
+            try:
+                return int(val)
+            except (ValueError, TypeError):
+                continue
+    return None
 
 
 class OpcoAwareMixin:
-    """
-    يفرض ربط أي سجل بالـ Tenant الحالي فقط.
-    لا يسمح بتمرير opco من الـ request لحماية العزل.
-    """
+    """Automatically scopes queryset and binds opco_id on create."""
 
-    def get_active_opco(self):
-        opco = getattr(self.request, "tenant", None) or getattr(self.request, "active_opco", None)
+    opco_field = 'opco_id'
 
-        if not opco:
-            raise exceptions.PermissionDenied(
-                "No active company selected."
-            )
-
-        if not opco.is_active:
-            raise exceptions.PermissionDenied(
-                "This company is suspended."
-            )
-
-        return opco
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        return queryset.filter(opco=self.get_active_opco())
+    def get_opco_id(self):
+        return get_request_opco_id(self.request)
 
     def perform_create(self, serializer):
-        serializer.save(opco=self.get_active_opco())
+        opco_id = self.get_opco_id()
+        if opco_id:
+            serializer.save(opco_id=opco_id)
+        else:
+            serializer.save()

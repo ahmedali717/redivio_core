@@ -11,6 +11,7 @@ from django.db.models import Q
 from .models import Category, Material, SaleGroup
 from .serializers import CategorySerializer, MaterialSerializer, SaleGroupSerializer
 from apps.core.models import OpCo
+from apps.core.mixins import OpcoAwareMixin, get_request_opco_id
 
 
 # =========================================================
@@ -39,28 +40,7 @@ def normalize_header(header_str):
 
 
 # =========================================================
-#  1. Mixins (لإعادة الاستخدام)
-# =========================================================
-class OpcoAwareMixin:
-    """
-    يقوم تلقائياً بربط السجل بالشركة (OPCO) عند الإنشاء
-    """
-    def perform_create(self, serializer):
-        opco_id = self.request.data.get('opco')
-        if opco_id:
-            serializer.save(opco_id=opco_id)
-            return
-
-        active_opco_id = self.request.session.get('active_opco_id')
-        if active_opco_id:
-            serializer.save(opco_id=active_opco_id)
-            return
-
-        serializer.save()
-
-
-# =========================================================
-#  2. Item Master ViewSets
+#  1. Item Master ViewSets (using shared apps.core.mixins.OpcoAwareMixin)
 # =========================================================
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -87,10 +67,22 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     serializer_class = MaterialSerializer
 
     def get_queryset(self):
-        opco_id = self.request.query_params.get('opco') or self.request.session.get('active_opco_id')
+        qs = (
+            Material.objects.all()
+            .select_related('category', 'sale_group', 'default_vendor', 'opco')
+            .prefetch_related(
+                'plant_prices__plant',
+                'allowed_terminals',
+                'combo_items',
+                'material_bins',
+                'as_components__header_material',
+            )
+            .order_by('-id')
+        )
+        opco_id = get_request_opco_id(self.request)
         if opco_id:
-            return Material.objects.filter(opco_id=opco_id).order_by('-id')
-        return Material.objects.all().order_by('-id')
+            return qs.filter(opco_id=opco_id)
+        return qs
 
     def update(self, request, *args, **kwargs):
         try:

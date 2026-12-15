@@ -231,7 +231,7 @@ class QuotationComparisonViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
 class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     """ إدارة أوامر الشراء والتوريد (PO) """
-    queryset = PurchaseOrder.objects.all().order_by('-created_at')
+    queryset = PurchaseOrder.objects.select_related('vendor', 'opco').prefetch_related('lines__material', 'receipts').order_by('-created_at')
     serializer_class = PurchaseOrderSerializer
 
     def get_queryset(self):

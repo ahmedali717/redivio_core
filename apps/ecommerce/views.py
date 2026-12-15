@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.models import OpCo
+from apps.core.mixins import get_request_opco_id as _get_opco_id
 from apps.item_master.models import Material
 from apps.sales.models import Customer, SalesOrder, SalesOrderLine
 from .models import SalesChannel, ChannelProductMapping, EcommerceOrder, EcommerceOrderLine, SyncLog
@@ -20,20 +21,6 @@ from .serializers import (
     SyncLogSerializer,
 )
 from .connectors import get_connector
-
-
-def _get_opco_id(request):
-    opco = request.query_params.get('opco') or request.query_params.get('opco_id')
-    if not opco and hasattr(request, 'data') and isinstance(request.data, dict):
-        opco = request.data.get('opco')
-    if not opco:
-        opco = request.session.get('active_opco_id')
-    if not opco:
-        opco = request.headers.get('X-Opco-Id')
-    try:
-        return int(opco) if opco not in (None, '', 'null', 'undefined') else None
-    except (ValueError, TypeError):
-        return None
 
 
 def _ingest_orders(channel, raw_orders, user=None):

@@ -251,50 +251,8 @@ class MaterialSerializer(serializers.ModelSerializer):
         return assignments
 
     def to_representation(self, instance):
-        data = super().to_representation(instance)
-        # 🚀 Auto-sync: إذا كان سعر التكلفة صفر وكان هناك حركات وارد سابقة، يتم احتساب وتحديث متوسط التكلفة فوراً
-        if not instance.standard_price or instance.standard_price == Decimal('0.00'):
-            try:
-                from apps.wms.models import StockMove
-                in_moves = StockMove.objects.filter(
-                    material=instance, opco=instance.opco, move_type='IN'
-                ).order_by('created_at', 'id')
-                
-                calc_cost = Decimal('0')
-                calc_qty = Decimal('0')
-                has_cost = False
-                
-                for m in in_moves:
-                    cost = m.unit_cost
-                    # إذا كانت الحركة قد سُجلت سابقاً بدون تكلفة، نحاول استرداد سعر الوحدة من أمر الشراء المرتبط
-                    if (not cost or cost == 0) and m.reference:
-                        from apps.procurement.models import PurchaseOrderLine
-                        po_line = PurchaseOrderLine.objects.filter(
-                            material=instance, po__opco=instance.opco
-                        ).order_by('-id').first()
-                        if po_line and po_line.unit_price > 0:
-                            cost = po_line.unit_price
-                            m.unit_cost = cost
-                            m.save(update_fields=['unit_cost'])
-                    
-                    if cost and cost > 0:
-                        has_cost = True
-                        q = Decimal(str(m.quantity))
-                        if calc_qty <= 0 or calc_cost <= 0:
-                            calc_cost = cost
-                            calc_qty = q
-                        else:
-                            calc_cost = ((calc_qty * calc_cost) + (q * cost)) / (calc_qty + q)
-                            calc_qty += q
-                            
-                if has_cost and calc_cost > 0:
-                    calc_cost = calc_cost.quantize(Decimal('0.01'))
-                    instance.standard_price = calc_cost
-                    instance.save(update_fields=['standard_price'])
-                    data['standard_price'] = str(calc_cost)
-            except Exception:
-                pass
-        return data
+        # Clean read-only representation (no DB writes during GET requests)
+        return super().to_representation(instance)
 
     def _save_components(self, material_instance):
         request = self.context.get('request')
