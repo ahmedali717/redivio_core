@@ -29,10 +29,10 @@ class RedivioCriticalPathTests(TestCase):
         session.save()
 
         # Minimal Chart of Accounts for POS GL posting test
-        Account.objects.create(opco=self.opco, code='1111', name='Main Cashbox', root_type='ASSET', account_type='CASH', is_group=False)
-        Account.objects.create(opco=self.opco, code='4110', name='Sales Revenue', root_type='INCOME', account_type='INCOME', is_group=False)
-        Account.objects.create(opco=self.opco, code='2140', name='VAT Output', root_type='LIABILITY', account_type='TAX', is_group=False)
-        Account.objects.create(opco=self.opco, code='5210', name='Operating Expenses', root_type='EXPENSE', account_type='EXPENSE', is_group=False)
+        Account.objects.create(opco=self.opco, account_number='1111', account_name='Main Cashbox', root_type='ASSET', account_type='CASH', is_group=False)
+        Account.objects.create(opco=self.opco, account_number='4110', account_name='Sales Revenue', root_type='INCOME', account_type='INCOME_ACCOUNT', is_group=False)
+        Account.objects.create(opco=self.opco, account_number='2140', account_name='VAT Output', root_type='LIABILITY', account_type='TAX', is_group=False)
+        Account.objects.create(opco=self.opco, account_number='5210', account_name='Operating Expenses', root_type='EXPENSE', account_type='EXPENSE_ACCOUNT', is_group=False)
 
     def test_material_partial_patch_preserves_pricing_and_delete_blocked_when_in_use(self):
         mat = Material.objects.create(

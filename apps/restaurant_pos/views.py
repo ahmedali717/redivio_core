@@ -363,11 +363,11 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                 total_amt = Decimal(str(order.total_amount or 0))
                 if total_amt > 0:
                     debit_code = '1111' if (order.payment_method or 'cash') == 'cash' else '1112'
-                    debit_acc = Account.objects.filter(opco=order.opco, code=debit_code, is_group=False).first() or \
+                    debit_acc = Account.objects.filter(opco=order.opco, account_number=debit_code, is_group=False).first() or \
                                 Account.objects.filter(opco=order.opco, account_type__in=['CASH', 'BANK'], is_group=False).first()
-                    sales_acc = Account.objects.filter(opco=order.opco, code='4110', is_group=False).first() or \
+                    sales_acc = Account.objects.filter(opco=order.opco, account_number='4110', is_group=False).first() or \
                                 Account.objects.filter(opco=order.opco, root_type='INCOME', is_group=False).first()
-                    vat_acc = Account.objects.filter(opco=order.opco, code='2140', is_group=False).first() or \
+                    vat_acc = Account.objects.filter(opco=order.opco, account_number='2140', is_group=False).first() or \
                               Account.objects.filter(opco=order.opco, account_type='TAX', is_group=False).first()
                     # Calculate line-based VAT from actual item tax_rate
                     lines_sub = Decimal('0')
@@ -715,9 +715,9 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         # 📒 ترحيل حركة الدرج النقدي إلى الأستاذ العام (P2)
         try:
             from apps.accounting.models import Account, GLEntry
-            cash_acc = Account.objects.filter(opco=session.opco, code='1111', is_group=False).first() or \
+            cash_acc = Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).first() or \
                        Account.objects.filter(opco=session.opco, account_type='CASH', is_group=False).first()
-            exp_acc = Account.objects.filter(opco=session.opco, code__in=['5210', '5200', '5110'], is_group=False).first() or \
+            exp_acc = Account.objects.filter(opco=session.opco, account_number__in=['5210', '5200', '5110'], is_group=False).first() or \
                       Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).first()
             if cash_acc and exp_acc:
                 v_no = f"POS-CASH-{trans.id}"
@@ -736,7 +736,7 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                         remarks=f"POS Cash Out: {trans.reason or 'Drawer Expense'}"
                     )
                 else:
-                    other_acc = Account.objects.filter(opco=session.opco, code='1112', is_group=False).first() or exp_acc
+                    other_acc = Account.objects.filter(opco=session.opco, account_number='1112', is_group=False).first() or exp_acc
                     GLEntry.objects.create(
                         opco=session.opco, posting_date=posting_date, account=cash_acc,
                         debit=amount, credit=Decimal('0'),
