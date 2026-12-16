@@ -21,7 +21,7 @@ from apps.restaurant_pos.models import POSSession, POSOrder
 class RedivioCriticalPathTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_superuser('qa_admin', 'qa@redivio.local', 'pass1234')
-        self.opco = OpCo.objects.create(name='QA Corp', code='QACO', currency='EGP', plan='enterprise')
+        self.opco = OpCo.objects.create(name='QA Corp', code='QACO', currency='EGP', plan='enterprise', owner=self.user)
         self.client = APIClient()
         self.client.force_authenticate(user=self.user)
         session = self.client.session
