@@ -1,5 +1,11 @@
 from django.db import migrations, models
 
+def _add_field_if_missing(schema_editor, model, columns, field_name, field_obj):
+    if field_name not in columns:
+        field_obj.set_attributes_from_name(field_name)
+        schema_editor.add_field(model, field_obj)
+
+
 def make_core_db_changes(apps, schema_editor):
     connection = schema_editor.connection
     
@@ -7,33 +13,23 @@ def make_core_db_changes(apps, schema_editor):
     table_names = connection.introspection.table_names()
     
     if 'core_opco' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(core_opco)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'core_opco')]
         
         OpCo = apps.get_model('core', 'OpCo')
-        
-        if 'contact_name' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('contact_name'))
-        if 'contact_phone' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('contact_phone'))
-        if 'industry' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('industry'))
-        if 'database_name' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('database_name'))
-        if 'system_mode' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('system_mode'))
-        if 'purchased_modules' not in columns:
-            schema_editor.add_field(OpCo, OpCo._meta.get_field('purchased_modules'))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'contact_name', models.CharField(blank=True, max_length=150, null=True))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'contact_phone', models.CharField(blank=True, max_length=20, null=True))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'industry', models.CharField(blank=True, max_length=100, null=True))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'database_name', models.CharField(blank=True, max_length=50, null=True, unique=True))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'system_mode', models.CharField(default='modular', max_length=20))
+        _add_field_if_missing(schema_editor, OpCo, columns, 'purchased_modules', models.JSONField(blank=True, default=list))
             
     if 'core_companyuser' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(core_companyuser)")
-        cu_columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            cu_columns = [col.name for col in connection.introspection.get_table_description(cursor, 'core_companyuser')]
         
         CompanyUser = apps.get_model('core', 'CompanyUser')
-        if 'role' not in cu_columns:
-            schema_editor.add_field(CompanyUser, CompanyUser._meta.get_field('role'))
+        _add_field_if_missing(schema_editor, CompanyUser, cu_columns, 'role', models.CharField(default='admin', max_length=20))
 
 class Migration(migrations.Migration):
 
