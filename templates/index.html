@@ -37,7 +37,7 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto p-6">
+            <div class="flex-1 overflow-y-auto px-5 py-4">
                 <!-- Persistent Breadcrumb (Brand UI) -->
                 <nav v-if="uiVersion === 'brand' && brandBreadcrumbs.length > 0" class="flex items-center gap-1.5 text-xs brand-muted mb-4 max-w-7xl mx-auto" aria-label="Breadcrumb">
                     <template v-for="(crumb, idx) in brandBreadcrumbs" :key="idx">
@@ -91,7 +91,7 @@
                 {% include "procurement/vendor_ledger.html" %}
             </div>
 
-            <div v-if="view === 'accounting_module'" class="flex flex-col h-full space-y-4 p-4">
+            <div v-if="view === 'accounting_module'" class="flex flex-col h-full space-y-4">
                 <div class="flex-1 relative min-h-[500px]">
                     <div v-if="accountingTab === 'dashboard'" class="absolute inset-0 overflow-y-auto">
                         {% include "sales/accounting_dashboard.html" %}
@@ -123,7 +123,7 @@
                 </div>
             </div>
 
-            <div v-if="view === 'sales_module'" class="flex flex-col h-full space-y-4 p-4">
+            <div v-if="view === 'sales_module'" class="flex flex-col h-full space-y-4">
                 <div class="flex-1 relative min-h-[500px]">
                     <div v-if="salesTab === 'dashboard'" class="absolute inset-0 overflow-y-auto">
                         {% include "sales/dashboard.html" %}
@@ -140,7 +140,7 @@
             </div>
 
             <!-- Contracting & Projects Module (RCMS Architecture) -->
-            <div v-if="view === 'contracting_module'" class="flex flex-col h-full space-y-4 p-4">
+            <div v-if="view === 'contracting_module'" class="flex flex-col h-full space-y-4">
                 <div class="flex-1 relative min-h-[500px]">
                     <div v-if="contractingTab === 'dashboard'" class="absolute inset-0 overflow-y-auto">
                         {% include "contracting/dashboard.html" %}
@@ -526,7 +526,7 @@
                 </div>
             </div>
 
-            <div v-if="view === 'inventory_module'" class="flex flex-col h-full space-y-4 p-4">
+            <div v-if="view === 'inventory_module'" class="flex flex-col h-full space-y-4">
                 <div class="flex-1 relative min-h-[500px]">
                     <div v-if="inventoryTab === 'levels'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] overflow-y-auto">
                         {% include "wms/dashboard.html" %}
@@ -600,5 +600,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'js/main.js' %}"></script>
+<script type="module" src="{% static 'js/main.js' %}?v=20261216a"></script>
 {% endblock %}

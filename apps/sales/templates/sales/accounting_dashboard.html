@@ -27,10 +27,58 @@
                 <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
                 <span v-text="isArabic ? 'دليل الحسابات' : 'Chart of accounts'"></span>
             </button>
+            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="brand-hover border border-[#3360BC]/30 bg-[#3360BC]/10 text-[#3360BC] px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold">
+                <i class="fas fa-store text-[11px]"></i>
+                <span v-text="isArabic ? 'تحليلات التجزئة والـ COD' : 'Retail & COD Insights'"></span>
+            </button>
             <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'balance_sheet'; loadReportData();" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
                 <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                 <span v-text="isArabic ? 'التقارير المالية' : 'Reports'"></span>
             </button>
+        </div>
+    </div>
+
+    <!-- 🛍️ Retail & E-Commerce Finance Command Strip (Live Channel Margin, COD Payouts, 30d Cash Flow, VAT) -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#3360BC]/25 dark:border-[#3360BC]/35 p-4 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-[#3360BC]/10 text-[#3360BC] flex items-center justify-center text-xs"><i class="fas fa-store"></i></span>
+                <div>
+                    <h2 class="text-sm font-black text-slate-900 dark:text-white">[[ isArabic ? 'مؤشرات مالية التجزئة والتجارة الإلكترونية' : 'Retail & E-Commerce Finance Intelligence' ]]</h2>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">[[ isArabic ? 'ربحية القنوات، تسويات الدفع عند الاستلام (COD)، السيولة المتوقعة، والضريبة' : 'Channel unit economics, COD settlements, 30-day cash forecast & VAT' ]]</p>
+                </div>
+            </div>
+            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();"
+                class="px-3.5 py-1.5 rounded-lg bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                <span>[[ isArabic ? 'فتح التقرير الكامل وتسوية COD' : 'Open Full Insights & Settle COD' ]]</span>
+                <i class="fas fa-arrow-right text-[10px]" :class="isArabic ? 'rotate-180' : ''"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" v-if="accountingReports && accountingReports.retailInsights">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'صافي ربح القنوات' : 'Net Channel Profit' ]]</div>
+                <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.total_net_profit) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
+                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ accountingReports.retailInsights.kpis.blended_margin_pct ]]% [[ isArabic ? 'هامش صافي' : 'net margin' ]]</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'تسويات COD المعلقة' : 'Pending COD Payouts' ]]</div>
+                <div class="text-lg font-black text-amber-600 dark:text-amber-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
+                <div class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">[[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? 'طلب بانتظار التسوية' : 'orders pending' ]]</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'السيولة المتوقعة (30 يوم)' : '30-Day Cash Forecast' ]]</div>
+                <div class="text-lg font-black text-[#3360BC] dark:text-blue-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
+                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ isArabic ? 'الرصيد + التحصيلات − الموردين' : 'Cash + AR/COD − AP' ]]</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'صافي ضريبة القيمة المضافة' : 'Net VAT Payable' ]]</div>
+                <div class="text-lg font-black text-purple-600 dark:text-purple-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
+                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ isArabic ? 'المخرجات − المدخلات' : 'Output − Input VAT' ]]</div>
+            </div>
+        </div>
+        <div v-else class="text-xs text-slate-400 font-semibold py-2 flex items-center gap-2">
+            <i class="fas fa-circle-notch fa-spin text-[#3360BC]"></i>
+            <span>[[ isArabic ? 'جاري تحميل مؤشرات التجزئة والتجارة الإلكترونية...' : 'Loading Retail & E-Commerce Finance metrics...' ]]</span>
         </div>
     </div>
 

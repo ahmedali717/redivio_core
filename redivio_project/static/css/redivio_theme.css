@@ -1654,25 +1654,52 @@
 /* =========================================================================
    REDIVIO VISUAL PROPORTIONS & DENSITY SYSTEM (Stripe / Shopify / Linear)
    ========================================================================= */
+.ui-brand header.brand-header {
+    height: 56px !important;
+    min-height: 56px !important;
+}
+.ui-brand aside.brand-sidebar {
+    height: calc(100vh - 56px) !important;
+    top: 56px !important;
+}
 .ui-brand main h1 {
-    font-size: 1.35rem;
-    line-height: 1.3;
+    font-size: 1.25rem !important;
+    line-height: 1.3 !important;
     letter-spacing: -0.015em;
 }
-.ui-brand .brand-surface table thead th {
+.ui-brand main h2 {
+    font-size: 1.05rem !important;
+    line-height: 1.35 !important;
+}
+.ui-brand main .text-3xl {
+    font-size: 1.55rem !important;
+    line-height: 1.2 !important;
+}
+.ui-brand main table {
+    font-size: 12.5px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.ui-brand main table thead th {
     position: sticky;
     top: 0;
     z-index: 5;
-    font-size: 11px;
-    letter-spacing: 0.02em;
-    padding-top: 0.65rem;
-    padding-bottom: 0.65rem;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
+    white-space: nowrap;
 }
-.ui-brand .brand-surface table tbody td {
-    padding-top: 0.65rem;
-    padding-bottom: 0.65rem;
+.ui-brand main table tbody td {
+    padding-top: 0.6rem !important;
+    padding-bottom: 0.6rem !important;
     vertical-align: middle;
 }
-.ui-brand .brand-surface table tbody tr {
+.ui-brand main table tbody tr {
     transition: background-color 0.12s ease;
+}
+.ui-brand .rounded-\[2rem\],
+.ui-brand .rounded-3xl {
+    border-radius: 1rem !important;
 }

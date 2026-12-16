@@ -10,7 +10,8 @@ export const accountingMethods = {
                 this.fetchPurchaseInvoices(),
                 this.fetchPaymentEntries(),
                 this.fetchSalesInvoices(),
-                this.fetchCostCenters()
+                this.fetchCostCenters(),
+                this.fetchRetailInsights()
             ]);
         } catch (err) {
             console.error("fetchAccountingData error:", err);
