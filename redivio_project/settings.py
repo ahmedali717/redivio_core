@@ -10,6 +10,20 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
+# Lightweight .env loader (no external dependency required)
+_env_file = BASE_DIR / ".env"
+if _env_file.is_file():
+    try:
+        with open(_env_file, "r", encoding="utf-8") as _f:
+            for _line in _f:
+                _line = _line.strip()
+                if not _line or _line.startswith("#") or "=" not in _line:
+                    continue
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+    except Exception:
+        pass
+
 # =========================================================
 # SECURITY
 # =========================================================
@@ -102,10 +116,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "redivio_project.wsgi.application"
 
 # =========================================================
-# DATABASE (Neon / PostgreSQL)
+# DATABASE
 # =========================================================
 
-DATABASE_URL = "postgresql://neondb_owner:npg_KrNedg5V2ThF@ep-broad-tooth-adixzfhp-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require"
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 DATABASES = {
     'default': {
@@ -259,13 +273,54 @@ SECURE_CONTENT_TYPE_NOSNIFF = False
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
 # =========================================================
-# EMAIL / SMTP CONFIGURATION (إعدادات إرسال البريد الإلكتروني)
+# EMAIL / SMTP CONFIGURATION (via environment / .env)
 # =========================================================
-# لتفعيل الإرسال الفعلي، قم بتهيئة البيانات التالية:
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'  # خادم البريد (مثال: Gmail SMTP)
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'ahmed.abass.21@gmail.com'  # بريدك الإلكتروني الذي سترسل منه
-EMAIL_HOST_PASSWORD = 'gmzp uppm wxgu rmbb'  # كلمة مرور التطبيق (وليس الباسورد العادي في حالة Gmail)
-DEFAULT_FROM_EMAIL = 'Redivio ERP'
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.smtp.EmailBackend')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Redivio ERP')
+
+# =========================================================
+# LOGGING (Structured Error Log with Rotation)
+# =========================================================
+_LOG_DIR = BASE_DIR / "logs"
+os.makedirs(_LOG_DIR, exist_ok=True)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{asctime}] {levelname} {name} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "error_file": {
+            "level": "ERROR",
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(_LOG_DIR / "redivio_errors.log"),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 3,
+            "formatter": "verbose",
+        },
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "root": {
+        "handlers": ["console", "error_file"],
+        "level": "WARNING",
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["error_file", "console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}

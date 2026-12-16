@@ -3,3 +3,7 @@ __pycache__/
 *.py[cod]
 New_Cairo-main/
 scratch/
+
+# Secrets & Logs
+.env
+logs/
