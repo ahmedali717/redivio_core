@@ -806,6 +806,61 @@ class FinancialReportsViewSet(viewsets.ViewSet):
         input_vat_purchases = decimal.Decimal(str(pi_vat_qs.aggregate(t=Sum('tax_amount'))['t'] or 0))
         net_vat_payable = total_output_vat - input_vat_purchases
 
+        # ── 5. Key Financial Performance Indicators (CFO Ratios & Metrics) ──
+        gl_base = GLEntry.objects.filter(is_cancelled=False)
+        if opco_id:
+            gl_base = gl_base.filter(opco_id=opco_id)
+        gl_period = gl_base
+        if from_date:
+            gl_period = gl_period.filter(posting_date__gte=from_date)
+        if to_date:
+            gl_period = gl_period.filter(posting_date__lte=to_date)
+
+        def _gl_net(qs, root_types=None, acc_types=None, exclude_acc_types=None, normal='DEBIT'):
+            q = qs
+            if root_types:
+                q = q.filter(account__root_type__in=root_types)
+            if acc_types:
+                q = q.filter(account__account_type__in=acc_types)
+            if exclude_acc_types:
+                q = q.exclude(account__account_type__in=exclude_acc_types)
+            agg = q.aggregate(d=Sum('debit'), c=Sum('credit'))
+            d = decimal.Decimal(str(agg['d'] or 0))
+            c = decimal.Decimal(str(agg['c'] or 0))
+            return (d - c) if normal == 'DEBIT' else (c - d)
+
+        gl_revenue = _gl_net(gl_period, root_types=['INCOME'], normal='CREDIT')
+        gl_cogs = _gl_net(gl_period, acc_types=['COST_OF_GOODS_SOLD'], normal='DEBIT')
+        gl_opex = _gl_net(gl_period, root_types=['EXPENSE'], exclude_acc_types=['COST_OF_GOODS_SOLD'], normal='DEBIT')
+        gl_gross_profit = gl_revenue - gl_cogs
+        gl_net_profit = gl_revenue - gl_cogs - gl_opex
+
+        # Fallback to operational GMV if GL revenue hasn't been posted yet
+        effective_rev = gl_revenue if gl_revenue > 0 else total_gmv
+        gross_margin_pct = round(float((gl_gross_profit / gl_revenue) * 100), 1) if gl_revenue > 0 else blended_margin_pct
+        net_margin_pct = round(float((gl_net_profit / gl_revenue) * 100), 1) if gl_revenue > 0 else blended_margin_pct
+        expense_ratio_pct = round(float((gl_opex / effective_rev) * 100), 1) if effective_rev > 0 else 0.0
+
+        # Liquidity & Solvency (Balance-sheet based)
+        stock_val = _gl_net(gl_base, acc_types=['STOCK'], normal='DEBIT')
+        current_assets = max(decimal.Decimal('0.00'), current_cash_bank) + expected_ar_inflows + total_pending_cod + max(decimal.Decimal('0.00'), stock_val)
+        current_liabilities = _gl_net(gl_base, root_types=['LIABILITY'], normal='CREDIT')
+        if current_liabilities <= 0:
+            current_liabilities = expected_ap_outflows
+        current_ratio = round(float(current_assets / current_liabilities), 2) if current_liabilities > 0 else (9.99 if current_assets > 0 else 0.0)
+
+        total_equity = _gl_net(gl_base, root_types=['EQUITY'], normal='CREDIT') + gl_net_profit
+        debt_to_equity = round(float(current_liabilities / total_equity), 2) if total_equity > 0 else 0.0
+
+        # Collection Rate & Average Order Value (AOV)
+        all_inv_agg = inv_qs.aggregate(tot=Sum('total_amount'), paid=Sum('paid_amount'))
+        tot_billed = decimal.Decimal(str(all_inv_agg['tot'] or 0))
+        tot_collected = decimal.Decimal(str(all_inv_agg['paid'] or 0))
+        collection_rate_pct = round(float((tot_collected / tot_billed) * 100), 1) if tot_billed > 0 else 100.0
+
+        total_orders_count = sum(ch['orders_count'] for ch in channel_pnl)
+        avg_order_value = round(float(total_gmv / total_orders_count), 2) if total_orders_count > 0 else 0.0
+
         return Response({
             'kpis': {
                 'total_gmv': float(total_gmv),
@@ -815,6 +870,23 @@ class FinancialReportsViewSet(viewsets.ViewSet):
                 'pending_cod_count': len(pending_settlements),
                 'projected_30d_cash': float(projected_net_cash),
                 'net_vat_payable': float(net_vat_payable),
+            },
+            'financial_kpis': {
+                'revenue': float(effective_rev),
+                'cogs': float(gl_cogs),
+                'gross_profit': float(gl_gross_profit),
+                'operating_expenses': float(gl_opex),
+                'net_profit': float(gl_net_profit),
+                'gross_margin_pct': gross_margin_pct,
+                'net_margin_pct': net_margin_pct,
+                'expense_ratio_pct': expense_ratio_pct,
+                'current_ratio': current_ratio,
+                'debt_to_equity': debt_to_equity,
+                'quick_cash_balance': float(current_cash_bank),
+                'inventory_value': float(stock_val),
+                'collection_rate_pct': collection_rate_pct,
+                'total_orders': total_orders_count,
+                'avg_order_value': avg_order_value,
             },
             'channel_pnl': channel_pnl,
             'top_skus': top_skus,

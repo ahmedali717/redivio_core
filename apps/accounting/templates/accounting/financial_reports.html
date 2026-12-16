@@ -6,6 +6,7 @@
             <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white flex items-center justify-center text-xl font-black shadow-lg shadow-blue-500/25 border border-white/20">
                 <i class="fas fa-chart-pie" v-if="activeReportTab === 'trial_balance'"></i>
                 <i class="fas fa-arrow-trend-up" v-else-if="activeReportTab === 'profit_and_loss'"></i>
+                <i class="fas fa-gauge-high" v-else-if="activeReportTab === 'retail_insights'"></i>
                 <i class="fas fa-building-columns" v-else></i>
             </div>
             <div>
@@ -13,6 +14,7 @@
                     <h2 class="text-xl font-black text-slate-800 tracking-tight">
                         <span v-if="activeReportTab === 'trial_balance'">[[ isArabic ? "ميزان المراجعة الشجري (Trial Balance)" : "Trial Balance" ]]</span>
                         <span v-else-if="activeReportTab === 'profit_and_loss'">[[ isArabic ? "قائمة الدخل والأرباح والخسائر (P&L)" : "Profit & Loss" ]]</span>
+                        <span v-else-if="activeReportTab === 'retail_insights'">[[ isArabic ? "مؤشرات الأداء المالية والتجارة الإلكترونية" : "Financial KPIs & Retail Insights" ]]</span>
                         <span v-else>[[ isArabic ? "قائمة المركز المالي والميزانية العمومية (Balance Sheet)" : "Balance Sheet" ]]</span>
                     </h2>
                     <i class="fas fa-circle-info text-slate-400 hover:text-slate-600 text-xs cursor-help"
@@ -116,8 +118,8 @@
         <button @click="activeReportTab = 'retail_insights'; loadReportData();"
             :class="activeReportTab === 'retail_insights' ? 'bg-[#3360BC] text-white shadow-md font-black' : 'hover:bg-slate-800 hover:text-slate-200'"
             class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-store text-[11px]"></i>
-            <span>[[ isArabic ? "تحليلات التجزئة والتجارة الإلكترونية" : "Retail & E-Commerce Insights" ]]</span>
+            <i class="fas fa-gauge-high text-[11px]"></i>
+            <span>[[ isArabic ? "مؤشرات الأداء المالية والتجزئة" : "Financial KPIs & Retail Insights" ]]</span>
         </button>
     </div>
 
@@ -143,7 +145,91 @@
             </div>
         </div>
 
+        <div v-if="!accountingReports.retailInsights" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3">
+            <i class="fas fa-circle-notch fa-spin text-2xl text-[#3360BC]" v-if="loading"></i>
+            <i class="fas fa-gauge-high text-2xl text-[#3360BC]" v-else></i>
+            <div class="text-sm font-bold text-slate-700 dark:text-slate-200">
+                [[ loading ? (isArabic ? 'جاري حساب مؤشرات الأداء المالية...' : 'Calculating Financial KPIs & Insights...') : (isArabic ? 'اضغط تحديث لتحميل مؤشرات الأداء المالية' : 'Click Load to fetch Financial KPIs & Insights') ]]
+            </div>
+            <button v-if="!loading" type="button" @click="fetchRetailInsights()" class="px-4 py-2 rounded-xl bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold">
+                [[ isArabic ? 'تحميل المؤشرات المالية' : 'Load Financial KPIs' ]]
+            </button>
+        </div>
+
         <template v-if="accountingReports.retailInsights">
+            <!-- 🎯 KEY FINANCIAL PERFORMANCE INDICATORS (CFO Ratios: Profitability, Liquidity, Efficiency) -->
+            <div v-if="accountingReports.retailInsights.financial_kpis" class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-[#3360BC]/10 text-[#3360BC] flex items-center justify-center text-xs"><i class="fas fa-gauge-high"></i></span>
+                        <span>[[ isArabic ? "أهم مؤشرات الأداء المالية (Financial KPIs & Ratios)" : "Key Financial Performance Indicators (Financial KPIs)" ]]</span>
+                    </h3>
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">[[ isArabic ? "الربحية · السيولة والملاءة · كفاءة التحصيل والتشغيل" : "Profitability · Liquidity & Solvency · Collection & Efficiency" ]]</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Group 1: Profitability Ratios -->
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 p-3.5 space-y-2.5">
+                        <div class="text-[11px] font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                            <i class="fas fa-arrow-trend-up"></i>
+                            <span>[[ isArabic ? "مؤشرات الربحية" : "Profitability Ratios" ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "هامش مجمل الربح (Gross Margin)" : "Gross Profit Margin" ]]</span>
+                            <span class="font-mono font-black text-emerald-600 dark:text-emerald-400">[[ accountingReports.retailInsights.financial_kpis.gross_margin_pct ]]%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "هامش صافي الربح (Net Margin)" : "Net Profit Margin" ]]</span>
+                            <span class="font-mono font-black" :class="accountingReports.retailInsights.financial_kpis.net_margin_pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'">[[ accountingReports.retailInsights.financial_kpis.net_margin_pct ]]%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "نسبة المصروفات للمبيعات" : "Operating Expense Ratio" ]]</span>
+                            <span class="font-mono font-black text-amber-600 dark:text-amber-400">[[ accountingReports.retailInsights.financial_kpis.expense_ratio_pct ]]%</span>
+                        </div>
+                    </div>
+
+                    <!-- Group 2: Liquidity & Solvency Ratios -->
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 p-3.5 space-y-2.5">
+                        <div class="text-[11px] font-black uppercase tracking-wide text-[#3360BC] dark:text-blue-400 flex items-center gap-1.5">
+                            <i class="fas fa-scale-balanced"></i>
+                            <span>[[ isArabic ? "مؤشرات السيولة والملاءة" : "Liquidity & Solvency" ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "نسبة التداول (Current Ratio)" : "Current Ratio" ]]</span>
+                            <span class="px-2 py-0.5 rounded-md font-mono font-black text-[11px]" :class="accountingReports.retailInsights.financial_kpis.current_ratio >= 1.2 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'">[[ accountingReports.retailInsights.financial_kpis.current_ratio ]]x</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "السيولة النقدية (خزن وبنوك)" : "Cash & Bank Liquidity" ]]</span>
+                            <span class="font-mono font-black text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.financial_kpis.quick_cash_balance) ]] [[ getCurrency() ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "المديونية إلى حقوق الملكية" : "Debt-to-Equity Ratio" ]]</span>
+                            <span class="font-mono font-black text-slate-800 dark:text-slate-200">[[ accountingReports.retailInsights.financial_kpis.debt_to_equity ]]x</span>
+                        </div>
+                    </div>
+
+                    <!-- Group 3: Efficiency & Retail KPIs -->
+                    <div class="rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 p-3.5 space-y-2.5">
+                        <div class="text-[11px] font-black uppercase tracking-wide text-purple-700 dark:text-purple-400 flex items-center gap-1.5">
+                            <i class="fas fa-bolt"></i>
+                            <span>[[ isArabic ? "كفاءة التحصيل والتشغيل" : "Efficiency & Retail KPIs" ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "نسبة التحصيل الفعلي" : "Invoice Collection Rate" ]]</span>
+                            <span class="font-mono font-black text-emerald-600 dark:text-emerald-400">[[ accountingReports.retailInsights.financial_kpis.collection_rate_pct ]]%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-slate-200/60 dark:border-slate-700/60">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "متوسط قيمة الطلب (AOV)" : "Average Order Value (AOV)" ]]</span>
+                            <span class="font-mono font-black text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.financial_kpis.avg_order_value) ]] [[ getCurrency() ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between text-xs py-1">
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "قيمة المخزون الدفترية" : "Inventory Book Value" ]]</span>
+                            <span class="font-mono font-black text-purple-600 dark:text-purple-400">[[ formatNumber(accountingReports.retailInsights.financial_kpis.inventory_value) ]] [[ getCurrency() ]]</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- 4 KPI Summary Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
