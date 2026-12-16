@@ -11,7 +11,8 @@ export const accountingMethods = {
                 this.fetchPaymentEntries(),
                 this.fetchSalesInvoices(),
                 this.fetchCostCenters(),
-                this.fetchRetailInsights()
+                this.fetchRetailInsights(),
+                this.fetchFinanceHub()
             ]);
         } catch (err) {
             console.error("fetchAccountingData error:", err);
@@ -751,6 +752,143 @@ export const accountingMethods = {
             console.error("fetchBalanceSheet error:", e);
         } finally {
             this.loading = false;
+        }
+    },
+
+    async fetchFinanceHub(periodOverride = null) {
+        try {
+            if (periodOverride) this.financeHubPeriod = periodOverride;
+            const params = new URLSearchParams();
+            if (this.activeOpcoId) params.append('opco', this.activeOpcoId);
+            if (this.financeHubPeriod) params.append('period', this.financeHubPeriod);
+            const res = await fetch(`/api/accounting/reports/finance-hub/?${params.toString()}`);
+            if (res.ok) {
+                this.financeHub = await res.json();
+            }
+        } catch (e) {
+            console.error("fetchFinanceHub error:", e);
+        }
+    },
+
+    openQuickTxModal(txType = 'EXPENSE', presetTreasuryId = null) {
+        const treasuries = (this.financeHub && this.financeHub.treasury && this.financeHub.treasury.accounts) || [];
+        const expenses = (this.financeHub && this.financeHub.expense_accounts) || [];
+        const incomes = (this.financeHub && this.financeHub.income_accounts) || [];
+
+        const defaultTreasury = presetTreasuryId || (treasuries[0] ? treasuries[0].id : '');
+        let defaultCounter = '';
+        if (txType === 'EXPENSE' && expenses.length) {
+            const opExp = expenses.find(e => e.account_type !== 'COST_OF_GOODS_SOLD') || expenses[0];
+            defaultCounter = opExp ? opExp.id : '';
+        } else if (txType === 'RECEIVE' && incomes.length) {
+            defaultCounter = incomes[0].id;
+        } else if (txType === 'TRANSFER' && treasuries.length > 1) {
+            const other = treasuries.find(t => t.id !== defaultTreasury);
+            defaultCounter = other ? other.id : '';
+        } else if (txType === 'CUSTODY_SETTLE' && expenses.length) {
+            const opExp = expenses.find(e => e.account_type !== 'COST_OF_GOODS_SOLD') || expenses[0];
+            defaultCounter = opExp ? opExp.id : '';
+        }
+
+        this.quickTxModal = {
+            show: true,
+            tx_type: txType,
+            amount: '',
+            treasury_account_id: defaultTreasury,
+            counter_account_id: defaultCounter,
+            party_name: '',
+            description: '',
+            date: new Date().toISOString().split('T')[0]
+        };
+    },
+
+    async submitQuickTx() {
+        if (this.savingQuickTx) return;
+        const amt = parseFloat(this.quickTxModal.amount);
+        if (!amt || amt <= 0) {
+            this.showToast(this.isArabic ? 'يرجى إدخال مبلغ صحيح أكبر من صفر' : 'Please enter a valid amount', 'warning');
+            return;
+        }
+        this.savingQuickTx = true;
+        const csrftoken = this.getCookie('csrftoken');
+        try {
+            const res = await fetch('/api/accounting/reports/quick-transaction/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+                body: JSON.stringify({
+                    opco_id: this.activeOpcoId || null,
+                    tx_type: this.quickTxModal.tx_type,
+                    amount: amt,
+                    treasury_account_id: this.quickTxModal.treasury_account_id || null,
+                    counter_account_id: this.quickTxModal.counter_account_id || null,
+                    party_name: this.quickTxModal.party_name || '',
+                    description: this.quickTxModal.description || '',
+                    date: this.quickTxModal.date
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                this.quickTxModal.show = false;
+                this.showToast(data.message || (this.isArabic ? 'تم تسجيل الحركة وترحيلها بنجاح' : 'Transaction posted successfully'), 'success');
+                await Promise.all([
+                    this.fetchFinanceHub(),
+                    this.fetchAccounts(),
+                    this.fetchGLEntries(),
+                    this.fetchJournalEntries(),
+                    this.fetchRetailInsights()
+                ]);
+            } else {
+                this.showToast(data.error || (this.isArabic ? 'فشل تسجيل الحركة' : 'Failed to post transaction'), 'error');
+            }
+        } catch (e) {
+            console.error("submitQuickTx error:", e);
+            this.showToast(this.isArabic ? 'خطأ في الاتصال' : 'Network error', 'error');
+        } finally {
+            this.savingQuickTx = false;
+        }
+    },
+
+    openAddTreasuryModal() {
+        this.treasuryModal = {
+            show: true,
+            name: '',
+            treasury_type: 'CASH',
+            opening_balance: ''
+        };
+    },
+
+    async submitCreateTreasury() {
+        if (this.savingQuickTx) return;
+        if (!this.treasuryModal.name || !this.treasuryModal.name.trim()) {
+            this.showToast(this.isArabic ? 'يرجى إدخال اسم الخزينة أو البنك' : 'Please enter a safe or bank name', 'warning');
+            return;
+        }
+        this.savingQuickTx = true;
+        const csrftoken = this.getCookie('csrftoken');
+        try {
+            const res = await fetch('/api/accounting/reports/create-treasury/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+                body: JSON.stringify({
+                    opco_id: this.activeOpcoId || null,
+                    name: this.treasuryModal.name.trim(),
+                    treasury_type: this.treasuryModal.treasury_type,
+                    opening_balance: parseFloat(this.treasuryModal.opening_balance) || 0
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                this.treasuryModal.show = false;
+                this.showToast(data.message || (this.isArabic ? 'تمت إضافة الخزينة / البنك بنجاح' : 'Treasury account added'), 'success');
+                await Promise.all([this.fetchFinanceHub(), this.fetchAccounts()]);
+            } else {
+                this.showToast(data.error || (this.isArabic ? 'فشل إضافة الحساب' : 'Failed to create account'), 'error');
+            }
+        } catch (e) {
+            console.error("submitCreateTreasury error:", e);
+            this.showToast(this.isArabic ? 'خطأ في الاتصال' : 'Network error', 'error');
+        } finally {
+            this.savingQuickTx = false;
         }
     },
 

@@ -223,6 +223,25 @@ createApp({
                 retailInsights: null
             },
             settlingCodId: null,
+            financeHub: null,
+            financeHubPeriod: 'all',
+            savingQuickTx: false,
+            quickTxModal: {
+                show: false,
+                tx_type: 'EXPENSE',
+                amount: '',
+                treasury_account_id: '',
+                counter_account_id: '',
+                party_name: '',
+                description: '',
+                date: new Date().toISOString().split('T')[0]
+            },
+            treasuryModal: {
+                show: false,
+                name: '',
+                treasury_type: 'CASH',
+                opening_balance: ''
+            },
             glFilters: {
                 account_id: '',
                 from_date: '',

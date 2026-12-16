@@ -1,265 +1,297 @@
 {% verbatim %}
-<div class="accounting-dashboard-wrapper space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-10" :dir="isArabic ? 'rtl' : 'ltr'">
-    
-    <!-- 🏁 1. Header Control Bar -->
-    <div class="brand-surface bg-white dark:bg-slate-900 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center border border-slate-200 dark:border-slate-800 gap-4">
-        <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
+<div class="accounting-dashboard-wrapper space-y-5 animate-in fade-in duration-300 pb-10" :dir="isArabic ? 'rtl' : 'ltr'">
+
+    <!-- 🏁 1. Top Command Header + Period Switcher -->
+    <div class="brand-surface bg-white dark:bg-slate-900 rounded-2xl p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center border border-slate-200 dark:border-slate-800 gap-3.5">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.12); color: #3360BC;">
+                <i class="fas fa-wallet text-base"></i>
             </div>
             <div>
-                <h1 class="text-xl font-bold tracking-tight" v-text="isArabic ? 'المالية والمحاسبة' : 'Finance (RAMS)'"></h1>
-                <p class="brand-muted text-xs mt-0.5" v-text="isArabic ? 'مراقبة السيولة والتدفقات النقدية والأستاذ العام' : 'Cash flow, liquidity, invoices & general ledger'"></p>
+                <h1 class="text-lg font-black tracking-tight text-slate-900 dark:text-white" v-text="isArabic ? 'المركز المالي والخزينة' : 'Finance & Treasury Hub'"></h1>
+                <p class="brand-muted text-xs" v-text="isArabic ? 'أرصدة الخزن والبنوك، المبيعات والأرباح، وتسجيل الحركات اليومية بضغطة زر' : 'Live safes & banks, sales vs. expenses, net profit & 1-click transactions'"></p>
             </div>
         </div>
-        
-        <!-- Quick Control Actions -->
-        <div class="flex flex-wrap gap-2">
-            <button type="button" @click="openModal('journal_entry')" style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'" class="text-white px-4 py-2 rounded-lg shadow-sm transition-colors flex items-center gap-1.5 text-xs font-semibold">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span v-text="isArabic ? 'قيد يومية جديد' : 'New journal entry'"></span>
-            </button>
-            <button type="button" @click="navigateTo('accounting_module', 'payments')" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
-                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
-                <span v-text="isArabic ? 'سند قبض / صرف' : 'Payments'"></span>
-            </button>
-            <button type="button" @click="navigateTo('accounting_module', 'chart_of_accounts'); fetchAccounts();" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
-                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
-                <span v-text="isArabic ? 'دليل الحسابات' : 'Chart of accounts'"></span>
-            </button>
-            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="brand-hover border border-[#3360BC]/30 bg-[#3360BC]/10 text-[#3360BC] px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-bold">
+
+        <!-- Period Switcher + Quick Nav -->
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold">
+                <button type="button" @click="fetchFinanceHub('this_month')" :class="financeHubPeriod === 'this_month' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'هذا الشهر' : 'This Month' ]]</button>
+                <button type="button" @click="fetchFinanceHub('this_quarter')" :class="financeHubPeriod === 'this_quarter' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'الربع' : 'Quarter' ]]</button>
+                <button type="button" @click="fetchFinanceHub('this_year')" :class="financeHubPeriod === 'this_year' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'العام' : 'Year' ]]</button>
+                <button type="button" @click="fetchFinanceHub('all')" :class="financeHubPeriod === 'all' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'الكل' : 'All Time' ]]</button>
+            </div>
+            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="px-3 py-1.5 rounded-lg border border-[#3360BC]/30 bg-[#3360BC]/10 text-[#3360BC] text-xs font-bold hover:bg-[#3360BC]/15 transition-colors flex items-center gap-1.5">
                 <i class="fas fa-store text-[11px]"></i>
-                <span v-text="isArabic ? 'تحليلات التجزئة والـ COD' : 'Retail & COD Insights'"></span>
+                <span>[[ isArabic ? 'التجزئة والـ COD' : 'Retail & COD' ]]</span>
             </button>
-            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'balance_sheet'; loadReportData();" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 text-xs font-semibold">
-                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                <span v-text="isArabic ? 'التقارير المالية' : 'Reports'"></span>
+            <button type="button" @click="navigateTo('accounting_module', 'chart_of_accounts'); fetchAccounts();" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+                <i class="fas fa-sitemap text-[11px] text-[#3360BC]"></i>
+                <span>[[ isArabic ? 'دليل الحسابات' : 'COA' ]]</span>
             </button>
         </div>
     </div>
 
-    <!-- 🛍️ Retail & E-Commerce Finance Command Strip (Live Channel Margin, COD Payouts, 30d Cash Flow, VAT) -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-[#3360BC]/25 dark:border-[#3360BC]/35 p-4 shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-            <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-[#3360BC]/10 text-[#3360BC] flex items-center justify-center text-xs"><i class="fas fa-store"></i></span>
+    <!-- ⚡ 2. Zero-Jargon One-Click Business Actions Bar (Daftra / QBO / Xero Style) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <button type="button" @click="openQuickTxModal('EXPENSE')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-500/60 rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 text-sm group-hover:scale-105 transition-transform">
+                <i class="fas fa-receipt"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 dark:text-white truncate">[[ isArabic ? 'تسجيل مصروف' : 'Record Expense' ]]</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">[[ isArabic ? 'إيجار، رواتب، إعلانات...' : 'Rent, salaries, ads...' ]]</div>
+            </div>
+        </button>
+
+        <button type="button" @click="openQuickTxModal('RECEIVE')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-500/60 rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 text-sm group-hover:scale-105 transition-transform">
+                <i class="fas fa-arrow-down"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 dark:text-white truncate">[[ isArabic ? 'قبض / تحصيل' : 'Receive Money' ]]</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">[[ isArabic ? 'تحصيل عميل أو إيراد' : 'Customer or income' ]]</div>
+            </div>
+        </button>
+
+        <button type="button" @click="openQuickTxModal('PAY_VENDOR')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-500/60 rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 text-sm group-hover:scale-105 transition-transform">
+                <i class="fas fa-truck"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 dark:text-white truncate">[[ isArabic ? 'سداد لمورد' : 'Pay Vendor' ]]</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">[[ isArabic ? 'دفعة مشتريات / مورد' : 'Supplier payment' ]]</div>
+            </div>
+        </button>
+
+        <button type="button" @click="openQuickTxModal('TRANSFER')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-[#3360BC] rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs">
+            <span class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#3360BC] dark:text-blue-400 flex items-center justify-center shrink-0 text-sm group-hover:scale-105 transition-transform">
+                <i class="fas fa-right-left"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 dark:text-white truncate">[[ isArabic ? 'تحويل خزينة / بنك' : 'Internal Transfer' ]]</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">[[ isArabic ? 'نقل رصيد بين حساباتك' : 'Safe ↔ Bank / Wallet' ]]</div>
+            </div>
+        </button>
+
+        <button type="button" @click="openQuickTxModal('CUSTODY_GIVE')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-500/60 rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs col-span-2 sm:col-span-1">
+            <span class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 text-sm group-hover:scale-105 transition-transform">
+                <i class="fas fa-user-shield"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-xs font-black text-slate-900 dark:text-white truncate">[[ isArabic ? 'عهدة موظف' : 'Employee Custody' ]]</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">[[ isArabic ? 'صرف أو تسوية عهدة' : 'Issue or settle advance' ]]</div>
+            </div>
+        </button>
+    </div>
+
+    <!-- 💰 3. MY CASH, SAFES, BANKS & WALLETS (Daftra + Xero Treasury Cards) -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-[#3360BC] text-white flex items-center justify-center text-sm shadow-xs">
+                    <i class="fas fa-vault"></i>
+                </span>
                 <div>
-                    <h2 class="text-sm font-black text-slate-900 dark:text-white">[[ isArabic ? 'مؤشرات مالية التجزئة والتجارة الإلكترونية' : 'Retail & E-Commerce Finance Intelligence' ]]</h2>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">[[ isArabic ? 'ربحية القنوات، تسويات الدفع عند الاستلام (COD)، السيولة المتوقعة، والضريبة' : 'Channel unit economics, COD settlements, 30-day cash forecast & VAT' ]]</p>
-                </div>
-            </div>
-            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();"
-                class="px-3.5 py-1.5 rounded-lg bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold transition-colors flex items-center gap-1.5">
-                <span>[[ isArabic ? 'فتح التقرير الكامل وتسوية COD' : 'Open Full Insights & Settle COD' ]]</span>
-                <i class="fas fa-arrow-right text-[10px]" :class="isArabic ? 'rotate-180' : ''"></i>
-            </button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" v-if="accountingReports && accountingReports.retailInsights">
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
-                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'صافي ربح القنوات' : 'Net Channel Profit' ]]</div>
-                <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.total_net_profit) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
-                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ accountingReports.retailInsights.kpis.blended_margin_pct ]]% [[ isArabic ? 'هامش صافي' : 'net margin' ]]</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
-                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'تسويات COD المعلقة' : 'Pending COD Payouts' ]]</div>
-                <div class="text-lg font-black text-amber-600 dark:text-amber-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
-                <div class="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">[[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? 'طلب بانتظار التسوية' : 'orders pending' ]]</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
-                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'السيولة المتوقعة (30 يوم)' : '30-Day Cash Forecast' ]]</div>
-                <div class="text-lg font-black text-[#3360BC] dark:text-blue-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
-                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ isArabic ? 'الرصيد + التحصيلات − الموردين' : 'Cash + AR/COD − AP' ]]</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
-                <div class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">[[ isArabic ? 'صافي ضريبة القيمة المضافة' : 'Net VAT Payable' ]]</div>
-                <div class="text-lg font-black text-purple-600 dark:text-purple-400 font-mono mt-0.5">[[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] <span class="text-[10px] font-bold">[[ getCurrency() ]]</span></div>
-                <div class="text-[10px] font-semibold text-slate-500 mt-0.5">[[ isArabic ? 'المخرجات − المدخلات' : 'Output − Input VAT' ]]</div>
-            </div>
-        </div>
-        <div v-else class="text-xs text-slate-400 font-semibold py-2 flex items-center gap-2">
-            <i class="fas fa-circle-notch fa-spin text-[#3360BC]"></i>
-            <span>[[ isArabic ? 'جاري تحميل مؤشرات التجزئة والتجارة الإلكترونية...' : 'Loading Retail & E-Commerce Finance metrics...' ]]</span>
-        </div>
-    </div>
-
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI — all items are in Brand Sidebar) -->
-    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
-        <button @click="accountingTab = 'dashboard'" :class="accountingTab === 'dashboard' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-chart-pie"></i> <span v-text="isArabic ? 'نظرة عامة / المؤشرات' : 'Overview & Liquidity'"></span>
-        </button>
-        <button @click="accountingTab = 'general_ledger'" :class="accountingTab === 'general_ledger' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-book"></i> <span v-text="isArabic ? 'الأستاذ العام' : 'General Ledger'"></span>
-        </button>
-        <button @click="accountingTab = 'journal_entries'" :class="accountingTab === 'journal_entries' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-list-check"></i> <span v-text="isArabic ? 'قيود اليومية' : 'Journal Entries'"></span>
-        </button>
-        <button @click="accountingTab = 'chart_of_accounts'; fetchAccounts();" :class="accountingTab === 'chart_of_accounts' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-sitemap"></i> <span v-text="isArabic ? 'شجرة الحسابات' : 'Chart of Accounts'"></span>
-        </button>
-        <button @click="accountingTab = 'payments'" :class="accountingTab === 'payments' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-money-check-dollar"></i> <span v-text="isArabic ? 'سندات القبض والصرف' : 'Payment Entries'"></span>
-        </button>
-        <button @click="accountingTab = 'purchase_invoices'" :class="accountingTab === 'purchase_invoices' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-receipt"></i> <span v-text="isArabic ? 'فواتير المشتريات' : 'Purchase Invoices'"></span>
-        </button>
-        <button @click="accountingTab = 'reports'; activeReportTab = 'balance_sheet'; loadReportData();" :class="accountingTab === 'reports' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-invoice"></i> <span v-text="isArabic ? 'القوائم المالية' : 'Financial Reports'"></span>
-        </button>
-    </div>
-
-    <!-- 📊 3. Actionable Alert KPI Cards (Crisp White Elevated Surfaces) -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <!-- Metric 1: Outstanding Receivables -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-            <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-exclamation-circle"></i>
-                </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">[[ isArabic ? 'مطلوب إجراء' : 'Action Required' ]]</span>
-            </div>
-            <div class="mt-3">
-                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCurrency ? formatCurrency(executiveKpis.financeReceivables) : executiveKpis.financeReceivables ]]</h3>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'ديون ومستحقات غير محصلة' : 'Outstanding Receivables'"></p>
-                <button @click="accountingTab = 'invoices'" class="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
-                    <span v-text="isArabic ? 'متابعة التحصيل' : 'Follow up Collection'"></span> 
-                    <i class="fas fa-arrow-right text-[10px] transition-transform group-hover/btn:translate-x-1" :class="isArabic ? 'rotate-180' : ''"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Metric 2: Payables Due -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-            <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-calendar-minus"></i>
-                </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">[[ isArabic ? 'للمراجعة' : 'Review' ]]</span>
-            </div>
-            <div class="mt-3">
-                <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCurrency ? formatCurrency(executiveKpis.financePayables || 0) : (executiveKpis.financePayables || 0) ]]</h3>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'مستحقات والتزامات للموردين' : 'Payables Due'"></p>
-                <button @click="accountingTab = 'purchase_invoices'" class="mt-4 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
-                    <span v-text="isArabic ? 'جدولة المدفوعات' : 'Schedule Payments'"></span> 
-                    <i class="fas fa-arrow-right text-[10px] transition-transform group-hover/btn:translate-x-1" :class="isArabic ? 'rotate-180' : ''"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Metric 3: Net Collected Cash -->
-        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all">
-            <div class="flex justify-between items-start mb-2">
-                <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
-                    <i class="fas fa-money-bill-trend-up"></i>
-                </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">[[ isArabic ? 'ممتاز' : 'Optimal' ]]</span>
-            </div>
-            <div class="mt-3">
-                <div class="flex items-baseline gap-1">
-                    <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCurrency ? formatCurrency(executiveKpis.financeCollected) : executiveKpis.financeCollected ]]</h3>
-                </div>
-                <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'إجمالي المحصل الفعلي' : 'Net Collected Cash'"></p>
-                <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 mt-4 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full rounded-full transition-all duration-500" style="width: 75%"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ⚡ 4. Bottlenecks & Operational Health Flow (Symmetrical 1/4 + 3/4 Grid) -->
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        
-        <!-- Liquidity Ratio Card (1/4 Width) -->
-        <div class="lg:col-span-1 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-1">
-                    <h3 class="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                        <i class="fas fa-scale-balanced text-blue-600 dark:text-blue-400"></i>
-                        <span v-text="isArabic ? 'مؤشر السيولة' : 'Liquidity Ratio'"></span>
-                    </h3>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">[[ isArabic ? 'الصحة المالية' : 'HEALTH' ]]</span>
-                </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400" v-text="isArabic ? 'قياس القدرة على السداد' : 'Current Ratio Health'"></p>
-            </div>
-            
-            <div class="flex flex-col items-center justify-center my-6">
-                <div class="relative w-40 h-40 flex items-center justify-center">
-                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                        <circle cx="50" cy="50" r="38" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="10" fill="transparent"/>
-                        <circle cx="50" cy="50" r="38" stroke="#0066FF" stroke-width="10" 
-                            stroke-dasharray="238.7" stroke-dashoffset="60" stroke-linecap="round" fill="transparent" class="transition-all duration-1000"/>
-                    </svg>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-                        <span class="text-3xl font-black text-slate-900 dark:text-white tabular-nums">[[ executiveKpis.liquidityRatio ]]</span>
-                        <p class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase mt-0.5">[[ executiveKpis.financePayables === 0 ? (isArabic ? 'بدون التزامات' : 'Debt-Free') : (parseFloat(executiveKpis.liquidityRatio) >= 1.2 ? (isArabic ? 'حالة ممتازة' : 'Healthy') : (isArabic ? 'تحت المراقبة' : 'Watch')) ]]</p>
+                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'إجمالي النقدية والسيولة المتاحة الآن (الخزن + البنوك)' : 'Total Available Cash & Bank Liquidity' ]]</div>
+                    <div class="flex items-baseline gap-3 flex-wrap">
+                        <span class="text-2xl font-black font-mono text-slate-900 dark:text-white tabular-nums">
+                            [[ formatNumber(financeHub ? financeHub.treasury.total_liquidity : 0) ]]
+                            <span class="text-xs font-bold text-slate-400">[[ getCurrency() ]]</span>
+                        </span>
+                        <span v-if="financeHub" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            <i class="fas fa-money-bill-wave text-emerald-500 me-1"></i>[[ isArabic ? 'الخزن:' : 'Cash:' ]] <b class="font-mono text-slate-700 dark:text-slate-200">[[ formatNumber(financeHub.treasury.total_cash) ]]</b>
+                            <span class="mx-1.5 opacity-40">|</span>
+                            <i class="fas fa-building-columns text-[#3360BC] me-1"></i>[[ isArabic ? 'البنوك والمحافظ:' : 'Banks:' ]] <b class="font-mono text-slate-700 dark:text-slate-200">[[ formatNumber(financeHub.treasury.total_bank) ]]</b>
+                        </span>
                     </div>
                 </div>
             </div>
-            
-            <div class="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span class="font-semibold" v-text="isArabic ? 'الأصول المتداولة' : 'Current Assets'"></span> 
-                    <span class="text-slate-900 dark:text-white font-bold tabular-nums">[[ formatCurrency ? formatCurrency(executiveKpis.financeReceivables + executiveKpis.financeCollected) : (executiveKpis.financeReceivables + executiveKpis.financeCollected) ]]</span>
+
+            <button type="button" @click="openAddTreasuryModal()" class="px-3.5 py-2 rounded-xl bg-[#3360BC] hover:bg-[#284F9E] text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-xs">
+                <i class="fas fa-plus text-[10px]"></i>
+                <span>[[ isArabic ? 'إضافة خزينة / بنك / محفظة' : 'Add Safe / Bank / Wallet' ]]</span>
+            </button>
+        </div>
+
+        <!-- Individual Safe / Bank Cards -->
+        <div v-if="financeHub && financeHub.treasury.accounts.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div v-for="t in financeHub.treasury.accounts" :key="t.id"
+                 class="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 flex flex-col justify-between hover:border-[#3360BC]/50 transition-all">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs shrink-0"
+                              :class="t.account_type === 'BANK' ? 'bg-blue-100 text-[#3360BC] dark:bg-blue-950/70 dark:text-blue-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'">
+                            <i :class="t.account_type === 'BANK' ? 'fas fa-building-columns' : 'fas fa-cash-register'"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <div class="text-xs font-black text-slate-900 dark:text-white truncate" :title="t.account_name">[[ t.account_name ]]</div>
+                            <div class="text-[10px] font-mono text-slate-400">[[ t.account_type === 'BANK' ? (isArabic ? 'حساب بنكي / محفظة' : 'Bank / Wallet') : (isArabic ? 'خزينة نقدية' : 'Cash Safe') ]] · #[[ t.account_number ]]</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span class="font-semibold" v-text="isArabic ? 'الالتزامات' : 'Liabilities'"></span> 
-                    <span class="text-rose-600 dark:text-rose-400 font-bold tabular-nums">[[ formatCurrency ? formatCurrency(executiveKpis.financePayables || 0) : (executiveKpis.financePayables || 0) ]]</span>
+
+                <div class="my-3">
+                    <div class="text-xl font-black font-mono tabular-nums" :class="t.balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'">
+                        [[ formatNumber(t.balance) ]] <span class="text-[10px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70">
+                    <button type="button" @click="openQuickTxModal('RECEIVE', t.id)" class="flex-1 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-400 text-[10px] font-bold transition-colors">
+                        + [[ isArabic ? 'قبض' : 'In' ]]
+                    </button>
+                    <button type="button" @click="openQuickTxModal('EXPENSE', t.id)" class="flex-1 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-950 text-rose-700 dark:text-rose-400 text-[10px] font-bold transition-colors">
+                        − [[ isArabic ? 'صرف' : 'Out' ]]
+                    </button>
+                    <button type="button" @click="openAccountLedger(t)" class="flex-1 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-700/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold transition-colors">
+                        [[ isArabic ? 'كشف حساب' : 'Ledger' ]]
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div v-else class="text-center py-6 text-xs text-slate-400">
+            <p class="mb-2">[[ isArabic ? 'لا توجد خزن أو حسابات بنكية مسجلة بعد.' : 'No cash safes or bank accounts configured yet.' ]]</p>
+            <button type="button" @click="seedDefaultCOA()" class="px-3.5 py-1.5 rounded-lg bg-[#3360BC] text-white font-bold text-xs">
+                [[ isArabic ? 'تأسيس دليل الحسابات والخزن تلقائياً' : 'Initialize Default Safes & COA' ]]
+            </button>
+        </div>
+    </div>
+
+    <!-- 📊 4. LIVE BUSINESS PERFORMANCE (Sales, COGS, Expenses, Net Profit — QuickBooks / Zoho Style) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" v-if="financeHub">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'إجمالي المبيعات والإيرادات' : 'Total Sales & Revenue' ]]</span>
+                <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs"><i class="fas fa-arrow-trend-up"></i></span>
+            </div>
+            <div class="text-xl font-black font-mono text-slate-900 dark:text-white tabular-nums">[[ formatNumber(financeHub.pnl.revenue) ]] <span class="text-[10px] font-bold text-slate-400">[[ getCurrency() ]]</span></div>
+            <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">[[ isArabic ? 'إجمالي الربح:' : 'Gross Profit:' ]] [[ formatNumber(financeHub.pnl.gross_profit) ]]</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'تكلفة البضاعة المباعة (COGS)' : 'Cost of Goods Sold' ]]</span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fas fa-boxes-stacked"></i></span>
+            </div>
+            <div class="text-xl font-black font-mono text-slate-900 dark:text-white tabular-nums">[[ formatNumber(financeHub.pnl.cogs) ]] <span class="text-[10px] font-bold text-slate-400">[[ getCurrency() ]]</span></div>
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">[[ isArabic ? 'تكاليف المشتريات والمبيعات المباشرة' : 'Direct product & stock costs' ]]</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'المصروفات التشغيلية' : 'Operating Expenses' ]]</span>
+                <span class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xs"><i class="fas fa-file-invoice-dollar"></i></span>
+            </div>
+            <div class="text-xl font-black font-mono text-rose-600 dark:text-rose-400 tabular-nums">[[ formatNumber(financeHub.pnl.expenses) ]] <span class="text-[10px] font-bold text-slate-400">[[ getCurrency() ]]</span></div>
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">[[ isArabic ? 'إيجارات، رواتب، تسويق، شحن...' : 'Rent, payroll, marketing...' ]]</div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'صافي الربح (Net Profit)' : 'Net Profit' ]]</span>
+                <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#3360BC] dark:text-blue-400 flex items-center justify-center text-xs"><i class="fas fa-sack-dollar"></i></span>
+            </div>
+            <div class="text-xl font-black font-mono tabular-nums" :class="financeHub.pnl.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                [[ formatNumber(financeHub.pnl.net_profit) ]] <span class="text-[10px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+            </div>
+            <div class="text-[11px] font-bold mt-1" :class="financeHub.pnl.profit_margin_pct >= 0 ? 'text-[#3360BC] dark:text-blue-400' : 'text-rose-600'">
+                [[ isArabic ? 'هامش صافي الربح:' : 'Net Margin:' ]] [[ financeHub.pnl.profit_margin_pct ]]%
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚖️ 5. Receivables, Payables & Employee Custodies + Expense Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4" v-if="financeHub">
+        <!-- Left 5 Cols: AR / AP / Employee Custody + Top Expenses -->
+        <div class="lg:col-span-5 space-y-4">
+            <!-- AR / AP / Custody Compact Cards -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" @click="accountingTab = 'invoices'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 rounded-xl p-3 text-start transition-all">
+                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'لنا عند العملاء' : 'Owed to You' ]]</div>
+                    <div class="text-sm font-black font-mono text-emerald-600 dark:text-emerald-400 mt-1">[[ formatNumber(financeHub.balances.receivables) ]]</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">[[ isArabic ? 'فواتير غير محصلة' : 'Unpaid AR' ]]</div>
+                </button>
+                <button type="button" @click="accountingTab = 'purchase_invoices'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-400 rounded-xl p-3 text-start transition-all">
+                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'علينا للموردين' : 'You Owe' ]]</div>
+                    <div class="text-sm font-black font-mono text-rose-600 dark:text-rose-400 mt-1">[[ formatNumber(financeHub.balances.payables) ]]</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5">[[ isArabic ? 'فواتير موردين' : 'Unpaid AP' ]]</div>
+                </button>
+                <button type="button" @click="openQuickTxModal('CUSTODY_SETTLE')" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-400 rounded-xl p-3 text-start transition-all">
+                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? 'عهد الموظفين' : 'Open Custody' ]]</div>
+                    <div class="text-sm font-black font-mono text-purple-600 dark:text-purple-400 mt-1">[[ formatNumber(financeHub.balances.open_custody) ]]</div>
+                    <div class="text-[10px] text-purple-500 font-bold mt-0.5">[[ isArabic ? 'تسوية عهدة ←' : 'Settle →' ]]</div>
+                </button>
+            </div>
+
+            <!-- Expense Breakdown (Where Did My Money Go?) -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-2xs">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-chart-pie text-rose-500"></i>
+                        <span>[[ isArabic ? 'أين تذهب المصروفات؟ (أعلى البنود)' : 'Top Expense Breakdown' ]]</span>
+                    </h3>
+                    <button type="button" @click="openQuickTxModal('EXPENSE')" class="text-[11px] font-bold text-[#3360BC] hover:underline">+ [[ isArabic ? 'مصروف' : 'Add' ]]</button>
+                </div>
+                <div v-if="financeHub.pnl.expense_breakdown.length" class="space-y-2.5">
+                    <div v-for="eb in financeHub.pnl.expense_breakdown" :key="eb.account_id" class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-semibold text-slate-700 dark:text-slate-300 truncate">[[ eb.account_name ]]</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white shrink-0">[[ formatNumber(eb.amount) ]] <span class="text-[10px] text-slate-400">([[ eb.pct ]]%)</span></span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full bg-rose-500" :style="{ width: Math.min(100, eb.pct) + '%' }"></div>
+                        </div>
+                    </div>
+                </div>
+                <div v-else class="text-center py-5 text-xs text-slate-400">
+                    [[ isArabic ? 'لا توجد مصروفات مسجلة في هذه الفترة — اضغط «تسجيل مصروف» للبدء.' : 'No operating expenses recorded in this period.' ]]
                 </div>
             </div>
         </div>
 
-        <!-- Operations Queue Control (3/4 Width) -->
-        <div class="lg:col-span-3 bg-white dark:bg-slate-900 rounded-2xl p-6 md:p-7 border border-slate-200 dark:border-slate-800 shadow-xs">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+        <!-- Right 7 Cols: Recent Financial Activity Feed (Live Movements) -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xs flex flex-col">
+            <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div>
-                    <h3 class="font-black text-lg text-slate-900 dark:text-white" v-text="isArabic ? 'مهام المراجعة والاعتماد المالي' : 'Pending Finance Queue'"></h3>
-                    <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5" v-text="isArabic ? 'فواتير وسندات تتطلب التأكيد والترحيل للأستاذ' : 'Invoices & Payments requiring validation'"></p>
+                    <h3 class="text-xs font-black text-slate-900 dark:text-white">[[ isArabic ? 'آخر الحركات المالية (سجل الخزينة والأستاذ)' : 'Recent Financial Activity' ]]</h3>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400">[[ isArabic ? 'كل حركة يتم ربطها وترحيلها تلقائياً بدليل الحسابات' : 'Every transaction is auto-mapped & posted to the General Ledger' ]]</p>
                 </div>
-                <button @click="accountingTab = 'journal_entries'" class="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 uppercase flex items-center gap-1 group/btn">
-                    <span v-text="isArabic ? 'عرض كافة العمليات المالية' : 'View All Financial Operations'"></span> 
-                    <i class="fas fa-arrow-right text-[10px] transition-transform group-hover/btn:translate-x-1" :class="isArabic ? 'rotate-180' : ''"></i>
+                <button type="button" @click="accountingTab = 'general_ledger'; fetchGLEntries();" class="text-[11px] font-bold text-[#3360BC] hover:underline">
+                    [[ isArabic ? 'عرض الأستاذ العام الكامل' : 'Full General Ledger' ]]
                 </button>
             </div>
-            
-            <div class="w-full overflow-x-auto">
-                <table class="w-full text-left border-collapse" :dir="isArabic ? 'rtl' : 'ltr'">
-                    <thead>
-                        <tr class="border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider bg-slate-50/70 dark:bg-slate-800/40">
-                            <th class="py-3 px-4" v-text="isArabic ? 'المستند' : 'Document'"></th>
-                            <th class="py-3 px-4" v-text="isArabic ? 'الطرف الثاني' : 'Partner'"></th>
-                            <th class="py-3 px-4" v-text="isArabic ? 'المبلغ' : 'Amount'"></th>
-                            <th class="py-3 px-4 text-center" v-text="isArabic ? 'التحكم' : 'Action'"></th>
+            <div class="overflow-x-auto flex-1">
+                <table class="w-full text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 text-[10px] uppercase font-bold">
+                        <tr>
+                            <th class="px-3.5 py-2 text-start">[[ isArabic ? 'التاريخ' : 'Date' ]]</th>
+                            <th class="px-3 py-2 text-start">[[ isArabic ? 'البيان / الحساب' : 'Description / Account' ]]</th>
+                            <th class="px-3 py-2 text-center">[[ isArabic ? 'النوع' : 'Type' ]]</th>
+                            <th class="px-3.5 py-2 text-end">[[ isArabic ? 'المبلغ' : 'Amount' ]]</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                        <tr v-for="item in financeQueueItems" :key="item.type + '-' + item.id" class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group">
-                            <td class="py-3.5 px-4">
-                                <span class="font-bold text-slate-900 dark:text-white font-mono">[[ item.docNumber ]]</span>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
-                                    <i :class="item.iconClass" class="text-blue-600 text-xs"></i>
-                                    <span>[[ item.docType ]]</span>
-                                </p>
-                            </td>
-                            <td class="py-3.5 px-4 font-semibold text-slate-700 dark:text-slate-200">[[ item.partner ]]</td>
-                            <td class="py-3.5 px-4 font-bold tabular-nums" :class="item.isNegative ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'">
-                                <span v-if="item.isNegative">- </span>[[ formatCurrency ? formatCurrency(item.amount) : item.amount ]]
-                            </td>
-                            <td class="py-3.5 px-4 text-center">
-                                <button @click="item.action()" 
-                                        :disabled="loading"
-                                        class="bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-xs transition-all uppercase tracking-wider flex items-center gap-1.5 mx-auto active:scale-95 disabled:opacity-50">
-                                    <i class="fas fa-check-double text-[10px]"></i>
-                                    <span>[[ item.actionLabel ]]</span>
-                                </button>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr v-if="!financeHub.recent_transactions.length">
+                            <td colspan="4" class="px-4 py-8 text-center text-slate-400 font-semibold">
+                                [[ isArabic ? 'لا توجد حركات مالية بعد — استخدم الأزرار السريعة بالأعلى لتسجيل أول حركة.' : 'No financial activity yet — use the quick actions above.' ]]
                             </td>
                         </tr>
-                        <tr v-if="financeQueueItems.length === 0">
-                            <td colspan="4" class="py-10 text-center text-slate-500 dark:text-slate-400">
-                                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-blue-600 flex items-center justify-center mx-auto mb-2 border border-slate-200 dark:border-slate-700">
-                                    <i class="fas fa-check-circle text-lg"></i>
-                                </div>
-                                <p class="text-xs font-bold text-slate-700 dark:text-slate-300" v-text="isArabic ? 'كافة المستندات والعمليات المالية مرحلة بنجاح!' : 'All financial documents are fully posted!'"></p>
-                                <p class="text-[10px] text-slate-400 mt-0.5" v-text="isArabic ? 'لا توجد فواتير أو سندات معلقة بحاجة لاعتماد حالياً' : 'No pending drafts in the finance queue'"></p>
+                        <tr v-for="tx in financeHub.recent_transactions" :key="tx.id" @click="openGLSourceDocument(tx)" class="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer">
+                            <td class="px-3.5 py-2 font-mono text-[11px] text-slate-500 whitespace-nowrap">[[ tx.date ]]</td>
+                            <td class="px-3 py-2">
+                                <div class="font-bold text-slate-900 dark:text-white truncate max-w-[260px]">[[ tx.remarks ]]</div>
+                                <div class="text-[10px] text-slate-400 truncate max-w-[260px]">[[ tx.account_name ]] · <span class="font-mono">[[ tx.voucher_no ]]</span></div>
+                            </td>
+                            <td class="px-3 py-2 text-center">
+                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold"
+                                      :class="tx.direction === 'IN' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : (tx.direction === 'OUT' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')">
+                                    [[ tx.voucher_type ]]
+                                </span>
+                            </td>
+                            <td class="px-3.5 py-2 text-end font-mono font-black whitespace-nowrap"
+                                :class="tx.direction === 'IN' ? 'text-emerald-600 dark:text-emerald-400' : (tx.direction === 'OUT' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200')">
+                                [[ tx.direction === 'IN' ? '+' : (tx.direction === 'OUT' ? '−' : '') ]][[ formatNumber(tx.amount) ]]
                             </td>
                         </tr>
                     </tbody>
@@ -267,5 +299,222 @@
             </div>
         </div>
     </div>
+
+    <!-- 🛍️ 6. Retail & E-Commerce Finance Strip (COD Payouts, 30-Day Cash Flow, VAT) -->
+    <div v-if="accountingReports && accountingReports.retailInsights" class="bg-white dark:bg-slate-900 rounded-2xl border border-[#3360BC]/25 p-4 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-[#3360BC]/10 text-[#3360BC] flex items-center justify-center text-xs"><i class="fas fa-store"></i></span>
+                <h3 class="text-xs font-black text-slate-900 dark:text-white">[[ isArabic ? 'مؤشرات التجزئة والتجارة الإلكترونية (COD والسيولة والضريبة)' : 'Retail & E-Commerce Intelligence (COD, 30-Day Cash & VAT)' ]]</h3>
+            </div>
+            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="text-xs font-bold text-[#3360BC] hover:underline flex items-center gap-1">
+                <span>[[ isArabic ? 'فتح التقرير الكامل وتسوية COD' : 'Open Full Insights & Settle COD' ]]</span>
+                <i class="fas fa-arrow-right text-[10px]" :class="isArabic ? 'rotate-180' : ''"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-bold text-slate-500">[[ isArabic ? 'تسويات COD المعلقة' : 'Pending COD Payouts' ]]</div>
+                    <div class="text-base font-black font-mono text-amber-600 dark:text-amber-400">[[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] [[ getCurrency() ]]</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">[[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? 'طلب' : 'orders' ]]</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-bold text-slate-500">[[ isArabic ? 'السيولة المتوقعة (30 يوم)' : '30-Day Projected Cash' ]]</div>
+                    <div class="text-base font-black font-mono text-[#3360BC] dark:text-blue-400">[[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] [[ getCurrency() ]]</div>
+                </div>
+                <i class="fas fa-water text-[#3360BC]/40 text-lg"></i>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between">
+                <div>
+                    <div class="text-[10px] font-bold text-slate-500">[[ isArabic ? 'صافي ضريبة القيمة المضافة' : 'Net VAT Payable' ]]</div>
+                    <div class="text-base font-black font-mono text-purple-600 dark:text-purple-400">[[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] [[ getCurrency() ]]</div>
+                </div>
+                <i class="fas fa-landmark text-purple-500/40 text-lg"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         ⚡ MODAL 1: ZERO-JARGON QUICK TRANSACTION WIZARD
+         ========================================================= -->
+    <div v-if="quickTxModal && quickTxModal.show" class="fixed inset-0 z-[10500] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4" @click.self="quickTxModal.show = false">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden" :dir="isArabic ? 'rtl' : 'ltr'">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-[#3360BC]/10 text-[#3360BC] flex items-center justify-center text-sm">
+                        <i class="fas fa-bolt"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-black text-slate-900 dark:text-white">
+                            [[ quickTxModal.tx_type === 'EXPENSE' ? (isArabic ? 'تسجيل مصروف سريع' : 'Record Quick Expense') :
+                               quickTxModal.tx_type === 'RECEIVE' ? (isArabic ? 'تسجيل قبض / تحصيل' : 'Receive Money') :
+                               quickTxModal.tx_type === 'PAY_VENDOR' ? (isArabic ? 'سداد دفعة لمورد' : 'Pay Vendor') :
+                               quickTxModal.tx_type === 'TRANSFER' ? (isArabic ? 'تحويل بين الخزن والبنوك' : 'Transfer Between Safes & Banks') :
+                               quickTxModal.tx_type === 'CUSTODY_GIVE' ? (isArabic ? 'صرف عهدة لموظف' : 'Issue Employee Custody') :
+                               (isArabic ? 'تسوية عهدة موظف' : 'Settle Employee Custody') ]]
+                        </h3>
+                        <p class="text-[10px] text-slate-500">[[ isArabic ? 'يتم توليد القيد المحاسبي وتحديث الأرصدة تلقائياً' : 'Balanced GL entry & live balances update automatically' ]]</p>
+                    </div>
+                </div>
+                <button type="button" @click="quickTxModal.show = false" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3.5 text-xs">
+                <!-- Quick Switcher for Custody Give vs Settle -->
+                <div v-if="quickTxModal.tx_type === 'CUSTODY_GIVE' || quickTxModal.tx_type === 'CUSTODY_SETTLE'" class="flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 gap-1 font-bold">
+                    <button type="button" @click="openQuickTxModal('CUSTODY_GIVE')" :class="quickTxModal.tx_type === 'CUSTODY_GIVE' ? 'bg-white dark:bg-slate-900 text-purple-600 shadow-xs' : 'text-slate-500'" class="flex-1 py-1.5 rounded-lg">[[ isArabic ? 'صرف عهدة جديدة' : 'Issue Custody' ]]</button>
+                    <button type="button" @click="openQuickTxModal('CUSTODY_SETTLE')" :class="quickTxModal.tx_type === 'CUSTODY_SETTLE' ? 'bg-white dark:bg-slate-900 text-purple-600 shadow-xs' : 'text-slate-500'" class="flex-1 py-1.5 rounded-lg">[[ isArabic ? 'تسوية / إقفال عهدة' : 'Settle Custody' ]]</button>
+                </div>
+
+                <!-- Amount & Date -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'المبلغ *' : 'Amount *' ]]</label>
+                        <input type="number" step="0.01" min="0" v-model="quickTxModal.amount" placeholder="0.00"
+                            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-mono font-black outline-none focus:ring-2 focus:ring-[#3360BC]">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'التاريخ' : 'Date' ]]</label>
+                        <input type="date" v-model="quickTxModal.date"
+                            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                    </div>
+                </div>
+
+                <!-- Treasury Account (From / To Safe or Bank) -->
+                <div v-if="quickTxModal.tx_type !== 'CUSTODY_SETTLE'">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                        [[ quickTxModal.tx_type === 'RECEIVE' ? (isArabic ? 'إيداع في (الخزينة / البنك) *' : 'Deposit Into (Safe / Bank) *') :
+                           quickTxModal.tx_type === 'TRANSFER' ? (isArabic ? 'التحويل من (الخزينة / البنك) *' : 'Transfer From (Safe / Bank) *') :
+                           (isArabic ? 'الدفع من (الخزينة / البنك) *' : 'Paid From (Safe / Bank) *') ]]
+                    </label>
+                    <select v-model="quickTxModal.treasury_account_id" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                        <option v-for="t in (financeHub ? financeHub.treasury.accounts : [])" :key="t.id" :value="t.id">
+                            [[ t.account_name ]] ([[ formatNumber(t.balance) ]] [[ getCurrency() ]])
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Counter Account: Expense Category / Transfer Destination / Income Source -->
+                <div v-if="quickTxModal.tx_type === 'EXPENSE' || quickTxModal.tx_type === 'CUSTODY_SETTLE'">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'بند المصروف (أو رد للخزينة)' : 'Expense Category (or Return to Safe)' ]]</label>
+                    <select v-model="quickTxModal.counter_account_id" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                        <optgroup :label="isArabic ? 'بنود المصروفات' : 'Expense Categories'">
+                            <option v-for="e in (financeHub ? financeHub.expense_accounts : [])" :key="e.id" :value="e.id">[[ e.account_name ]]</option>
+                        </optgroup>
+                        <optgroup v-if="quickTxModal.tx_type === 'CUSTODY_SETTLE'" :label="isArabic ? 'رد نقدية للخزينة / البنك' : 'Return Cash to Safe / Bank'">
+                            <option v-for="t in (financeHub ? financeHub.treasury.accounts : [])" :key="'ret_' + t.id" :value="t.id">[[ t.account_name ]]</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div v-if="quickTxModal.tx_type === 'TRANSFER'">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'التحويل إلى (الخزينة / البنك المستلم) *' : 'Transfer To (Destination Safe / Bank) *' ]]</label>
+                    <select v-model="quickTxModal.counter_account_id" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                        <option v-for="t in (financeHub ? financeHub.treasury.accounts : [])" :key="'to_' + t.id" :value="t.id">
+                            [[ t.account_name ]] ([[ formatNumber(t.balance) ]] [[ getCurrency() ]])
+                        </option>
+                    </select>
+                </div>
+
+                <div v-if="quickTxModal.tx_type === 'RECEIVE'">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'مصدر الإيراد / التحصيل' : 'Income / Source Account' ]]</label>
+                    <select v-model="quickTxModal.counter_account_id" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                        <option value="">[[ isArabic ? 'تلقائي (حساب العملاء / المبيعات)' : 'Auto (Accounts Receivable / Sales)' ]]</option>
+                        <option v-for="inc in (financeHub ? financeHub.income_accounts : [])" :key="inc.id" :value="inc.id">[[ inc.account_name ]]</option>
+                    </select>
+                </div>
+
+                <!-- Party Name (Employee / Customer / Vendor) -->
+                <div v-if="quickTxModal.tx_type !== 'TRANSFER'">
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                        [[ quickTxModal.tx_type.startsWith('CUSTODY') ? (isArabic ? 'اسم الموظف المستلم للعهدة *' : 'Employee Name *') :
+                           quickTxModal.tx_type === 'PAY_VENDOR' ? (isArabic ? 'اسم المورد' : 'Vendor Name') :
+                           quickTxModal.tx_type === 'RECEIVE' ? (isArabic ? 'اسم العميل / الجهة' : 'Customer / Payer Name') :
+                           (isArabic ? 'المستفيد / الجهة (اختياري)' : 'Payee (Optional)') ]]
+                    </label>
+                    <input type="text" v-model="quickTxModal.party_name" :placeholder="isArabic ? 'اكتب الاسم...' : 'Enter name...'"
+                        class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                </div>
+
+                <!-- Description / Notes -->
+                <div>
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'البيان / الوصف' : 'Description / Notes' ]]</label>
+                    <input type="text" v-model="quickTxModal.description" :placeholder="isArabic ? 'مثال: إيجار المعرض عن شهر ديسمبر، فاتورة كهرباء...' : 'e.g. Store rent, shipping courier, electricity bill...'"
+                        class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+                <button type="button" @click="quickTxModal.show = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    [[ isArabic ? 'إلغاء' : 'Cancel' ]]
+                </button>
+                <button type="button" @click="submitQuickTx()" :disabled="savingQuickTx" class="px-5 py-2 rounded-xl bg-[#3360BC] hover:bg-[#284F9E] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+                    <i v-if="savingQuickTx" class="fas fa-spinner fa-spin"></i>
+                    <i v-else class="fas fa-check-circle"></i>
+                    <span>[[ isArabic ? 'تأكيد وترحيل الحركة' : 'Confirm & Post' ]]</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         🏦 MODAL 2: ADD SAFE / BANK / E-WALLET (1-CLICK)
+         ========================================================= -->
+    <div v-if="treasuryModal && treasuryModal.show" class="fixed inset-0 z-[10500] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4" @click.self="treasuryModal.show = false">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden" :dir="isArabic ? 'rtl' : 'ltr'">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fas fa-vault text-[#3360BC]"></i>
+                    <span>[[ isArabic ? 'إضافة خزينة أو حساب بنكي جديد' : 'Add New Safe, Bank or Wallet' ]]</span>
+                </h3>
+                <button type="button" @click="treasuryModal.show = false" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'النوع' : 'Account Type' ]]</label>
+                    <div class="grid grid-cols-2 gap-2 font-bold">
+                        <button type="button" @click="treasuryModal.treasury_type = 'CASH'" :class="treasuryModal.treasury_type === 'CASH' ? 'border-[#3360BC] bg-[#3360BC]/10 text-[#3360BC]' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'" class="py-2.5 rounded-xl border-2 flex items-center justify-center gap-2">
+                            <i class="fas fa-cash-register"></i>
+                            <span>[[ isArabic ? 'خزينة نقدية' : 'Cash Safe' ]]</span>
+                        </button>
+                        <button type="button" @click="treasuryModal.treasury_type = 'BANK'" :class="treasuryModal.treasury_type === 'BANK' ? 'border-[#3360BC] bg-[#3360BC]/10 text-[#3360BC]' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'" class="py-2.5 rounded-xl border-2 flex items-center justify-center gap-2">
+                            <i class="fas fa-building-columns"></i>
+                            <span>[[ isArabic ? 'بنك / محفظة إلكترونية' : 'Bank / E-Wallet' ]]</span>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'اسم الخزينة أو البنك *' : 'Name *' ]]</label>
+                    <input type="text" v-model="treasuryModal.name" :placeholder="isArabic ? 'مثال: خزينة الفرع الرئيسي، بنك CIB، فودافون كاش...' : 'e.g. Main Store Safe, CIB Bank, InstaPay...'"
+                        class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#3360BC]">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-600 dark:text-slate-300 mb-1">[[ isArabic ? 'الرصيد الافتتاحي الحالي (اختياري)' : 'Opening Balance (Optional)' ]]</label>
+                    <input type="number" step="0.01" min="0" v-model="treasuryModal.opening_balance" placeholder="0.00"
+                        class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-mono font-black outline-none focus:ring-2 focus:ring-[#3360BC]">
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50/70 dark:bg-slate-800/40">
+                <button type="button" @click="treasuryModal.show = false" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    [[ isArabic ? 'إلغاء' : 'Cancel' ]]
+                </button>
+                <button type="button" @click="submitCreateTreasury()" :disabled="savingQuickTx" class="px-5 py-2 rounded-xl bg-[#3360BC] hover:bg-[#284F9E] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2">
+                    <i v-if="savingQuickTx" class="fas fa-spinner fa-spin"></i>
+                    <i v-else class="fas fa-plus-circle"></i>
+                    <span>[[ isArabic ? 'حفظ وإضافة' : 'Create Account' ]]</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 {% endverbatim %}

@@ -951,4 +951,455 @@ class FinancialReportsViewSet(viewsets.ViewSet):
             'message': f"تمت تسوية {len(orders)} طلب(ات) بنجاح وترحيل القيد المحاسبي." if gl_posted else f"تمت تسوية {len(orders)} طلب(ات) بنجاح.",
         })
 
+    @action(detail=False, methods=['get'], url_path='finance-hub')
+    def finance_hub(self, request):
+        """
+        لوحة التحكم المالية الشاملة لصاحب العمل (مستوحاة من Xero / QuickBooks / Daftra):
+        - الخزن والبنوك والمحافظ (أرصدة لحظية منفصلة وإجمالي السيولة)
+        - المبيعات، التكاليف (COGS)، المصروفات التشغيلية، وصافي الربح
+        - توزيع أهم المصروفات
+        - المستحقات (العملاء)، الالتزامات (الموردون)، وعهد الموظفين المفتوحة
+        - آخر الحركات المالية + قوائم الحسابات الجاهزة للربط التلقائي
+        """
+        from apps.sales.models import SalesInvoice
+
+        opco_id = get_request_opco_id(request)
+        period = (request.query_params.get('period') or 'all').lower()
+        today = datetime.date.today()
+
+        from_date = None
+        if period == 'this_month':
+            from_date = today.replace(day=1)
+        elif period == 'this_quarter':
+            q_month = ((today.month - 1) // 3) * 3 + 1
+            from_date = today.replace(month=q_month, day=1)
+        elif period == 'this_year':
+            from_date = today.replace(month=1, day=1)
+
+        accounts_qs = Account.objects.filter(is_active=True, is_group=False)
+        if opco_id:
+            accounts_qs = accounts_qs.filter(opco_id=opco_id)
+
+        all_gl = GLEntry.objects.filter(is_cancelled=False)
+        if opco_id:
+            all_gl = all_gl.filter(opco_id=opco_id)
+
+        period_gl = all_gl.filter(posting_date__gte=from_date) if from_date else all_gl
+
+        # Pre-aggregate all-time balances per account
+        all_agg = {
+            row['account_id']: (
+                decimal.Decimal(str(row['d'] or 0)),
+                decimal.Decimal(str(row['c'] or 0)),
+            )
+            for row in all_gl.values('account_id').annotate(d=Sum('debit'), c=Sum('credit'))
+        }
+        period_agg = {
+            row['account_id']: (
+                decimal.Decimal(str(row['d'] or 0)),
+                decimal.Decimal(str(row['c'] or 0)),
+            )
+            for row in period_gl.values('account_id').annotate(d=Sum('debit'), c=Sum('credit'))
+        }
+
+        treasury_accounts = []
+        total_cash = decimal.Decimal('0.00')
+        total_bank = decimal.Decimal('0.00')
+
+        revenue = decimal.Decimal('0.00')
+        cogs = decimal.Decimal('0.00')
+        expenses = decimal.Decimal('0.00')
+        open_custody = decimal.Decimal('0.00')
+
+        expense_breakdown = []
+        expense_accounts_list = []
+        income_accounts_list = []
+        custody_accounts_list = []
+
+        for acc in accounts_qs:
+            all_d, all_c = all_agg.get(acc.id, (decimal.Decimal('0.00'), decimal.Decimal('0.00')))
+            p_d, p_c = period_agg.get(acc.id, (decimal.Decimal('0.00'), decimal.Decimal('0.00')))
+
+            live_bal = (all_d - all_c) if acc.root_type in ['ASSET', 'EXPENSE'] else (all_c - all_d)
+
+            # 1. Safes & Banks (Treasury)
+            if acc.account_type in ['CASH', 'BANK']:
+                if acc.account_type == 'CASH':
+                    total_cash += live_bal
+                else:
+                    total_bank += live_bal
+                treasury_accounts.append({
+                    'id': acc.id,
+                    'account_number': acc.account_number,
+                    'account_name': acc.account_name,
+                    'account_type': acc.account_type,
+                    'balance': float(live_bal),
+                    'period_inflow': float(p_d),
+                    'period_outflow': float(p_c),
+                })
+
+            # 2. P&L (Period)
+            if acc.root_type == 'INCOME':
+                inc_amt = p_c - p_d
+                revenue += inc_amt
+                income_accounts_list.append({
+                    'id': acc.id,
+                    'account_number': acc.account_number,
+                    'account_name': acc.account_name,
+                })
+            elif acc.root_type == 'EXPENSE':
+                exp_amt = p_d - p_c
+                if acc.account_type == 'COST_OF_GOODS_SOLD':
+                    cogs += exp_amt
+                else:
+                    expenses += exp_amt
+                    if exp_amt > 0:
+                        expense_breakdown.append({
+                            'account_id': acc.id,
+                            'account_name': acc.account_name,
+                            'amount': float(exp_amt),
+                        })
+                expense_accounts_list.append({
+                    'id': acc.id,
+                    'account_number': acc.account_number,
+                    'account_name': acc.account_name,
+                    'account_type': acc.account_type,
+                })
+
+            # 3. Employee Custody / Advances
+            name_lower = (acc.account_name or '').lower()
+            if (acc.account_number or '').startswith('114') or 'عهد' in name_lower or 'custody' in name_lower or 'advance' in name_lower:
+                open_custody += live_bal
+                custody_accounts_list.append({
+                    'id': acc.id,
+                    'account_number': acc.account_number,
+                    'account_name': acc.account_name,
+                    'balance': float(live_bal),
+                })
+
+        gross_profit = revenue - cogs
+        net_profit = revenue - cogs - expenses
+        profit_margin_pct = round(float((net_profit / revenue) * 100), 1) if revenue > 0 else 0.0
+
+        expense_breakdown.sort(key=lambda x: x['amount'], reverse=True)
+        total_exp_float = float(expenses) if expenses > 0 else 1.0
+        for item in expense_breakdown:
+            item['pct'] = round((item['amount'] / total_exp_float) * 100, 1)
+        expense_breakdown = expense_breakdown[:5]
+
+        # Receivables & Payables
+        unpaid_ar_qs = SalesInvoice.objects.filter(status__in=['UNPAID', 'PARTIAL'])
+        unpaid_ap_qs = PurchaseInvoice.objects.filter(status__in=['UNPAID', 'PARTIAL'])
+        if opco_id:
+            unpaid_ar_qs = unpaid_ar_qs.filter(opco_id=opco_id)
+            unpaid_ap_qs = unpaid_ap_qs.filter(opco_id=opco_id)
+        ar_agg = unpaid_ar_qs.aggregate(tot=Sum('total_amount'), paid=Sum('paid_amount'))
+        ap_agg = unpaid_ap_qs.aggregate(tot=Sum('grand_total'), paid=Sum('paid_amount'))
+        receivables = max(decimal.Decimal('0.00'), decimal.Decimal(str(ar_agg['tot'] or 0)) - decimal.Decimal(str(ar_agg['paid'] or 0)))
+        payables = max(decimal.Decimal('0.00'), decimal.Decimal(str(ap_agg['tot'] or 0)) - decimal.Decimal(str(ap_agg['paid'] or 0)))
+
+        # Recent Movements (last 10 distinct vouchers affecting treasury or expenses)
+        recent_qs = all_gl.select_related('account').order_by('-posting_date', '-id')[:40]
+        seen_vouchers = set()
+        recent_transactions = []
+        for g in recent_qs:
+            v_key = (g.voucher_type, g.voucher_no)
+            if v_key in seen_vouchers:
+                continue
+            seen_vouchers.add(v_key)
+            amt = g.debit if g.debit > 0 else g.credit
+            direction = 'IN' if (g.account.account_type in ['CASH', 'BANK'] and g.debit > 0) else (
+                'OUT' if (g.account.account_type in ['CASH', 'BANK'] and g.credit > 0) else 'ENTRY'
+            )
+            recent_transactions.append({
+                'id': g.id,
+                'date': g.posting_date.isoformat() if g.posting_date else '',
+                'voucher_type': g.voucher_type,
+                'voucher_no': g.voucher_no,
+                'account_name': g.account.account_name,
+                'party_name': g.party_name or '',
+                'remarks': g.remarks or g.voucher_no,
+                'amount': float(amt),
+                'direction': direction,
+            })
+            if len(recent_transactions) >= 10:
+                break
+
+        return Response({
+            'period': period,
+            'treasury': {
+                'total_liquidity': float(total_cash + total_bank),
+                'total_cash': float(total_cash),
+                'total_bank': float(total_bank),
+                'accounts': treasury_accounts,
+            },
+            'pnl': {
+                'revenue': float(revenue),
+                'cogs': float(cogs),
+                'gross_profit': float(gross_profit),
+                'expenses': float(expenses),
+                'net_profit': float(net_profit),
+                'profit_margin_pct': profit_margin_pct,
+                'expense_breakdown': expense_breakdown,
+            },
+            'balances': {
+                'receivables': float(receivables),
+                'payables': float(payables),
+                'open_custody': float(open_custody),
+            },
+            'recent_transactions': recent_transactions,
+            'expense_accounts': expense_accounts_list,
+            'income_accounts': income_accounts_list,
+            'custody_accounts': custody_accounts_list,
+        })
+
+    @action(detail=False, methods=['post'], url_path='quick-transaction')
+    def quick_transaction(self, request):
+        """
+        تسجيل حركة مالية سريعة لصاحب العمل بدون تعقيد القيود المحاسبية (مدين/دائن تلقائي):
+        - EXPENSE: تسجيل مصروف (إيجار، كهرباء، رواتب، إعلانات...)
+        - RECEIVE: قبض / تحصيل من عميل أو إيراد آخر
+        - PAY_VENDOR: سداد لمورد
+        - TRANSFER: تحويل بين الخزن والبنوك
+        - CUSTODY_GIVE: صرف عهدة لموظف
+        - CUSTODY_SETTLE: تسوية عهدة موظف (مصروف أو رد نقدية)
+        """
+        from apps.core.models import OpCo
+
+        opco_id = get_request_opco_id(request)
+        opco = OpCo.objects.filter(id=opco_id).first() if opco_id else OpCo.objects.first()
+        if not opco:
+            return Response({'error': 'لم يتم تحديد المنشأة / Company not found.'}, status=400)
+
+        tx_type = (request.data.get('tx_type') or '').upper()
+        try:
+            amount = decimal.Decimal(str(request.data.get('amount') or 0))
+        except Exception:
+            amount = decimal.Decimal('0')
+
+        if amount <= 0:
+            return Response({'error': 'المبلغ يجب أن يكون أكبر من صفر / Amount must be greater than zero.'}, status=400)
+
+        posting_date_str = request.data.get('date') or datetime.date.today().isoformat()
+        try:
+            posting_date = datetime.date.fromisoformat(posting_date_str)
+        except ValueError:
+            posting_date = datetime.date.today()
+
+        description = (request.data.get('description') or '').strip()
+        party_name = (request.data.get('party_name') or '').strip()
+        treasury_id = request.data.get('treasury_account_id')
+        counter_id = request.data.get('counter_account_id')
+
+        def _get_treasury(acc_id=None):
+            if acc_id:
+                acc = Account.objects.filter(opco=opco, id=acc_id, is_group=False).first()
+                if acc:
+                    return acc
+            return (
+                Account.objects.filter(opco=opco, account_type='CASH', is_group=False).first()
+                or Account.objects.filter(opco=opco, account_type='BANK', is_group=False).first()
+            )
+
+        def _get_or_create_custody():
+            acc = Account.objects.filter(opco=opco, is_group=False).filter(
+                Q(account_number__startswith='114') | Q(account_name__icontains='عهد') | Q(account_name__icontains='Custody')
+            ).first()
+            if acc:
+                return acc
+            parent = Account.objects.filter(opco=opco, root_type='ASSET', is_group=True).first()
+            acc, _ = Account.objects.get_or_create(
+                opco=opco,
+                account_number='1141',
+                defaults={
+                    'account_name': 'عهد وسلف الموظفين (Employee Custody)',
+                    'root_type': 'ASSET',
+                    'account_type': 'OTHER',
+                    'parent': parent,
+                    'is_group': False,
+                    'currency': opco.currency or 'EGP',
+                }
+            )
+            return acc
+
+        debit_acc = None
+        credit_acc = None
+        voucher_type = 'Quick Entry'
+        party_type = 'NONE'
+
+        if tx_type == 'EXPENSE':
+            credit_acc = _get_treasury(treasury_id)
+            debit_acc = (
+                Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
+                if counter_id else Account.objects.filter(opco=opco, root_type='EXPENSE', is_group=False).exclude(account_type='COST_OF_GOODS_SOLD').first()
+            )
+            voucher_type = 'Quick Expense'
+            default_remark = f"مصروف: {description or (debit_acc.account_name if debit_acc else '')}"
+
+        elif tx_type == 'RECEIVE':
+            debit_acc = _get_treasury(treasury_id)
+            credit_acc = (
+                Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
+                if counter_id else (
+                    Account.objects.filter(opco=opco, account_type='RECEIVABLE', is_group=False).first()
+                    or Account.objects.filter(opco=opco, root_type='INCOME', is_group=False).first()
+                )
+            )
+            voucher_type = 'Cash Receipt'
+            party_type = 'CUSTOMER' if party_name else 'NONE'
+            default_remark = f"قبض / تحصيل: {description or party_name}"
+
+        elif tx_type == 'PAY_VENDOR':
+            credit_acc = _get_treasury(treasury_id)
+            debit_acc = (
+                Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
+                if counter_id else Account.objects.filter(opco=opco, account_type='PAYABLE', is_group=False).first()
+            )
+            voucher_type = 'Vendor Payment'
+            party_type = 'VENDOR' if party_name else 'NONE'
+            default_remark = f"سداد مورد: {party_name or description}"
+
+        elif tx_type == 'TRANSFER':
+            credit_acc = _get_treasury(treasury_id)
+            debit_acc = Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
+            if not debit_acc or not credit_acc or debit_acc.id == credit_acc.id:
+                return Response({'error': 'يرجى اختيار حسابين مختلفين للتحويل / Please select two different treasury accounts.'}, status=400)
+            voucher_type = 'Treasury Transfer'
+            default_remark = f"تحويل من {credit_acc.account_name} إلى {debit_acc.account_name}"
+
+        elif tx_type == 'CUSTODY_GIVE':
+            credit_acc = _get_treasury(treasury_id)
+            debit_acc = _get_or_create_custody()
+            voucher_type = 'Employee Custody'
+            party_type = 'EMPLOYEE'
+            default_remark = f"صرف عهدة للموظف: {party_name or description}"
+
+        elif tx_type == 'CUSTODY_SETTLE':
+            credit_acc = _get_or_create_custody()
+            debit_acc = (
+                Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
+                if counter_id else _get_treasury(treasury_id)
+            )
+            voucher_type = 'Custody Settlement'
+            party_type = 'EMPLOYEE'
+            default_remark = f"تسوية عهدة الموظف: {party_name or description}"
+
+        else:
+            return Response({'error': 'نوع الحركة غير مدعوم / Unsupported transaction type.'}, status=400)
+
+        if not debit_acc or not credit_acc:
+            return Response({'error': 'يرجى تأسيس دليل الحسابات أولاً أو اختيار الحساب المناسب / Required accounts not found.'}, status=400)
+
+        remark = description or default_remark
+
+        with transaction.atomic():
+            jv = JournalEntry.objects.create(
+                opco=opco,
+                posting_date=posting_date,
+                entry_type='CASH_ENTRY' if credit_acc.account_type == 'CASH' or debit_acc.account_type == 'CASH' else 'BANK_ENTRY',
+                user_remark=remark,
+                created_by=request.user if request.user.is_authenticated else None,
+            )
+            JournalEntryLine.objects.create(
+                journal_entry=jv,
+                account=debit_acc,
+                party_type=party_type,
+                party_name=party_name,
+                debit=amount,
+                credit=decimal.Decimal('0.00'),
+                remark=remark,
+            )
+            JournalEntryLine.objects.create(
+                journal_entry=jv,
+                account=credit_acc,
+                party_type=party_type,
+                party_name=party_name,
+                debit=decimal.Decimal('0.00'),
+                credit=amount,
+                remark=remark,
+            )
+            jv.submit_and_post()
+
+        return Response({
+            'entry_number': jv.entry_number,
+            'voucher_type': voucher_type,
+            'amount': float(amount),
+            'debit_account': debit_acc.account_name,
+            'credit_account': credit_acc.account_name,
+            'message': f"تم تسجيل الحركة وترحيل القيد {jv.entry_number} بنجاح.",
+        }, status=201)
+
+    @action(detail=False, methods=['post'], url_path='create-treasury')
+    def create_treasury(self, request):
+        """إنشاء خزينة أو حساب بنكي أو محفظة إلكترونية جديدة برقم حساب تلقائي ورصيد افتتاحي اختياري"""
+        from apps.core.models import OpCo
+
+        opco_id = get_request_opco_id(request)
+        opco = OpCo.objects.filter(id=opco_id).first() if opco_id else OpCo.objects.first()
+        if not opco:
+            return Response({'error': 'لم يتم تحديد المنشأة / Company not found.'}, status=400)
+
+        name = (request.data.get('name') or '').strip()
+        treasury_type = (request.data.get('treasury_type') or 'CASH').upper()
+        if treasury_type not in ('CASH', 'BANK'):
+            treasury_type = 'CASH'
+        if not name:
+            return Response({'error': 'يرجى إدخال اسم الخزينة أو البنك / Please enter a name.'}, status=400)
+
+        try:
+            opening_balance = decimal.Decimal(str(request.data.get('opening_balance') or 0))
+        except Exception:
+            opening_balance = decimal.Decimal('0.00')
+
+        # Auto-generate next sequential code under 111x
+        existing_nums = set(Account.objects.filter(opco=opco).values_list('account_number', flat=True))
+        code_int = 1113
+        while str(code_int) in existing_nums:
+            code_int += 1
+        account_number = str(code_int)
+
+        parent = (
+            Account.objects.filter(opco=opco, root_type='ASSET', is_group=True, account_number='1110').first()
+            or Account.objects.filter(opco=opco, root_type='ASSET', is_group=True).first()
+        )
+
+        with transaction.atomic():
+            acc = Account.objects.create(
+                opco=opco,
+                account_number=account_number,
+                account_name=name,
+                root_type='ASSET',
+                account_type=treasury_type,
+                parent=parent,
+                is_group=False,
+                currency=opco.currency or 'EGP',
+            )
+
+            if opening_balance > 0:
+                equity_acc = (
+                    Account.objects.filter(opco=opco, root_type='EQUITY', is_group=False).first()
+                    or Account.objects.filter(opco=opco, root_type='INCOME', is_group=False).first()
+                )
+                if equity_acc:
+                    jv = JournalEntry.objects.create(
+                        opco=opco,
+                        posting_date=datetime.date.today(),
+                        entry_type='OPENING_ENTRY',
+                        user_remark=f"رصيد افتتاحي: {name}",
+                        created_by=request.user if request.user.is_authenticated else None,
+                    )
+                    JournalEntryLine.objects.create(journal_entry=jv, account=acc, debit=opening_balance, credit=decimal.Decimal('0.00'), remark=f"رصيد افتتاحي - {name}")
+                    JournalEntryLine.objects.create(journal_entry=jv, account=equity_acc, debit=decimal.Decimal('0.00'), credit=opening_balance, remark=f"مقابل رصيد افتتاحي - {name}")
+                    jv.submit_and_post()
+
+        return Response({
+            'id': acc.id,
+            'account_number': acc.account_number,
+            'account_name': acc.account_name,
+            'account_type': acc.account_type,
+            'balance': float(acc.balance),
+            'message': f"تمت إضافة {name} بنجاح.",
+        }, status=201)
+
+
 

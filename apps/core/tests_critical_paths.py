@@ -175,3 +175,48 @@ class RedivioCriticalPathTests(TestCase):
         self.assertEqual(total_debit, total_credit)
         self.assertEqual(total_debit, Decimal('1140.00'))
 
+    def test_finance_hub_treasury_and_quick_transactions(self):
+        Account.objects.get_or_create(
+            opco=self.opco, account_number='3110',
+            defaults={'account_name': 'Owner Equity', 'root_type': 'EQUITY', 'account_type': 'EQUITY', 'is_group': False}
+        )
+        # 1. Create a new Bank/Wallet with 10,000 opening balance
+        tr_res = self.client.post('/api/accounting/reports/create-treasury/', {
+            'opco_id': self.opco.id,
+            'name': 'CIB Business Bank',
+            'treasury_type': 'BANK',
+            'opening_balance': 10000,
+        }, format='json')
+        self.assertEqual(tr_res.status_code, 201)
+        bank_id = tr_res.json()['id']
+
+        # 2. Record a Quick Expense of 1,500 from that Bank
+        exp_res = self.client.post('/api/accounting/reports/quick-transaction/', {
+            'opco_id': self.opco.id,
+            'tx_type': 'EXPENSE',
+            'amount': 1500,
+            'treasury_account_id': bank_id,
+            'description': 'Monthly Store Rent',
+        }, format='json')
+        self.assertEqual(exp_res.status_code, 201)
+
+        # 3. Issue Employee Custody of 500 from that Bank
+        cust_res = self.client.post('/api/accounting/reports/quick-transaction/', {
+            'opco_id': self.opco.id,
+            'tx_type': 'CUSTODY_GIVE',
+            'amount': 500,
+            'treasury_account_id': bank_id,
+            'party_name': 'Mohamed Hassan',
+            'description': 'Delivery Petty Cash',
+        }, format='json')
+        self.assertEqual(cust_res.status_code, 201)
+
+        # 4. Verify live Finance Hub snapshot
+        hub_res = self.client.get(f'/api/accounting/reports/finance-hub/?opco={self.opco.id}&period=all')
+        self.assertEqual(hub_res.status_code, 200)
+        hub = hub_res.json()
+        self.assertAlmostEqual(hub['treasury']['total_bank'], 8000.0, places=2)
+        self.assertAlmostEqual(hub['pnl']['expenses'], 1500.0, places=2)
+        self.assertAlmostEqual(hub['balances']['open_custody'], 500.0, places=2)
+
+
