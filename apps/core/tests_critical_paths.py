@@ -122,13 +122,13 @@ class RedivioCriticalPathTests(TestCase):
         self.assertEqual(GLEntry.objects.filter(opco=self.opco, voucher_type='POSCashTransaction').count(), 2)
 
     def test_retail_ecommerce_finance_insights_and_cod_settlement(self):
-        Account.objects.create(
-            opco=self.opco, account_number='1112', account_name='Main Bank',
-            root_type='ASSET', account_type='BANK', is_group=False
+        Account.objects.get_or_create(
+            opco=self.opco, account_number='1112',
+            defaults={'account_name': 'Main Bank', 'root_type': 'ASSET', 'account_type': 'BANK', 'is_group': False}
         )
-        Account.objects.create(
-            opco=self.opco, account_number='4110', account_name='Sales Revenue',
-            root_type='INCOME', account_type='INCOME_ACCOUNT', is_group=False
+        Account.objects.get_or_create(
+            opco=self.opco, account_number='4110',
+            defaults={'account_name': 'Sales Revenue', 'root_type': 'INCOME', 'account_type': 'INCOME_ACCOUNT', 'is_group': False}
         )
         channel = SalesChannel.objects.create(
             opco=self.opco, platform='AMAZON', name='Amazon Egypt', commission_rate=10
