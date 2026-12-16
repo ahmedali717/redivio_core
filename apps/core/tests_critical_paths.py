@@ -120,3 +120,58 @@ class RedivioCriticalPathTests(TestCase):
         }, format='json')
         self.assertEqual(ok_out.status_code, 200)
         self.assertEqual(GLEntry.objects.filter(opco=self.opco, voucher_type='POSCashTransaction').count(), 2)
+
+    def test_retail_ecommerce_finance_insights_and_cod_settlement(self):
+        Account.objects.create(
+            opco=self.opco, account_number='1112', account_name='Main Bank',
+            root_type='ASSET', account_type='BANK', is_group=False
+        )
+        Account.objects.create(
+            opco=self.opco, account_number='4110', account_name='Sales Revenue',
+            root_type='INCOME', account_type='INCOME_ACCOUNT', is_group=False
+        )
+        channel = SalesChannel.objects.create(
+            opco=self.opco, platform='AMAZON', name='Amazon Egypt', commission_rate=10
+        )
+        order = EcommerceOrder.objects.create(
+            opco=self.opco,
+            channel=channel,
+            external_order_id='AMZ-9001',
+            external_order_number='AMZ-9001',
+            customer_name='Sara Ali',
+            payment_method='COD',
+            is_paid=False,
+            subtotal=Decimal('1000.00'),
+            tax_amount=Decimal('140.00'),
+            platform_commission=Decimal('100.00'),
+            shipping_fee=Decimal('50.00'),
+            grand_total=Decimal('1140.00'),
+            fulfillment_status='DELIVERED',
+        )
+
+        # 1. Fetch Retail & E-Commerce Finance Insights
+        res = self.client.get(f'/api/accounting/reports/retail-ecommerce-insights/?opco={self.opco.id}')
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data['kpis']['pending_cod_count'], 1)
+        self.assertAlmostEqual(data['kpis']['pending_cod_total'], 1040.0, places=2)
+        self.assertAlmostEqual(data['vat_summary']['output_vat_ecommerce'], 140.0, places=2)
+        self.assertEqual(len(data['channel_pnl']), 1)
+
+        # 2. Settle COD order and verify balanced GL posting
+        settle = self.client.post('/api/accounting/reports/settle-cod/', {
+            'order_id': order.id,
+            'opco_id': self.opco.id,
+        }, format='json')
+        self.assertEqual(settle.status_code, 200)
+        self.assertTrue(settle.json()['gl_posted'])
+        order.refresh_from_db()
+        self.assertTrue(order.is_paid)
+
+        gl_entries = GLEntry.objects.filter(opco=self.opco, voucher_type='COD Settlement')
+        self.assertEqual(gl_entries.count(), 3)
+        total_debit = sum(g.debit for g in gl_entries)
+        total_credit = sum(g.credit for g in gl_entries)
+        self.assertEqual(total_debit, total_credit)
+        self.assertEqual(total_debit, Decimal('1140.00'))
+

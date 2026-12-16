@@ -118,36 +118,64 @@
                             </label>
                         </div>
 
-                        <!-- 🚀 Multi-Image Gallery Bar -->
-                        <div class="mt-6 w-full pt-4 border-t border-slate-200/80" dir="rtl">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                                    <i class="fas fa-images text-blue-500"></i>
-                                    [[ isArabic ? 'معرض صور المنتجات' : 'Photo Gallery' ]]
+                        <!-- 🚀 Shopify-Style Multi-Image Media Gallery -->
+                        <div class="mt-5 w-full pt-4 border-t border-slate-200/80" :dir="isArabic ? 'rtl' : 'ltr'">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                                    <i class="fas fa-images text-[#3360BC]"></i>
+                                    <span>[[ isArabic ? 'معرض صور المنتج' : 'Product Media Gallery' ]]</span>
+                                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#3360BC]/10 text-[#3360BC]">
+                                        [[ (forms.material.extra_images || []).length ]]
+                                    </span>
                                 </span>
-                                <label class="text-[10px] font-bold text-blue-600 hover:text-blue-800 cursor-pointer flex items-center gap-1">
-                                    <i class="fas fa-plus"></i> [[ isArabic ? 'إضافة صورة' : 'Add Photo' ]]
-                                    <input type="file" @change="addGalleryImage" accept="image/*" class="hidden">
+                                <label class="text-[11px] font-bold text-[#3360BC] hover:underline cursor-pointer flex items-center gap-1">
+                                    <i class="fas fa-plus"></i> [[ isArabic ? 'إضافة صور' : 'Add Photos' ]]
+                                    <input type="file" @change="addGalleryImage" accept="image/*" multiple class="hidden">
                                 </label>
                             </div>
 
-                            <div class="flex flex-wrap gap-2">
-                                <div v-for="(imgUrl, gIdx) in (forms.material.extra_images || [])" :key="gIdx" 
-                                     class="relative group/gal w-12 h-12 rounded-lg border border-slate-200 overflow-hidden bg-white shrink-0 shadow-sm cursor-pointer"
-                                     @click="openLightbox(fixImagePath(imgUrl), forms.material.name + ' - Photo ' + (gIdx+1))">
-                                    <img :src="fixImagePath(imgUrl)" class="w-full h-full object-cover">
-                                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover/gal:opacity-100 flex items-center justify-center text-white transition-opacity">
-                                        <i class="fas fa-expand text-xs"></i>
+                            <!-- Drag & Drop Zone -->
+                            <div @dragover.prevent="galleryDragOver = true"
+                                 @dragleave.prevent="galleryDragOver = false"
+                                 @drop.prevent="handleGalleryDrop($event)"
+                                 :class="galleryDragOver ? 'border-[#3360BC] bg-[#3360BC]/10' : 'border-slate-300/80 bg-slate-50/50'"
+                                 class="rounded-xl border-2 border-dashed p-3 transition-all">
+
+                                <div v-if="forms.material.extra_images && forms.material.extra_images.length > 0"
+                                     class="grid grid-cols-3 gap-2">
+                                    <div v-for="(imgUrl, gIdx) in (forms.material.extra_images || [])" :key="gIdx"
+                                         class="relative group/gal aspect-square rounded-lg border border-slate-200 overflow-hidden bg-white shadow-sm cursor-pointer"
+                                         @click="openMaterialLightbox(gIdx + (imagePreview ? 1 : 0))">
+                                        <img :src="fixImagePath(imgUrl)" class="w-full h-full object-cover">
+                                        <div class="absolute inset-0 bg-black/55 opacity-0 group-hover/gal:opacity-100 flex items-center justify-center gap-1.5 transition-opacity">
+                                            <button type="button" @click.stop="setGalleryImageAsMain(gIdx)"
+                                                    :title="isArabic ? 'تعيين كصورة رئيسية' : 'Set as Main Photo'"
+                                                    class="w-6 h-6 rounded-md bg-amber-500 hover:bg-amber-400 text-white flex items-center justify-center text-[10px] shadow">
+                                                <i class="fas fa-star"></i>
+                                            </button>
+                                            <button type="button" @click.stop="openMaterialLightbox(gIdx + (imagePreview ? 1 : 0))"
+                                                    :title="isArabic ? 'معاينة' : 'Preview'"
+                                                    class="w-6 h-6 rounded-md bg-white/25 hover:bg-white/40 text-white flex items-center justify-center text-[10px]">
+                                                <i class="fas fa-expand"></i>
+                                            </button>
+                                            <button type="button" @click.stop="forms.material.extra_images.splice(gIdx, 1)"
+                                                    :title="isArabic ? 'حذف' : 'Remove'"
+                                                    class="w-6 h-6 rounded-md bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center text-[10px] shadow">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <button @click.stop="forms.material.extra_images.splice(gIdx, 1)" 
-                                            class="absolute top-0 right-0 bg-red-500 text-white w-4 h-4 rounded-bl flex items-center justify-center opacity-0 group-hover/gal:opacity-100 transition-opacity">
-                                        <i class="fas fa-times text-[8px]"></i>
-                                    </button>
+                                </div>
+
+                                <div v-else class="py-3 text-center">
+                                    <p class="text-[11px] font-semibold text-slate-400">
+                                        [[ isArabic ? 'اسحب وأفلت صور المنتج هنا أو اضغط «إضافة صور»' : 'Drag & drop product photos here or click "Add Photos"' ]]
+                                    </p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">
+                                        [[ isArabic ? 'ضغط تلقائي للصور · يدعم رفع عدة صور معاً' : 'Auto-compressed · Multi-file upload supported' ]]
+                                    </p>
                                 </div>
                             </div>
-                            <p v-if="!forms.material.extra_images || forms.material.extra_images.length === 0" class="text-[9px] text-slate-400 italic text-center mt-1">
-                                [[ isArabic ? 'لا توجد صور إضافية بعد' : 'No extra gallery photos' ]]
-                            </p>
                         </div>
                     </div>
 

@@ -141,6 +141,52 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             )
         return super().destroy(request, *args, **kwargs)
 
+    @action(detail=False, methods=['post'], url_path='upload-gallery-image')
+    def upload_gallery_image(self, request):
+        """Upload & auto-compress one or more product gallery images into media/materials/gallery/."""
+        import os, uuid
+        from django.conf import settings
+        from django.core.files.storage import default_storage
+        from django.core.files.base import ContentFile
+        from redivio_project.utils.image_compress import compress_uploaded_image
+
+        files = request.FILES.getlist('images') or ([request.FILES['image']] if 'image' in request.FILES else [])
+        if not files:
+            return Response({'error': 'No image file provided.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        urls = []
+        for f in files[:10]:
+            try:
+                from PIL import Image, ImageOps
+                from io import BytesIO
+                f.seek(0)
+                img = Image.open(f)
+                img = ImageOps.exif_transpose(img)
+                has_alpha = img.mode in ('RGBA', 'LA') or (img.mode == 'P' and 'transparency' in img.info)
+                img.thumbnail((1200, 1200), Image.Resampling.LANCZOS if hasattr(Image, 'Resampling') else Image.ANTIALIAS)
+                buf = BytesIO()
+                if has_alpha:
+                    if img.mode != 'RGBA':
+                        img = img.convert('RGBA')
+                    img.save(buf, format='PNG', optimize=True)
+                    ext = 'png'
+                else:
+                    if img.mode != 'RGB':
+                        img = img.convert('RGB')
+                    img.save(buf, format='JPEG', quality=82, optimize=True, progressive=True)
+                    ext = 'jpg'
+                buf.seek(0)
+                filename = f"materials/gallery/{uuid.uuid4().hex[:12]}.{ext}"
+                saved_path = default_storage.save(filename, ContentFile(buf.read()))
+            except Exception:
+                ext = os.path.splitext(f.name or 'img.jpg')[1].lstrip('.') or 'jpg'
+                filename = f"materials/gallery/{uuid.uuid4().hex[:12]}.{ext}"
+                saved_path = default_storage.save(filename, f)
+            media_url = settings.MEDIA_URL.rstrip('/')
+            urls.append(f"{media_url}/{saved_path}")
+
+        return Response({'urls': urls, 'url': urls[0] if urls else ''}, status=status.HTTP_201_CREATED)
+
     def perform_create(self, serializer):
         opco_id = self.request.data.get('opco') or self.request.session.get('active_opco_id')
         if not opco_id:

@@ -113,10 +113,269 @@
             <i class="fas fa-building-columns text-[11px]"></i>
             <span>[[ isArabic ? "الميزانية العمومية وقائمة المركز المالي" : "Balance Sheet" ]]</span>
         </button>
+        <button @click="activeReportTab = 'retail_insights'; loadReportData();"
+            :class="activeReportTab === 'retail_insights' ? 'bg-[#3360BC] text-white shadow-md font-black' : 'hover:bg-slate-800 hover:text-slate-200'"
+            class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
+            <i class="fas fa-store text-[11px]"></i>
+            <span>[[ isArabic ? "تحليلات التجزئة والتجارة الإلكترونية" : "Retail & E-Commerce Insights" ]]</span>
+        </button>
+    </div>
+
+    <!-- 🛍️ RETAIL & E-COMMERCE FINANCE INSIGHTS (Unit Economics, COD Settlements, 30-Day Cash Flow, VAT) -->
+    <div v-if="activeReportTab === 'retail_insights'" class="space-y-4">
+        <!-- Date Range Strip -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-slate-600 dark:text-slate-300">
+                <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 rounded-lg">
+                    <span class="text-[10px] text-slate-400 uppercase">[[ isArabic ? "من:" : "From:" ]]</span>
+                    <input type="date" v-model="reportFilters.from_date" @change="fetchRetailInsights" class="bg-transparent text-xs font-semibold outline-none">
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 rounded-lg">
+                    <span class="text-[10px] text-slate-400 uppercase">[[ isArabic ? "إلى:" : "To:" ]]</span>
+                    <input type="date" v-model="reportFilters.to_date" @change="fetchRetailInsights" class="bg-transparent text-xs font-semibold outline-none">
+                </div>
+                <button @click="fetchRetailInsights()" class="px-3 py-1.5 bg-[#3360BC] hover:bg-[#284F9E] text-white rounded-lg text-xs font-bold transition-colors">
+                    [[ isArabic ? "تطبيق" : "Apply" ]]
+                </button>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                [[ isArabic ? "ربحية القنوات، تسويات الدفع عند الاستلام، توقعات السيولة، وإقرار الضريبة" : "Channel P&L, COD settlements, 30-day liquidity forecast & VAT summary" ]]
+            </div>
+        </div>
+
+        <template v-if="accountingReports.retailInsights">
+            <!-- 4 KPI Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي هامش القنوات" : "Net Channel Margin" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs"><i class="fas fa-chart-line"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.total_net_profit) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-bold mt-1" :class="accountingReports.retailInsights.kpis.blended_margin_pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'">
+                        [[ accountingReports.retailInsights.kpis.blended_margin_pct ]]% [[ isArabic ? "هامش صافي من" : "margin on" ]] [[ formatNumber(accountingReports.retailInsights.kpis.total_gmv) ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "تسويات COD والمنصات المعلقة" : "Pending COD & Payouts" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fas fa-truck-fast"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-1">
+                        [[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? "طلب بانتظار التحصيل" : "orders awaiting settlement" ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "السيولة المتوقعة (30 يوم)" : "30-Day Projected Cash" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#3360BC] dark:text-blue-400 flex items-center justify-center text-xs"><i class="fas fa-wallet"></i></span>
+                    </div>
+                    <div class="text-xl font-black font-mono" :class="accountingReports.retailInsights.kpis.projected_30d_cash >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                        [[ isArabic ? "الرصيد الحالي + التحصيلات − الموردين" : "Current cash + AR/COD − AP" ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي ضريبة القيمة المضافة" : "Net VAT Payable" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xs"><i class="fas fa-file-invoice-dollar"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                        [[ isArabic ? "ضريبة المبيعات − ضريبة المشتريات" : "Output VAT − Input VAT" ]]
+                    </div>
+                </div>
+            </div>
+
+            <!-- Channel P&L Table -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+                <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-layer-group text-[#3360BC]"></i>
+                        <span>[[ isArabic ? "ربحية قنوات البيع (Channel P&L & Unit Economics)" : "Channel P&L & Unit Economics" ]]</span>
+                    </h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
+                            <tr>
+                                <th class="px-4 py-2.5 text-start">[[ isArabic ? "القناة" : "Channel" ]]</th>
+                                <th class="px-3 py-2.5 text-center">[[ isArabic ? "الطلبات" : "Orders" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "إجمالي المبيعات" : "GMV" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "التكلفة" : "COGS" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "عمولات المنصة" : "Commissions" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "الشحن" : "Shipping" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "صافي الربح" : "Net Profit" ]]</th>
+                                <th class="px-4 py-2.5 text-center">[[ isArabic ? "الهامش" : "Margin %" ]]</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <tr v-if="!accountingReports.retailInsights.channel_pnl.length">
+                                <td colspan="8" class="px-4 py-8 text-center text-slate-400 font-semibold">
+                                    [[ isArabic ? "لا توجد مبيعات مسجلة في الفترة المحددة" : "No channel sales recorded in this period" ]]
+                                </td>
+                            </tr>
+                            <tr v-for="ch in accountingReports.retailInsights.channel_pnl" :key="ch.channel_name" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="px-4 py-2.5 font-bold text-slate-900 dark:text-white">
+                                    [[ ch.channel_name ]]
+                                    <span class="ms-1.5 text-[9px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono">[[ ch.platform ]]</span>
+                                </td>
+                                <td class="px-3 py-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-300">[[ ch.orders_count ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono font-bold text-slate-900 dark:text-white">[[ formatNumber(ch.gmv) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono text-slate-600 dark:text-slate-400">[[ formatNumber(ch.cogs) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono text-amber-600 dark:text-amber-400">[[ formatNumber(ch.commission) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono text-slate-600 dark:text-slate-400">[[ formatNumber(ch.shipping) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono font-black" :class="ch.net_profit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'">[[ formatNumber(ch.net_profit) ]]</td>
+                                <td class="px-4 py-2.5 text-center">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black font-mono"
+                                          :class="ch.margin_pct >= 20 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : (ch.margin_pct >= 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400')">
+                                        [[ ch.margin_pct ]]%
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cash Flow Forecast + VAT Return Summary Side-by-Side -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- 30-Day Cash Flow Forecast -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs space-y-3">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-water text-[#3360BC]"></i>
+                        <span>[[ isArabic ? "توقعات التدفق النقدي (30 يوماً)" : "30-Day Cash Flow Forecast" ]]</span>
+                    </h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-600 dark:text-slate-400 font-semibold">[[ isArabic ? "الرصيد الحالي (الخزينة والبنوك)" : "Current Cash & Bank Balance" ]]</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.cash_flow_forecast.current_cash_bank) ]] [[ getCurrency() ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">+ [[ isArabic ? "تحصيلات COD والمنصات المتوقعة" : "Expected COD & Marketplace Payouts" ]]</span>
+                            <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">+ [[ formatNumber(accountingReports.retailInsights.cash_flow_forecast.expected_cod_inflows) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">+ [[ isArabic ? "فواتير العملاء المستحقة" : "Expected AR Collections" ]]</span>
+                            <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">+ [[ formatNumber(accountingReports.retailInsights.cash_flow_forecast.expected_ar_inflows) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-rose-600 dark:text-rose-400 font-semibold">− [[ isArabic ? "التزامات الموردين المستحقة" : "Scheduled AP Outflows" ]]</span>
+                            <span class="font-mono font-bold text-rose-600 dark:text-rose-400">− [[ formatNumber(accountingReports.retailInsights.cash_flow_forecast.expected_ap_outflows) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 text-sm font-black">
+                            <span class="text-slate-900 dark:text-white">[[ isArabic ? "صافي السيولة المتوقعة" : "Projected Net Liquidity" ]]</span>
+                            <span class="font-mono" :class="accountingReports.retailInsights.cash_flow_forecast.projected_net_cash >= 0 ? 'text-[#3360BC] dark:text-blue-400' : 'text-rose-600'">
+                                [[ formatNumber(accountingReports.retailInsights.cash_flow_forecast.projected_net_cash) ]] [[ getCurrency() ]]
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VAT Return Summary -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs space-y-3">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-landmark text-purple-600"></i>
+                        <span>[[ isArabic ? "ملخص إقرار ضريبة القيمة المضافة" : "VAT Return Summary" ]]</span>
+                    </h3>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-600 dark:text-slate-400 font-semibold">[[ isArabic ? "ضريبة المخرجات (فواتير المبيعات)" : "Output VAT (Sales Invoices)" ]]</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.vat_summary.output_vat_sales) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-600 dark:text-slate-400 font-semibold">[[ isArabic ? "ضريبة المخرجات (التجارة الإلكترونية)" : "Output VAT (E-Commerce)" ]]</span>
+                            <span class="font-mono font-bold text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.vat_summary.output_vat_ecommerce) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-700 dark:text-slate-300 font-bold">[[ isArabic ? "إجمالي ضريبة المخرجات" : "Total Output VAT" ]]</span>
+                            <span class="font-mono font-black text-slate-900 dark:text-white">[[ formatNumber(accountingReports.retailInsights.vat_summary.total_output_vat) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">− [[ isArabic ? "ضريبة المدخلات (فواتير المشتريات)" : "Input VAT (Purchase Invoices)" ]]</span>
+                            <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">− [[ formatNumber(accountingReports.retailInsights.vat_summary.input_vat_purchases) ]]</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 text-sm font-black">
+                            <span class="text-slate-900 dark:text-white">[[ isArabic ? "صافي الضريبة المستحقة للتوريد" : "Net VAT Payable" ]]</span>
+                            <span class="font-mono text-purple-600 dark:text-purple-400">
+                                [[ formatNumber(accountingReports.retailInsights.vat_summary.net_vat_payable) ]] [[ getCurrency() ]]
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending COD & Marketplace Settlements Table -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
+                <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <i class="fas fa-hand-holding-dollar text-amber-500"></i>
+                        <span>[[ isArabic ? "تسويات الدفع عند الاستلام والمنصات المعلقة" : "Pending COD & Marketplace Settlements" ]]</span>
+                    </h3>
+                    <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        [[ accountingReports.retailInsights.pending_settlements.length ]] [[ isArabic ? "طلب" : "orders" ]]
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs">
+                        <thead class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px]">
+                            <tr>
+                                <th class="px-4 py-2.5 text-start">[[ isArabic ? "رقم الطلب" : "Order #" ]]</th>
+                                <th class="px-3 py-2.5 text-start">[[ isArabic ? "القناة" : "Channel" ]]</th>
+                                <th class="px-3 py-2.5 text-start">[[ isArabic ? "العميل" : "Customer" ]]</th>
+                                <th class="px-3 py-2.5 text-center">[[ isArabic ? "طريقة الدفع" : "Payment" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "الإجمالي" : "Grand Total" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "العمولة" : "Commission" ]]</th>
+                                <th class="px-3 py-2.5 text-end">[[ isArabic ? "الصافي للتحصيل" : "Net Settlement" ]]</th>
+                                <th class="px-4 py-2.5 text-center">[[ isArabic ? "الإجراء" : "Action" ]]</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <tr v-if="!accountingReports.retailInsights.pending_settlements.length">
+                                <td colspan="8" class="px-4 py-8 text-center text-emerald-600 dark:text-emerald-400 font-bold">
+                                    <i class="fas fa-check-circle me-1"></i>
+                                    [[ isArabic ? "تمت تسوية كافة طلبات الدفع عند الاستلام والمنصات!" : "All COD & marketplace orders are settled!" ]]
+                                </td>
+                            </tr>
+                            <tr v-for="o in accountingReports.retailInsights.pending_settlements" :key="o.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                <td class="px-4 py-2.5 font-mono font-bold text-slate-900 dark:text-white">#[[ o.order_number ]]</td>
+                                <td class="px-3 py-2.5 font-semibold text-slate-700 dark:text-slate-300">[[ o.channel_name ]]</td>
+                                <td class="px-3 py-2.5 text-slate-600 dark:text-slate-400">[[ o.customer_name ]]</td>
+                                <td class="px-3 py-2.5 text-center">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">[[ o.payment_method ]]</span>
+                                </td>
+                                <td class="px-3 py-2.5 text-end font-mono font-semibold text-slate-800 dark:text-slate-200">[[ formatNumber(o.grand_total) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono text-rose-600 dark:text-rose-400">[[ formatNumber(o.platform_commission) ]]</td>
+                                <td class="px-3 py-2.5 text-end font-mono font-black text-emerald-600 dark:text-emerald-400">[[ formatNumber(o.net_settlement) ]]</td>
+                                <td class="px-4 py-2.5 text-center">
+                                    <button @click="settleCodOrder(o.id)" :disabled="settlingCodId === o.id"
+                                        class="px-3 py-1 rounded-lg bg-[#3360BC] hover:bg-[#284F9E] disabled:opacity-50 text-white text-[11px] font-bold transition-colors inline-flex items-center gap-1.5">
+                                        <i :class="settlingCodId === o.id ? 'fas fa-spinner fa-spin' : 'fas fa-check-double'"></i>
+                                        <span>[[ isArabic ? "تسوية وترحيل" : "Settle & Post" ]]</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </template>
     </div>
 
     <!-- 🔍 Filter & Search Control Panel (Refined Two-Tier Layout) -->
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3 shadow-2xs">
+    <div v-if="activeReportTab !== 'retail_insights'" class="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3 shadow-2xs">
         
         <!-- Tier 1: Search + Category Filters + Non-Zero Balances Toggle -->
         <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
@@ -232,7 +491,7 @@
     </div>
 
     <!-- 🌳 HIERARCHICAL TREE CONTAINER (Compact & Professional Icons) -->
-    <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm min-h-[500px]">
+    <div v-if="activeReportTab !== 'retail_insights'" class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm min-h-[500px]">
         
         <!-- Empty State -->
         <div v-if="!currentReportRows || currentReportRows.length === 0" class="text-center py-16 text-slate-400">

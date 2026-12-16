@@ -1,42 +1,69 @@
-<!-- 🚀 Full Screen Lightbox Image Viewer Modal -->
-<div v-if="showImageLightboxModal" 
+<!-- 🚀 Full-Screen Product Media Lightbox (Multi-Image Navigation + Zoom + Thumbnails) -->
+<div v-if="showImageLightboxModal"
      @click="showImageLightboxModal = false"
      @keydown.escape.window="showImageLightboxModal = false"
-     class="fixed inset-0 z-[99999] bg-black/90 backdrop-blur-2xl flex flex-col items-center justify-between p-6 animate-in fade-in duration-200 select-none">
-    
+     @keydown.left.window="showImageLightboxModal && lightboxPrev()"
+     @keydown.right.window="showImageLightboxModal && lightboxNext()"
+     class="fixed inset-0 z-[99999] bg-black/92 backdrop-blur-xl flex flex-col items-center justify-between p-4 sm:p-6 select-none">
+
     <!-- Top Action Bar -->
     <div class="w-full max-w-6xl flex justify-between items-center z-10 text-white" @click.stop>
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center text-indigo-400 border border-white/10">
-                <i class="fas fa-expand text-lg"></i>
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#5A82D6] border border-white/10 shrink-0">
+                <i class="fas fa-images text-sm"></i>
             </div>
-            <div>
-                <h3 class="text-sm font-black tracking-tight" v-text="lightboxTitle || (isArabic ? 'معاينة الصورة بالشاشة الكاملة' : 'Full Screen Image Viewer')"></h3>
-                <p class="text-[10px] text-slate-400 font-bold">[[ isArabic ? 'اضغط ESC أو زر الإغلاق للخروج' : 'Press ESC or close button to exit' ]]</p>
+            <div class="min-w-0">
+                <h3 class="text-sm font-bold tracking-tight truncate" v-text="lightboxTitle || (isArabic ? 'معاينة الصورة' : 'Image Preview')"></h3>
+                <p class="text-[11px] text-slate-400">
+                    <span v-if="lightboxImages.length > 1">[[ lightboxIndex + 1 ]] / [[ lightboxImages.length ]] · </span>
+                    [[ isArabic ? 'استخدم الأسهم للتنقل و ESC للإغلاق' : 'Use arrow keys to navigate · ESC to close' ]]
+                </p>
             </div>
         </div>
-        
-        <div class="flex items-center gap-2">
-            <a :href="lightboxImageUrl" target="_blank" download 
-               class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all border border-white/10 flex items-center gap-2 text-decoration-none">
+
+        <div class="flex items-center gap-2 shrink-0">
+            <button type="button" @click="lightboxZoomed = !lightboxZoomed"
+                    class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/10 flex items-center gap-1.5 cursor-pointer">
+                <i class="fas" :class="lightboxZoomed ? 'fa-search-minus' : 'fa-search-plus'"></i>
+                <span>[[ lightboxZoomed ? '1x' : '2x' ]]</span>
+            </button>
+            <a :href="lightboxImageUrl" target="_blank" download
+               class="h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/10 flex items-center gap-1.5">
                 <i class="fas fa-download"></i>
-                <span>[[ isArabic ? 'تحميل الصورة' : 'Download' ]]</span>
+                <span class="hidden sm:inline">[[ isArabic ? 'تحميل' : 'Download' ]]</span>
             </a>
-            <button @click="showImageLightboxModal = false" class="w-10 h-10 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white flex items-center justify-center transition-all border border-rose-500/30 cursor-pointer">
-                <i class="fas fa-times text-lg"></i>
+            <button type="button" @click="showImageLightboxModal = false"
+                    class="w-9 h-9 rounded-lg bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white flex items-center justify-center border border-rose-500/30 cursor-pointer">
+                <i class="fas fa-times"></i>
             </button>
         </div>
     </div>
 
-    <!-- Centered Full Resolution Image -->
-    <div class="flex-1 flex items-center justify-center p-4 w-full h-full overflow-hidden" @click.stop>
-        <img :src="lightboxImageUrl" 
-             class="max-h-[82vh] max-w-[92vw] object-contain rounded-2xl shadow-2xl ring-1 ring-white/10 transform hover:scale-[1.02] transition-transform duration-300">
+    <!-- Center Viewer + Prev/Next Controls -->
+    <div class="relative flex-1 flex items-center justify-center w-full max-w-6xl overflow-auto my-3" @click.stop>
+        <button v-if="lightboxImages.length > 1" type="button" @click="lightboxPrev()"
+                class="absolute left-2 sm:left-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-[#3360BC] text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+
+        <img :src="lightboxImageUrl"
+             @click="lightboxZoomed = !lightboxZoomed"
+             :class="lightboxZoomed ? 'scale-150 cursor-zoom-out' : 'max-h-[72vh] max-w-[85vw] cursor-zoom-in'"
+             class="object-contain rounded-xl shadow-2xl ring-1 ring-white/10 transition-transform duration-200">
+
+        <button v-if="lightboxImages.length > 1" type="button" @click="lightboxNext()"
+                class="absolute right-2 sm:right-4 z-20 w-10 h-10 rounded-full bg-black/60 hover:bg-[#3360BC] text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer">
+            <i class="fas fa-chevron-right"></i>
+        </button>
     </div>
 
-    <!-- Bottom Caption Bar -->
-    <div class="w-full text-center text-xs text-slate-400 font-bold z-10">
-        [[ isArabic ? 'انقر في أي مكان للخروج' : 'Click anywhere outside to close' ]]
+    <!-- Bottom Thumbnails Strip -->
+    <div v-if="lightboxImages.length > 1" class="flex items-center gap-2 overflow-x-auto max-w-4xl py-1 px-2 z-10" @click.stop>
+        <button v-for="(img, idx) in lightboxImages" :key="idx" type="button"
+                @click="lightboxIndex = idx; lightboxImageUrl = img.url; lightboxTitle = img.title; lightboxZoomed = false;"
+                :class="idx === lightboxIndex ? 'ring-2 ring-[#3360BC] opacity-100 scale-105' : 'opacity-50 hover:opacity-85'"
+                class="w-14 h-14 rounded-lg overflow-hidden border border-white/20 shrink-0 transition-all cursor-pointer bg-black/40">
+            <img :src="img.url" class="w-full h-full object-cover">
+        </button>
     </div>
-
 </div>

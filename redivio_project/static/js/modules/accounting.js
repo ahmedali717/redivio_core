@@ -640,6 +640,60 @@ export const accountingMethods = {
             await this.fetchProfitAndLoss();
         } else if (this.activeReportTab === 'balance_sheet') {
             await this.fetchBalanceSheet();
+        } else if (this.activeReportTab === 'retail_insights') {
+            await this.fetchRetailInsights();
+        }
+    },
+
+    async fetchRetailInsights() {
+        try {
+            this.loading = true;
+            const params = new URLSearchParams();
+            if (this.activeOpcoId) params.append('opco', this.activeOpcoId);
+            if (this.reportFilters && this.reportFilters.from_date) params.append('from_date', this.reportFilters.from_date);
+            if (this.reportFilters && this.reportFilters.to_date) params.append('to_date', this.reportFilters.to_date);
+
+            const res = await fetch(`/api/accounting/reports/retail-ecommerce-insights/?${params.toString()}`);
+            if (res.ok) {
+                this.accountingReports.retailInsights = await res.json();
+            }
+        } catch (e) {
+            console.error("fetchRetailInsights error:", e);
+        } finally {
+            this.loading = false;
+        }
+    },
+
+    async settleCodOrder(orderId) {
+        if (!orderId || this.settlingCodId) return;
+        this.settlingCodId = orderId;
+        const csrftoken = this.getCookie('csrftoken');
+        try {
+            const res = await fetch('/api/accounting/reports/settle-cod/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({
+                    order_id: orderId,
+                    opco_id: this.activeOpcoId || null
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                this.showToast(data.message || (this.isArabic ? 'تمت تسوية الطلب وترحيل القيد بنجاح' : 'Order settled and posted to GL'), 'success');
+                await this.fetchRetailInsights();
+                await this.fetchAccounts();
+                await this.fetchGLEntries();
+            } else {
+                this.showToast(data.error || (this.isArabic ? 'فشل تسوية الطلب' : 'Settlement failed'), 'error');
+            }
+        } catch (e) {
+            console.error("settleCodOrder error:", e);
+            this.showToast(this.isArabic ? 'خطأ في الاتصال' : 'Network error', 'error');
+        } finally {
+            this.settlingCodId = null;
         }
     },
 

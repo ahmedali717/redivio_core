@@ -42,6 +42,7 @@ createApp({
                 return true;
             })(),
             brandSidebarHovered: false,
+            brandSidebarHoverTimer: null,
 
             // 🎨 UI Design Version ('brand' = New Redivio Brand UI, 'classic' = Classic Glass UI)
             uiVersion: (() => {
@@ -134,6 +135,10 @@ createApp({
             showImageLightboxModal: false,
             lightboxImageUrl: '',
             lightboxTitle: '',
+            lightboxImages: [],
+            lightboxIndex: 0,
+            lightboxZoomed: false,
+            galleryDragOver: false,
             // 🏷️ حقول الخصم الحالي على الفاتورة
             posDiscount: {
                 type: 'none',       // 'none' | 'percentage' | 'fixed'
@@ -214,8 +219,10 @@ createApp({
             accountingReports: {
                 trialBalance: null,
                 profitAndLoss: null,
-                balanceSheet: null
+                balanceSheet: null,
+                retailInsights: null
             },
+            settlingCodId: null,
             glFilters: {
                 account_id: '',
                 from_date: '',
@@ -7444,38 +7451,126 @@ createApp({
                 this.loading = false;
             }
         },
-        openLightbox(imageUrl, title = '') {
+        onBrandSidebarEnter() {
+            if (this.brandSidebarHoverTimer) clearTimeout(this.brandSidebarHoverTimer);
+            this.brandSidebarHoverTimer = setTimeout(() => {
+                this.brandSidebarHovered = true;
+            }, 140);
+        },
+        onBrandSidebarLeave() {
+            if (this.brandSidebarHoverTimer) {
+                clearTimeout(this.brandSidebarHoverTimer);
+                this.brandSidebarHoverTimer = null;
+            }
+            this.brandSidebarHovered = false;
+        },
+        openLightbox(imageUrl, title = '', galleryList = null, startIndex = 0) {
             if (!imageUrl) return;
-            this.lightboxImageUrl = imageUrl;
-            this.lightboxTitle = title;
+            if (Array.isArray(galleryList) && galleryList.length > 0) {
+                this.lightboxImages = galleryList;
+                this.lightboxIndex = Math.max(0, Math.min(startIndex, galleryList.length - 1));
+                this.lightboxImageUrl = galleryList[this.lightboxIndex].url;
+                this.lightboxTitle = galleryList[this.lightboxIndex].title || title;
+            } else {
+                this.lightboxImages = [{ url: imageUrl, title }];
+                this.lightboxIndex = 0;
+                this.lightboxImageUrl = imageUrl;
+                this.lightboxTitle = title;
+            }
+            this.lightboxZoomed = false;
             this.showImageLightboxModal = true;
         },
-        async addGalleryImage(e) {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
+        openMaterialLightbox(startIndex = 0) {
+            const imgs = [];
+            const name = (this.forms.material && this.forms.material.name) || 'Product';
+            if (this.imagePreview) {
+                imgs.push({ url: this.fixImagePath(this.imagePreview), title: `${name} (${this.isArabic ? 'الرئيسية' : 'Main'})` });
+            }
+            (this.forms.material.extra_images || []).forEach((u, idx) => {
+                imgs.push({ url: this.fixImagePath(u), title: `${name} #${idx + 1}` });
+            });
+            if (!imgs.length) return;
+            const safeIdx = Math.max(0, Math.min(startIndex, imgs.length - 1));
+            this.openLightbox(imgs[safeIdx].url, imgs[safeIdx].title, imgs, safeIdx);
+        },
+        lightboxPrev() {
+            if (!this.lightboxImages || this.lightboxImages.length < 2) return;
+            this.lightboxIndex = (this.lightboxIndex - 1 + this.lightboxImages.length) % this.lightboxImages.length;
+            this.lightboxImageUrl = this.lightboxImages[this.lightboxIndex].url;
+            this.lightboxTitle = this.lightboxImages[this.lightboxIndex].title;
+            this.lightboxZoomed = false;
+        },
+        lightboxNext() {
+            if (!this.lightboxImages || this.lightboxImages.length < 2) return;
+            this.lightboxIndex = (this.lightboxIndex + 1) % this.lightboxImages.length;
+            this.lightboxImageUrl = this.lightboxImages[this.lightboxIndex].url;
+            this.lightboxTitle = this.lightboxImages[this.lightboxIndex].title;
+            this.lightboxZoomed = false;
+        },
+        async _uploadGalleryFiles(filesList) {
+            const files = Array.from(filesList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+            if (!files.length) return;
             try {
                 this.loading = true;
                 const formData = new FormData();
-                formData.append('image', file);
-                const res = await fetch('/api/materials/', {
+                files.forEach(f => formData.append('images', f));
+                const res = await fetch('/api/materials/upload-gallery-image/', {
                     method: 'POST',
                     headers: { 'X-CSRFToken': this.getCookie('csrftoken') },
                     body: formData
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    if (!this.forms.material.extra_images) {
+                    if (!Array.isArray(this.forms.material.extra_images)) {
                         this.forms.material.extra_images = [];
                     }
-                    if (data.image) {
-                        this.forms.material.extra_images.push(data.image);
-                        this.showToast(this.isArabic ? "تم إضافة الصورة للمعرض" : "Photo added to gallery", 'success');
+                    const uploaded = data.urls || (data.url ? [data.url] : []);
+                    uploaded.forEach(u => this.forms.material.extra_images.push(u));
+                    if (uploaded.length) {
+                        this.showToast(
+                            this.isArabic ? `تم رفع ${uploaded.length} صورة للمعرض بنجاح` : `Uploaded ${uploaded.length} photo(s) to gallery`,
+                            'success'
+                        );
                     }
+                } else {
+                    this.showToast(this.isArabic ? 'تعذر رفع الصورة' : 'Failed to upload photo', 'error');
                 }
             } catch (err) {
                 console.error(err);
+                this.showToast(this.isArabic ? 'خطأ في رفع الصور' : 'Error uploading photos', 'error');
             } finally {
                 this.loading = false;
+            }
+        },
+        async addGalleryImage(e) {
+            await this._uploadGalleryFiles(e.target.files);
+            if (e.target) e.target.value = '';
+        },
+        async handleGalleryDrop(e) {
+            this.galleryDragOver = false;
+            if (e.dataTransfer && e.dataTransfer.files) {
+                await this._uploadGalleryFiles(e.dataTransfer.files);
+            }
+        },
+        async setGalleryImageAsMain(gIdx) {
+            const extras = this.forms.material.extra_images || [];
+            const chosenUrl = extras[gIdx];
+            if (!chosenUrl) return;
+            try {
+                const res = await fetch(this.fixImagePath(chosenUrl));
+                const blob = await res.blob();
+                const ext = (blob.type && blob.type.includes('png')) ? 'png' : 'jpg';
+                const file = new File([blob], `main_${Date.now()}.${ext}`, { type: blob.type || 'image/jpeg' });
+                const oldMain = this.imagePreview;
+                this.selectedFile = file;
+                this.imagePreview = this.fixImagePath(chosenUrl);
+                extras.splice(gIdx, 1);
+                if (oldMain && !oldMain.startsWith('data:') && !oldMain.startsWith('blob:')) {
+                    extras.unshift(oldMain);
+                }
+                this.showToast(this.isArabic ? 'تم تعيين الصورة كصورة رئيسية (اضغط حفظ لتأكيد التغيير)' : 'Set as Main Photo (click Save to apply)', 'success');
+            } catch (err) {
+                this.showToast(this.isArabic ? 'تعذر تبديل الصورة الرئيسية' : 'Could not set main photo', 'error');
             }
         },
         async fetchCategories() {
