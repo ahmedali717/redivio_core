@@ -324,3 +324,12 @@ LOGGING = {
         },
     },
 }
+
+# Fast & clean test database creation directly from current models (bypasses legacy manual migrations)
+if "test" in sys.argv:
+    class _DisableMigrations(dict):
+        def __contains__(self, item):
+            return True
+        def __getitem__(self, item):
+            return None
+    MIGRATION_MODULES = _DisableMigrations()
