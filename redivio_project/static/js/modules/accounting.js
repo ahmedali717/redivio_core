@@ -658,6 +658,9 @@ export const accountingMethods = {
             const res = await fetch(`/api/accounting/reports/retail-ecommerce-insights/?${params.toString()}`);
             if (res.ok) {
                 this.accountingReports.retailInsights = await res.json();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                this.showToast(err.error || (this.isArabic ? `فشل تحميل المؤشرات المالية (${res.status})` : `Failed to load Financial KPIs (${res.status})`), 'error');
             }
         } catch (e) {
             console.error("fetchRetailInsights error:", e);

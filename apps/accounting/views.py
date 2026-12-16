@@ -686,7 +686,7 @@ class FinancialReportsViewSet(viewsets.ViewSet):
         inv_cogs = decimal.Decimal('0.00')
         so_ids = [i.sales_order_id for i in inv_qs if i.sales_order_id]
         if so_ids:
-            for sline in SalesOrderLine.objects.filter(sales_order_id__in=so_ids).select_related('material'):
+            for sline in SalesOrderLine.objects.filter(so_id__in=so_ids).select_related('material'):
                 qty = decimal.Decimal(str(sline.quantity or 0))
                 cost = decimal.Decimal(str(getattr(sline.material, 'standard_price', 0) or 0))
                 line_cogs = qty * cost

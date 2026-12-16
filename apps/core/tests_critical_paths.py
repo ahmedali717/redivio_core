@@ -149,6 +149,19 @@ class RedivioCriticalPathTests(TestCase):
             fulfillment_status='DELIVERED',
         )
 
+        # Also create a B2B SalesOrder + SalesInvoice to exercise the `so_id__in` COGS path
+        from apps.sales.models import SalesInvoice
+        import datetime
+        cust = Customer.objects.create(opco=self.opco, name='B2B Client')
+        mat = Material.objects.create(opco=self.opco, sku='KPI-MAT-1', name='KPI Product', standard_price=Decimal('40.00'), sales_price=Decimal('100.00'))
+        so = SalesOrder.objects.create(opco=self.opco, customer=cust)
+        SalesOrderLine.objects.create(so=so, material=mat, quantity=Decimal('2.00'), unit_price=Decimal('100.00'))
+        SalesInvoice.objects.create(
+            opco=self.opco, invoice_number='INV-KPI-001', sales_order=so, customer=cust,
+            due_date=datetime.date.today(), subtotal=Decimal('200.00'), tax_amount=Decimal('28.00'),
+            total_amount=Decimal('228.00'), paid_amount=Decimal('228.00'), status='PAID'
+        )
+
         # 1. Fetch Retail & E-Commerce Finance Insights
         res = self.client.get(f'/api/accounting/reports/retail-ecommerce-insights/?opco={self.opco.id}')
         self.assertEqual(res.status_code, 200)
@@ -156,7 +169,8 @@ class RedivioCriticalPathTests(TestCase):
         self.assertEqual(data['kpis']['pending_cod_count'], 1)
         self.assertAlmostEqual(data['kpis']['pending_cod_total'], 1040.0, places=2)
         self.assertAlmostEqual(data['vat_summary']['output_vat_ecommerce'], 140.0, places=2)
-        self.assertEqual(len(data['channel_pnl']), 1)
+        self.assertEqual(len(data['channel_pnl']), 2)
+        self.assertIn('financial_kpis', data)
 
         # 2. Settle COD order and verify balanced GL posting
         settle = self.client.post('/api/accounting/reports/settle-cod/', {
