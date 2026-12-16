@@ -4,36 +4,35 @@ from django.db import migrations, models
 import django.db.models.deletion
 import django.utils.timezone
 
+def _add_field_if_missing(schema_editor, model, columns, col_name, field_name, field_obj):
+    if col_name not in columns:
+        field_obj.set_attributes_from_name(field_name)
+        schema_editor.add_field(model, field_obj)
+
+
 def make_wms_db_changes(apps, schema_editor):
     connection = schema_editor.connection
     table_names = connection.introspection.table_names()
     
     if 'wms_stockmove' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(wms_stockmove)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'wms_stockmove')]
         
         StockMove = apps.get_model('wms', 'StockMove')
+        Vendor = apps.get_model('procurement', 'Vendor')
+        Customer = apps.get_model('sales', 'Customer')
         
         # Remove date if exists
         if 'date' in columns:
-            schema_editor.remove_field(StockMove, StockMove._meta.get_field('date'))
+            try:
+                schema_editor.remove_field(StockMove, StockMove._meta.get_field('date'))
+            except Exception:
+                pass
             
-        # Add created_at if doesn't exist
-        if 'created_at' not in columns:
-            schema_editor.add_field(StockMove, StockMove._meta.get_field('created_at'))
-            
-        # Add updated_at if doesn't exist
-        if 'updated_at' not in columns:
-            schema_editor.add_field(StockMove, StockMove._meta.get_field('updated_at'))
-            
-        # Add vendor if doesn't exist
-        if 'vendor_id' not in columns:
-            schema_editor.add_field(StockMove, StockMove._meta.get_field('vendor'))
-            
-        # Add customer if doesn't exist
-        if 'customer_id' not in columns:
-            schema_editor.add_field(StockMove, StockMove._meta.get_field('customer'))
+        _add_field_if_missing(schema_editor, StockMove, columns, 'created_at', 'created_at', models.DateTimeField(default=django.utils.timezone.now))
+        _add_field_if_missing(schema_editor, StockMove, columns, 'updated_at', 'updated_at', models.DateTimeField(default=django.utils.timezone.now))
+        _add_field_if_missing(schema_editor, StockMove, columns, 'vendor_id', 'vendor', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=Vendor))
+        _add_field_if_missing(schema_editor, StockMove, columns, 'customer_id', 'customer', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=Customer))
 
 class Migration(migrations.Migration):
 

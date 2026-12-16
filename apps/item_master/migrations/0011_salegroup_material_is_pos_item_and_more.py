@@ -1,6 +1,12 @@
 from django.db import migrations, models
 import django.db.models.deletion
 
+def _add_field_if_missing(schema_editor, model, columns, col_name, field_name, field_obj):
+    if col_name not in columns:
+        field_obj.set_attributes_from_name(field_name)
+        schema_editor.add_field(model, field_obj)
+
+
 def make_item_master_db_changes(apps, schema_editor):
     connection = schema_editor.connection
     table_names = connection.introspection.table_names()
@@ -12,19 +18,14 @@ def make_item_master_db_changes(apps, schema_editor):
         
     # 2. Add fields to Material safely
     if 'item_master_material' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(item_master_material)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'item_master_material')]
         
         Material = apps.get_model('item_master', 'Material')
-        if 'is_pos_item' not in columns:
-            schema_editor.add_field(Material, Material._meta.get_field('is_pos_item'))
-        if 'is_combo' not in columns:
-            schema_editor.add_field(Material, Material._meta.get_field('is_combo'))
-        if 'expiry_date' not in columns:
-            schema_editor.add_field(Material, Material._meta.get_field('expiry_date'))
-        if 'sale_group_id' not in columns:
-            schema_editor.add_field(Material, Material._meta.get_field('sale_group'))
+        _add_field_if_missing(schema_editor, Material, columns, 'is_pos_item', 'is_pos_item', models.BooleanField(default=False))
+        _add_field_if_missing(schema_editor, Material, columns, 'is_combo', 'is_combo', models.BooleanField(default=False))
+        _add_field_if_missing(schema_editor, Material, columns, 'expiry_date', 'expiry_date', models.DateField(blank=True, null=True))
+        _add_field_if_missing(schema_editor, Material, columns, 'sale_group_id', 'sale_group', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=SaleGroup))
             
     # 3. Create ComboItem table if not exists
     from apps.item_master.models import ComboItem

@@ -4,65 +4,53 @@ import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
 
+def _add_field_if_missing(schema_editor, model, columns, field_name, field_obj):
+    if field_name not in columns:
+        field_obj.set_attributes_from_name(field_name)
+        schema_editor.add_field(model, field_obj)
+
+
 def make_sales_db_changes(apps, schema_editor):
     connection = schema_editor.connection
     table_names = connection.introspection.table_names()
     
     # 1. Update sales_salesorder safely
     if 'sales_salesorder' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(sales_salesorder)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'sales_salesorder')]
         
         SalesOrder = apps.get_model('sales', 'SalesOrder')
-        
-        # Remove fields if they exist
-        if 'address' in columns:
-            schema_editor.remove_field(SalesOrder, SalesOrder._meta.get_field('address'))
-        if 'email' in columns:
-            schema_editor.remove_field(SalesOrder, SalesOrder._meta.get_field('email'))
-        if 'phone' in columns:
-            schema_editor.remove_field(SalesOrder, SalesOrder._meta.get_field('phone'))
-            
-        # Add fields if they don't exist
-        if 'grand_total' not in columns:
-            schema_editor.add_field(SalesOrder, SalesOrder._meta.get_field('grand_total'))
-        if 'notes' not in columns:
-            schema_editor.add_field(SalesOrder, SalesOrder._meta.get_field('notes'))
-        if 'tax_amount' not in columns:
-            schema_editor.add_field(SalesOrder, SalesOrder._meta.get_field('tax_amount'))
-        if 'total_amount' not in columns:
-            schema_editor.add_field(SalesOrder, SalesOrder._meta.get_field('total_amount'))
+        for rm_col in ('address', 'email', 'phone'):
+            if rm_col in columns:
+                try:
+                    schema_editor.remove_field(SalesOrder, SalesOrder._meta.get_field(rm_col))
+                except Exception:
+                    pass
+        _add_field_if_missing(schema_editor, SalesOrder, columns, 'grand_total', models.DecimalField(decimal_places=2, default=0, max_digits=12))
+        _add_field_if_missing(schema_editor, SalesOrder, columns, 'notes', models.TextField(blank=True, null=True))
+        _add_field_if_missing(schema_editor, SalesOrder, columns, 'tax_amount', models.DecimalField(decimal_places=2, default=0, max_digits=12))
+        _add_field_if_missing(schema_editor, SalesOrder, columns, 'total_amount', models.DecimalField(decimal_places=2, default=0, max_digits=12))
             
     # 2. Update sales_customer safely
     if 'sales_customer' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(sales_customer)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'sales_customer')]
         
         Customer = apps.get_model('sales', 'Customer')
-        if 'address' not in columns:
-            schema_editor.add_field(Customer, Customer._meta.get_field('address'))
-        if 'balance' not in columns:
-            schema_editor.add_field(Customer, Customer._meta.get_field('balance'))
-        if 'email' not in columns:
-            schema_editor.add_field(Customer, Customer._meta.get_field('email'))
-        if 'phone' not in columns:
-            schema_editor.add_field(Customer, Customer._meta.get_field('phone'))
+        _add_field_if_missing(schema_editor, Customer, columns, 'address', models.TextField(blank=True, null=True))
+        _add_field_if_missing(schema_editor, Customer, columns, 'balance', models.DecimalField(decimal_places=2, default=0, max_digits=15))
+        _add_field_if_missing(schema_editor, Customer, columns, 'email', models.EmailField(blank=True, max_length=254, null=True))
+        _add_field_if_missing(schema_editor, Customer, columns, 'phone', models.CharField(blank=True, max_length=20, null=True))
             
     # 3. Update sales_salesorderline safely
     if 'sales_salesorderline' in table_names:
-        cursor = connection.cursor()
-        cursor.execute("PRAGMA table_info(sales_salesorderline)")
-        columns = [row[1] for row in cursor.fetchall()]
+        with connection.cursor() as cursor:
+            columns = [col.name for col in connection.introspection.get_table_description(cursor, 'sales_salesorderline')]
         
         SalesOrderLine = apps.get_model('sales', 'SalesOrderLine')
-        if 'billed_quantity' not in columns:
-            schema_editor.add_field(SalesOrderLine, SalesOrderLine._meta.get_field('billed_quantity'))
-        if 'shipped_quantity' not in columns:
-            schema_editor.add_field(SalesOrderLine, SalesOrderLine._meta.get_field('shipped_quantity'))
-        if 'total' not in columns:
-            schema_editor.add_field(SalesOrderLine, SalesOrderLine._meta.get_field('total'))
+        _add_field_if_missing(schema_editor, SalesOrderLine, columns, 'billed_quantity', models.DecimalField(decimal_places=2, default=0, max_digits=10))
+        _add_field_if_missing(schema_editor, SalesOrderLine, columns, 'shipped_quantity', models.DecimalField(decimal_places=2, default=0, max_digits=10))
+        _add_field_if_missing(schema_editor, SalesOrderLine, columns, 'total', models.DecimalField(decimal_places=2, default=0, max_digits=12))
 
     # 4. Create new models/tables if they don't exist
     from apps.sales.models import SalesInvoice, CustomerPayment, StockDelivery, StockDeliveryLine
