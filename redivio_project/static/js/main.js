@@ -1,16 +1,16 @@
-import { utils } from './modules/utils.js?v=20261216d';
-import { inventoryModule } from './modules/inventory.js?v=20261216d';
-import { orgModule } from './modules/org_builder.js?v=20261216d';
-import { itemMasterModule } from './modules/itemMaster.js?v=20261216d';
-import { apiMethods } from './core/api.js?v=20261216d';
-import { formatterMethods } from './core/formatters.js?v=20261216d';
-import { routerComputed, routerMethods } from './core/router.js?v=20261216d';
-import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261216d';
-import { contractingMethods } from './modules/contracting.js?v=20261216d';
-import { accountingMethods } from './modules/accounting.js?v=20261216d';
-import { posMethods } from './modules/pos.js?v=20261216d';
-import { procurementMethods } from './modules/procurement.js?v=20261216d';
-import { salesMethods } from './modules/sales.js?v=20261216d';
+import { utils } from './modules/utils.js?v=20261216e';
+import { inventoryModule } from './modules/inventory.js?v=20261216e';
+import { orgModule } from './modules/org_builder.js?v=20261216e';
+import { itemMasterModule } from './modules/itemMaster.js?v=20261216e';
+import { apiMethods } from './core/api.js?v=20261216e';
+import { formatterMethods } from './core/formatters.js?v=20261216e';
+import { routerComputed, routerMethods } from './core/router.js?v=20261216e';
+import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261216e';
+import { contractingMethods } from './modules/contracting.js?v=20261216e';
+import { accountingMethods } from './modules/accounting.js?v=20261216e';
+import { posMethods } from './modules/pos.js?v=20261216e';
+import { procurementMethods } from './modules/procurement.js?v=20261216e';
+import { salesMethods } from './modules/sales.js?v=20261216e';
 
 console.log("🚀 REDIVIO Core v1.0.5 Loaded");
 console.log("🌍 Current Language Mode (isArabic):", window.is_arabic);
@@ -5039,7 +5039,7 @@ createApp({
                     name: itemData.name,
                     item_type: itemData.item_type || 'GOODS',
                     category: itemData.category,
-                    item_type: itemData.item_type || 'GOODS',
+                    extra_images: Array.isArray(itemData.extra_images) ? [...itemData.extra_images] : [],
                     base_uom: itemData.base_uom,
                     barcode: itemData.barcode,
                     tracking: itemData.tracking || 'none',
@@ -5378,6 +5378,9 @@ createApp({
                         }
                         else if (type === 'material' && key === 'variants') {
                             payload.append('variants', JSON.stringify(data[key]));
+                        }
+                        else if (type === 'material' && key === 'extra_images') {
+                            payload.append('extra_images', JSON.stringify(Array.isArray(data[key]) ? data[key] : []));
                         }
                         else if (data[key] !== null && data[key] !== undefined && !['logo', 'image', 'assigned_bins', 'primary_bin', 'company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'stock_details', 'plant_prices', 'on_hand'].includes(key)) {
                             let val = data[key];
