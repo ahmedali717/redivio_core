@@ -895,6 +895,52 @@ export const accountingMethods = {
         }
     },
 
+    toggleFinanceSection(key) {
+        this.financeSections = {
+            ...this.financeSections,
+            [key]: !this.financeSections[key]
+        };
+        try { localStorage.setItem('redivio_finance_sections', JSON.stringify(this.financeSections)); } catch (e) {}
+    },
+
+    areAllFinanceSectionsOpen() {
+        const s = this.financeSections || {};
+        return !!(s.treasury && s.pnl && s.activity && s.retail);
+    },
+
+    toggleAllFinanceSections() {
+        const nextVal = !this.areAllFinanceSectionsOpen();
+        this.financeSections = {
+            quickActions: true,
+            treasury: nextVal,
+            pnl: nextVal,
+            activity: nextVal,
+            retail: nextVal
+        };
+        try { localStorage.setItem('redivio_finance_sections', JSON.stringify(this.financeSections)); } catch (e) {}
+    },
+
+    toggleTreasuryHideZero() {
+        this.treasuryHideZero = !this.treasuryHideZero;
+        try { localStorage.setItem('redivio_treasury_hide_zero', String(this.treasuryHideZero)); } catch (e) {}
+    },
+
+    toggleFinancePrivacy() {
+        this.financePrivacyMode = !this.financePrivacyMode;
+        try { localStorage.setItem('redivio_finance_privacy', String(this.financePrivacyMode)); } catch (e) {}
+    },
+
+    maskAmt(val) {
+        if (this.financePrivacyMode) return '••••••';
+        return this.formatNumber(val);
+    },
+
+    getVisibleTreasuryAccounts() {
+        const list = (this.financeHub && this.financeHub.treasury && this.financeHub.treasury.accounts) || [];
+        if (!this.treasuryHideZero) return list;
+        return list.filter(t => Math.abs(Number(t.balance || 0)) > 0.001);
+    },
+
     printCurrentReport() {
         window.print();
     }

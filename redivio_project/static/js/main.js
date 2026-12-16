@@ -1,16 +1,16 @@
-import { utils } from './modules/utils.js?v=20261216c';
-import { inventoryModule } from './modules/inventory.js?v=20261216c';
-import { orgModule } from './modules/org_builder.js?v=20261216c';
-import { itemMasterModule } from './modules/itemMaster.js?v=20261216c';
-import { apiMethods } from './core/api.js?v=20261216c';
-import { formatterMethods } from './core/formatters.js?v=20261216c';
-import { routerComputed, routerMethods } from './core/router.js?v=20261216c';
-import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261216c';
-import { contractingMethods } from './modules/contracting.js?v=20261216c';
-import { accountingMethods } from './modules/accounting.js?v=20261216c';
-import { posMethods } from './modules/pos.js?v=20261216c';
-import { procurementMethods } from './modules/procurement.js?v=20261216c';
-import { salesMethods } from './modules/sales.js?v=20261216c';
+import { utils } from './modules/utils.js?v=20261216d';
+import { inventoryModule } from './modules/inventory.js?v=20261216d';
+import { orgModule } from './modules/org_builder.js?v=20261216d';
+import { itemMasterModule } from './modules/itemMaster.js?v=20261216d';
+import { apiMethods } from './core/api.js?v=20261216d';
+import { formatterMethods } from './core/formatters.js?v=20261216d';
+import { routerComputed, routerMethods } from './core/router.js?v=20261216d';
+import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261216d';
+import { contractingMethods } from './modules/contracting.js?v=20261216d';
+import { accountingMethods } from './modules/accounting.js?v=20261216d';
+import { posMethods } from './modules/pos.js?v=20261216d';
+import { procurementMethods } from './modules/procurement.js?v=20261216d';
+import { salesMethods } from './modules/sales.js?v=20261216d';
 
 console.log("🚀 REDIVIO Core v1.0.5 Loaded");
 console.log("🌍 Current Language Mode (isArabic):", window.is_arabic);
@@ -225,6 +225,19 @@ createApp({
             settlingCodId: null,
             financeHub: null,
             financeHubPeriod: 'all',
+            financeSections: (() => {
+                const defaults = { quickActions: true, treasury: true, pnl: true, activity: true, retail: true };
+                try {
+                    const saved = JSON.parse(localStorage.getItem('redivio_finance_sections') || 'null');
+                    return saved ? { ...defaults, ...saved } : defaults;
+                } catch (e) { return defaults; }
+            })(),
+            treasuryHideZero: (() => {
+                try { return localStorage.getItem('redivio_treasury_hide_zero') === 'true'; } catch (e) { return false; }
+            })(),
+            financePrivacyMode: (() => {
+                try { return localStorage.getItem('redivio_finance_privacy') === 'true'; } catch (e) { return false; }
+            })(),
             savingQuickTx: false,
             quickTxModal: {
                 show: false,
