@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import POSOrder, POSSession, Recipe, RestaurantFloor, RestaurantTable, POSTerminal, PromoCode
+from .models import POSOrder, POSSession, POSCashTransaction, Recipe, RestaurantFloor, RestaurantTable, POSTerminal, PromoCode
 from .serializers import POSOrderSerializer, RestaurantFloorSerializer, RestaurantTableSerializer, POSTerminalSerializer, PromoCodeSerializer
 from django.utils import timezone
 

@@ -387,14 +387,22 @@ class PurchaseOrderLine(models.Model):
         return self.quantity - self.received_quantity
 
     def save(self, *args, **kwargs):
-        gross = self.quantity * self.unit_price
-        if self.discount_rate > 0:
-            self.discount_amount = (gross * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
-        net = max(decimal.Decimal('0.00'), gross - self.discount_amount)
-        if self.tax_rate > 0:
-            self.tax_amount = (net * (self.tax_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        qty = decimal.Decimal(str(self.quantity or 0))
+        price = decimal.Decimal(str(self.unit_price or 0))
+        disc_rate = decimal.Decimal(str(self.discount_rate or 0))
+        tax_r = decimal.Decimal(str(self.tax_rate or 0))
+        gross = qty * price
+        if disc_rate > 0:
+            self.discount_amount = (gross * (disc_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        else:
+            self.discount_amount = decimal.Decimal('0.00')
+        net = max(decimal.Decimal('0.00'), gross - decimal.Decimal(str(self.discount_amount or 0)))
+        if tax_r > 0:
+            self.tax_amount = (net * (tax_r / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
         else:
             self.tax_amount = decimal.Decimal('0.00')
+        self.discount_rate = disc_rate
+        self.tax_rate = tax_r
         self.line_total = net + self.tax_amount
         super().save(*args, **kwargs)
 
