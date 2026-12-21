@@ -397,7 +397,7 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                         lines_sub += ln_sub
                         lines_vat += (ln_sub * rate / Decimal('100')).quantize(Decimal('0.01'))
                         unit_cost = Decimal(str(getattr(ln.material, 'standard_price', 0) or 0))
-                        qty = Decimal(str(ln.quantity or 0))
+                        qty = Decimal(str(getattr(ln, 'qty', 0) or 0))
                         if unit_cost > 0 and qty > 0:
                             total_cogs += (unit_cost * qty).quantize(Decimal('0.01'))
                     if lines_vat > total_amt:

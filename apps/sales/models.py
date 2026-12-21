@@ -266,18 +266,24 @@ class SalesOrderLine(models.Model):
         return max(decimal.Decimal('0.00'), self.quantity - self.billed_quantity)
 
     def save(self, *args, **kwargs):
-        if self.discount_rate < 0:
-            self.discount_rate = decimal.Decimal('0.00')
-        elif self.discount_rate > 100:
-            self.discount_rate = decimal.Decimal('100.00')
-        self.gross_total = max(decimal.Decimal('0.00'), self.quantity * self.unit_price)
-        if self.discount_rate > 0:
-            self.discount_amount = (self.gross_total * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        qty = decimal.Decimal(str(self.quantity or 0))
+        price = decimal.Decimal(str(self.unit_price or 0))
+        disc_rate = decimal.Decimal(str(self.discount_rate or 0))
+        tax_r = decimal.Decimal(str(self.tax_rate or 0))
+        if disc_rate < 0:
+            disc_rate = decimal.Decimal('0.00')
+        elif disc_rate > 100:
+            disc_rate = decimal.Decimal('100.00')
+        self.discount_rate = disc_rate
+        self.tax_rate = tax_r
+        self.gross_total = max(decimal.Decimal('0.00'), qty * price)
+        if disc_rate > 0:
+            self.discount_amount = (self.gross_total * (disc_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
         else:
             self.discount_amount = decimal.Decimal('0.00')
         self.total = max(decimal.Decimal('0.00'), self.gross_total - self.discount_amount)
-        if self.tax_rate > 0:
-            self.tax_amount = (self.total * (self.tax_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        if tax_r > 0:
+            self.tax_amount = (self.total * (tax_r / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
         else:
             self.tax_amount = decimal.Decimal('0.00')
         super().save(*args, **kwargs)

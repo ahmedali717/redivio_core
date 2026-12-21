@@ -249,7 +249,7 @@ class RedivioCriticalPathTests(TestCase):
             opco=self.opco, session=session, order_ref='POS-QA-001',
             total_amount=Decimal('114.00'), payment_method='cash', status='draft'
         )
-        POSOrderLine.objects.create(order=order, material=mat, quantity=Decimal('1'), unit_price=Decimal('100.00'), subtotal=Decimal('100.00'))
+        POSOrderLine.objects.create(order=order, material=mat, qty=1, unit_price=Decimal('100.00'), subtotal=Decimal('100.00'))
 
         pay_res = self.client.post(f'/api/pos/orders/{order.id}/process_payment/', {'payment_method': 'cash'}, format='json')
         self.assertEqual(pay_res.status_code, 200)
