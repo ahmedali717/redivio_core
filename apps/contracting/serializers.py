@@ -30,11 +30,11 @@ class ProjectSerializer(serializers.ModelSerializer):
         end = data.get('end_date')
 
         if c_val is not None and c_val < 0:
-            raise serializers.ValidationError({"contract_value": "قيمة العقد لا يمكن أن تكون سالبة."})
+            raise serializers.ValidationError({"contract_value": "Contract value cannot be negative. / قيمة العقد لا يمكن أن تكون سالبة."})
         if prog is not None and (prog < 0 or prog > 100):
-            raise serializers.ValidationError({"progress_percent": "نسبة الإنجاز يجب أن تكون بين 0% و 100%."})
+            raise serializers.ValidationError({"progress_percent": "Progress percentage must be between 0% and 100%. / نسبة الإنجاز يجب أن تكون بين 0% و 100%."})
         if start and end and end < start:
-            raise serializers.ValidationError({"end_date": "تاريخ الانتهاء لا يمكن أن يسبق تاريخ البدء."})
+            raise serializers.ValidationError({"end_date": "End date cannot precede start date. / تاريخ الانتهاء لا يمكن أن يسبق تاريخ البدء."})
         return data
 
 

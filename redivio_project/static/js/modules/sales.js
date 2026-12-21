@@ -60,7 +60,12 @@ export const salesMethods = {
     },
 
     async generateInvoice(so) {
-        this.showToast(this.isArabic ? "جاري إصدار الفاتورة..." : "Generating invoice...", "success");
+        const soNum = so.so_number || `#${so.id}`;
+        const confirmMsg = this.isArabic
+            ? `هل تريد إصدار فاتورة مبيعات لأمر البيع ${soNum}؟`
+            : `Generate sales invoice for Sales Order ${soNum}?`;
+        if (!confirm(confirmMsg)) return;
+        this.showToast(this.isArabic ? "جاري إصدار الفاتورة..." : "Generating invoice...", "info");
         try {
             const res = await fetch(`/api/sales-orders/${so.id}/generate_invoice/`, {
                 method: 'POST',
@@ -71,7 +76,11 @@ export const salesMethods = {
             });
             const data = await res.json();
             if (res.ok) {
-                this.showToast(this.isArabic ? "تم إصدار الفاتورة بنجاح" : "Invoice generated successfully", "success");
+                const invNo = data.invoice_number || '';
+                const successMsg = this.isArabic
+                    ? (invNo ? `تم إصدار الفاتورة ${invNo} بنجاح` : "تم إصدار الفاتورة بنجاح")
+                    : (invNo ? `Invoice ${invNo} generated successfully` : "Invoice generated successfully");
+                this.showToast(successMsg, "success");
                 await this.fetchSalesOrders();
                 await this.fetchSalesInvoices();
                 await this.fetchCustomers(); // لتحديث أرصدة العملاء فوراً
@@ -353,10 +362,14 @@ export const salesMethods = {
     },
 
     startDelivery(so) {
+        const soId = (so && typeof so === 'object') ? so.id : so;
+        if (soId && typeof this.openDeliveryModal === 'function') {
+            return this.openDeliveryModal(soId);
+        }
         this.view = 'inventory_module';
+        this.inventoryTab = 'item_ledger';
         this.activeOperation = 'so_delivery';
-        this.modalType = 'delivery';
-        this.showModal = true;
+        if (typeof this.fetchPendingSOs === 'function') this.fetchPendingSOs();
     },
     async updateSOStatus(soId, newStatus) {
         try {

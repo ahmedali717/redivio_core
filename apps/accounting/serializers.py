@@ -272,7 +272,7 @@ class PaymentEntrySerializer(serializers.ModelSerializer):
         amount = data.get('paid_amount')
 
         if amount is not None and amount <= 0:
-            raise serializers.ValidationError({"paid_amount": "مبلغ السند يجب أن يكون أكبر من الصفر."})
+            raise serializers.ValidationError({"paid_amount": "Payment amount must be greater than zero. / مبلغ السند يجب أن يكون أكبر من الصفر."})
         if paid_from and paid_to and paid_from == paid_to:
-            raise serializers.ValidationError({"paid_to_account": "لا يمكن أن يكون الحساب المستلم هو نفس الحساب المدفوع منه."})
+            raise serializers.ValidationError({"paid_to_account": "The receiving account cannot be the same as the paying account. / لا يمكن أن يكون الحساب المستلم هو نفس الحساب المدفوع منه."})
         return data

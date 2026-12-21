@@ -457,13 +457,20 @@ class TenantSignupAPI(APIView):
 
         try:
             with transaction.atomic():
+                name_parts = (contact_name or '').strip().split(' ', 1)
+                first_n = name_parts[0] if name_parts else ''
+                last_n = name_parts[1] if len(name_parts) > 1 else ''
                 user, created = User.objects.get_or_create(
                     username=email,
-                    defaults={'email': email, 'is_superuser': False, 'is_staff': True}
+                    defaults={'email': email, 'first_name': first_n, 'last_name': last_n, 'is_superuser': False, 'is_staff': True}
                 )
                 if created:
                     user.set_password(password if password else 'Admin@123')
                     user.save()
+                elif first_n and not user.first_name:
+                    user.first_name = first_n
+                    user.last_name = last_n
+                    user.save(update_fields=['first_name', 'last_name'])
                 
                 login(request, user, backend='django.contrib.auth.backends.ModelBackend')
                 request.session['_language'] = lang
@@ -493,13 +500,15 @@ class TenantSignupAPI(APIView):
                 request.session.modified = True
 
                 if created:
+                    from apps.wms.models import StorageBin
                     plant = Plant.objects.create(opco=opco, code="MAIN", name=f"{company_name} HQ")
                     StorageLocation.objects.create(plant=plant, code="IN-1", name="Receiving")
-                    
-                    # تهيئة شجرة الحسابات القياسية للشركة تلقائياً
+                    StorageBin.objects.get_or_create(plant=plant, code="BIN-01", defaults={'is_active': True})
+
+                    # تهيئة شجرة الحسابات القياسية للشركة تلقائياً (ERP-17)
                     try:
-                        from apps.accounting.services import seed_standard_chart_of_accounts
-                        seed_standard_chart_of_accounts(opco)
+                        from apps.accounting.services import seed_default_chart_of_accounts
+                        seed_default_chart_of_accounts(opco)
                     except Exception as coa_err:
                         print(f"COA Seed error on signup: {coa_err}")
                     
@@ -611,9 +620,27 @@ class OpCoViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         """
         عند إنشاء شركة جديدة، نقوم بربطها تلقائياً بالمستخدم الذي قام بالطلب
-        ليكون هو الـ owner الخاص بها في قاعدة البيانات.
+        وننشئ لها المستودع والرف الافتراضي (ERP-79) وشجرة الحسابات القياسية (ERP-17).
         """
-        serializer.save(owner=self.request.user)
+        opco = serializer.save(owner=self.request.user)
+        try:
+            from apps.wms.models import Plant, StorageLocation, StorageBin
+            plant, _ = Plant.objects.get_or_create(
+                opco=opco, code="MAIN", defaults={'name': f"{opco.name} HQ"}
+            )
+            StorageLocation.objects.get_or_create(
+                plant=plant, code="IN-1", defaults={'name': "Receiving"}
+            )
+            StorageBin.objects.get_or_create(
+                plant=plant, code="BIN-01", defaults={'is_active': True}
+            )
+        except Exception as wms_err:
+            print(f"Default WMS setup warning for OpCo {opco.id}: {wms_err}")
+        try:
+            from apps.accounting.services import seed_default_chart_of_accounts
+            seed_default_chart_of_accounts(opco)
+        except Exception as coa_err:
+            print(f"Default COA setup warning for OpCo {opco.id}: {coa_err}")
            
 class PlantViewSet(viewsets.ModelViewSet):
     queryset = Plant.objects.none()
@@ -994,6 +1021,8 @@ class CompanyUserViewSet(viewsets.ModelViewSet):
                     is_owner_in_list = any(u['user_details']['email'] == owner_email or u['user_details']['username'] == owner_email for u in data)
                     
                     if not is_owner_in_list:
+                        owner_full = f"{active_opco.owner.first_name} {active_opco.owner.last_name}".strip() or (active_opco.contact_name or '').strip()
+                        owner_parts = owner_full.split(' ', 1) if owner_full else ['', '']
                         data.insert(0, {
                             'id': 'OWNER',
                             'role': 'ADMINISTRATOR',
@@ -1003,6 +1032,9 @@ class CompanyUserViewSet(viewsets.ModelViewSet):
                                 'id': active_opco.owner.id,
                                 'username': active_opco.owner.username,
                                 'email': active_opco.owner.email or active_opco.owner.username,
+                                'first_name': active_opco.owner.first_name or owner_parts[0],
+                                'last_name': active_opco.owner.last_name or (owner_parts[1] if len(owner_parts) > 1 else ''),
+                                'full_name': owner_full or active_opco.owner.email or active_opco.owner.username,
                             }
                         })
             except (ValueError, TypeError):
@@ -1036,10 +1068,18 @@ class CompanyUserViewSet(viewsets.ModelViewSet):
                     "error": "خطة الأعمال تسمح بـ 15 مستخدم كحد أقصى." if is_arabic else "Business plan only supports up to 15 users."
                 }, status=status.HTTP_400_BAD_REQUEST)
             
+        full_name = (request.data.get('full_name') or '').strip()
+        name_parts = full_name.split(' ', 1) if full_name else []
+        first_n = (request.data.get('first_name') or (name_parts[0] if name_parts else '')).strip()
+        last_n = (request.data.get('last_name') or (name_parts[1] if len(name_parts) > 1 else '')).strip()
+
         user, created = User.objects.get_or_create(
             username=email,
-            defaults={'email': email, 'is_staff': True}
+            defaults={'email': email, 'first_name': first_n, 'last_name': last_n, 'is_staff': True}
         )
+        if first_n:
+            user.first_name = first_n
+            user.last_name = last_n
         # تعيين كلمة المرور سواء كان مستخدم جديد أو تحديث لكلمة المرور
         if password:
             user.set_password(password)
@@ -1096,6 +1136,11 @@ class CompanyUserViewSet(viewsets.ModelViewSet):
             user = instance.user
             user.username = email
             user.email = email
+            full_name = (request.data.get('full_name') or '').strip()
+            if full_name:
+                parts = full_name.split(' ', 1)
+                user.first_name = parts[0]
+                user.last_name = parts[1] if len(parts) > 1 else ''
             if password:
                 user.set_password(password)
             user.save()

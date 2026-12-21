@@ -234,7 +234,12 @@ class EcommerceOrderViewSet(viewsets.ModelViewSet):
             if not customer:
                 customer = Customer.objects.filter(opco=order.opco, name=order.customer_name).first()
             if not customer:
-                next_code = f"EC-{Customer.objects.filter(opco=order.opco).count() + 1001}"
+                existing_count = Customer.objects.filter(opco=order.opco).count()
+                next_num = existing_count + 1
+                next_code = f"CUST-{next_num:04d}"
+                while Customer.objects.filter(opco=order.opco, code=next_code).exists():
+                    next_num += 1
+                    next_code = f"CUST-{next_num:04d}"
                 customer = Customer.objects.create(
                     opco=order.opco,
                     code=next_code,
@@ -305,7 +310,7 @@ def ecommerce_stats(request):
 
     total_gmv = max(0.0, sum((float(o.grand_total or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.grand_total or 0) > 0), 0.0))
     total_commission = max(0.0, sum((float(o.platform_commission or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.platform_commission or 0) > 0), 0.0))
-    pending_orders = orders.filter(fulfillment_status__in=['PENDING', 'CONFIRMED', 'PROCESSING']).count()
+    pending_orders = orders.filter(fulfillment_status='PENDING', linked_sales_order__isnull=True).count()
     cod_pending = max(0.0, sum((float(o.grand_total or 0) for o in orders if o.payment_method == 'COD' and not o.is_paid and o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.grand_total or 0) > 0), 0.0))
 
     by_channel = []

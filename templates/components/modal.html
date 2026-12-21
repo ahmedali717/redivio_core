@@ -34,7 +34,10 @@
                         <span v-text="isArabic ? 'حفظ' : 'Save'"></span>
                     </button>
                 </template>
-                <button type="button" @click="showModal = false" class="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/10">
+                <button type="button" @click="showModal = false"
+                        :aria-label="isArabic ? 'إغلاق النافذة' : 'Close dialog'"
+                        :title="isArabic ? 'إغلاق' : 'Close'"
+                        class="text-gray-400 hover:text-gray-700 dark:hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-white/10">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>

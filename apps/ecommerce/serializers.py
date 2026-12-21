@@ -141,25 +141,60 @@ class EcommerceOrderSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        from decimal import Decimal
+        from django.db import transaction
+        from apps.item_master.models import Material
+
         lines_data = self.initial_data.get('lines') or []
         channel = validated_data.get('channel')
-        grand_total = float(validated_data.get('grand_total') or 0)
-        if channel and float(validated_data.get('platform_commission') or 0) == 0 and float(channel.commission_rate or 0) > 0 and grand_total > 0:
-            validated_data['platform_commission'] = round(grand_total * float(channel.commission_rate) / 100.0, 2)
-        order = super().create(validated_data)
-        for line in lines_data:
-            if not isinstance(line, dict):
-                continue
-            EcommerceOrderLine.objects.create(
-                order=order,
-                material_id=line.get('material') or None,
-                external_sku=line.get('external_sku', ''),
-                product_name=line.get('product_name', 'Item'),
-                quantity=line.get('quantity', 1),
-                unit_price=line.get('unit_price', 0),
-                tax_rate=line.get('tax_rate', 0),
-                line_total=line.get('line_total', 0),
-            )
+        grand_total_dec = Decimal(str(validated_data.get('grand_total') or 0))
+        if channel and Decimal(str(validated_data.get('platform_commission') or 0)) == 0 and Decimal(str(channel.commission_rate or 0)) > 0 and grand_total_dec > 0:
+            validated_data['platform_commission'] = (grand_total_dec * Decimal(str(channel.commission_rate)) / Decimal('100')).quantize(Decimal('0.01'))
+
+        with transaction.atomic():
+            order = super().create(validated_data)
+            computed_tax = Decimal('0.00')
+            for line in lines_data:
+                if not isinstance(line, dict):
+                    continue
+                mat_id = line.get('material') or None
+                raw_tax_rate = line.get('tax_rate')
+                if raw_tax_rate is None and mat_id:
+                    mat_tax = Material.objects.filter(id=mat_id).values_list('tax_rate', flat=True).first()
+                    tax_rate_dec = Decimal(str(mat_tax if mat_tax is not None else 14))
+                elif raw_tax_rate is None:
+                    tax_rate_dec = Decimal('0.00')
+                else:
+                    tax_rate_dec = Decimal(str(raw_tax_rate))
+                qty_dec = Decimal(str(line.get('quantity', 1) or 1))
+                unit_price_dec = Decimal(str(line.get('unit_price', 0) or 0))
+                line_sub = (qty_dec * unit_price_dec).quantize(Decimal('0.01'))
+                line_total_val = line.get('line_total')
+                line_total_dec = Decimal(str(line_total_val)) if line_total_val is not None else line_sub
+                computed_tax += (line_sub * tax_rate_dec / Decimal('100')).quantize(Decimal('0.01'))
+
+                EcommerceOrderLine.objects.create(
+                    order=order,
+                    material_id=mat_id,
+                    external_sku=line.get('external_sku', ''),
+                    product_name=line.get('product_name', 'Item'),
+                    quantity=qty_dec,
+                    unit_price=unit_price_dec,
+                    tax_rate=tax_rate_dec,
+                    line_total=line_total_dec,
+                )
+
+            # ERP-88: If caller sent 0 tax_amount on taxable lines, populate tax_amount & grand_total
+            if Decimal(str(order.tax_amount or 0)) == 0 and computed_tax > 0:
+                order.tax_amount = computed_tax
+                subtotal_dec = Decimal(str(order.subtotal or 0))
+                discount_dec = Decimal(str(order.discount_amount or 0))
+                shipping_dec = Decimal(str(order.shipping_fee or 0))
+                order.grand_total = (subtotal_dec - discount_dec + computed_tax + shipping_dec).quantize(Decimal('0.01'))
+                if channel and Decimal(str(channel.commission_rate or 0)) > 0:
+                    order.platform_commission = (order.grand_total * Decimal(str(channel.commission_rate)) / Decimal('100')).quantize(Decimal('0.01'))
+                order.save(update_fields=['tax_amount', 'grand_total', 'platform_commission'])
+
         return order
 
 

@@ -233,4 +233,134 @@ class RedivioCriticalPathTests(TestCase):
         self.assertAlmostEqual(hub['pnl']['expenses'], 1500.0, places=2)
         self.assertAlmostEqual(hub['balances']['open_custody'], 500.0, places=2)
 
+    def test_pos_vat_output_cogs_cash_out_and_shift_variance_gl(self):
+        """Regression test for ERP-86, ERP-89, ERP-90, ERP-57."""
+        from apps.accounting.services import seed_default_chart_of_accounts
+        from apps.restaurant_pos.models import POSOrderLine
+        seed_default_chart_of_accounts(self.opco)
+
+        mat = Material.objects.create(
+            opco=self.opco, sku='POS-ITEM-1', name='Coffee',
+            base_uom='PCS', standard_price=Decimal('40.00'),
+            sales_price=Decimal('100.00'), tax_rate=Decimal('14.00')
+        )
+        session = POSSession.objects.create(opco=self.opco, cashier_name='qa@redivio.local', opening_balance=Decimal('500.00'))
+        order = POSOrder.objects.create(
+            opco=self.opco, session=session, order_ref='POS-QA-001',
+            total_amount=Decimal('114.00'), payment_method='cash', status='draft'
+        )
+        POSOrderLine.objects.create(order=order, material=mat, quantity=Decimal('1'), unit_price=Decimal('100.00'), subtotal=Decimal('100.00'))
+
+        pay_res = self.client.post(f'/api/pos/orders/{order.id}/process_payment/', {'payment_method': 'cash'}, format='json')
+        self.assertEqual(pay_res.status_code, 200)
+
+        gl = list(GLEntry.objects.filter(opco=self.opco, voucher_type='POSOrder', voucher_no='POS-QA-001').select_related('account'))
+        acc_nums = {g.account.account_number for g in gl}
+        # ERP-86: VAT must go to 2121 (VAT Output), NEVER 1161 (VAT Input)
+        self.assertIn('2121', acc_nums)
+        self.assertNotIn('1161', acc_nums)
+        # ERP-90: COGS (5110) and Inventory (1151) must be posted
+        self.assertIn('5110', acc_nums)
+        self.assertIn('1151', acc_nums)
+        # Balanced debits == credits
+        self.assertEqual(sum(g.debit for g in gl), sum(g.credit for g in gl))
+
+        # ERP-89: Cash Out must NOT hit COGS (5110)
+        out_res = self.client.post('/api/pos/orders/add_transaction/', {
+            'opco': self.opco.id, 'type': 'OUT', 'amount': 50, 'reason': 'Cleaning supplies'
+        }, format='json')
+        self.assertEqual(out_res.status_code, 200)
+        cash_gl = list(GLEntry.objects.filter(opco=self.opco, voucher_type='POSCashTransaction').select_related('account'))
+        self.assertTrue(cash_gl)
+        self.assertNotIn('5110', {g.account.account_number for g in cash_gl})
+
+        # ERP-90: Shift variance (-28) must be posted to GL
+        close_res = self.client.post('/api/pos/orders/close_session/', {
+            'opco': self.opco.id, 'actual_balance': 536.00, 'variance_reason': 'Short by 28'
+        }, format='json')
+        self.assertEqual(close_res.status_code, 200)
+        var_gl = list(GLEntry.objects.filter(opco=self.opco, voucher_type='POSSession', voucher_no=f'POS-SHIFT-{session.id}'))
+        self.assertEqual(len(var_gl), 2)
+        self.assertEqual(sum(g.debit for g in var_gl), Decimal('28.00'))
+        self.assertEqual(sum(g.credit for g in var_gl), Decimal('28.00'))
+
+    def test_ecommerce_create_order_vat_and_pending_stats(self):
+        """Regression test for ERP-87, ERP-88, ERP-92."""
+        ch = SalesChannel.objects.create(opco=self.opco, name='Web Store', platform='REDIVIO_STORE', commission_rate=Decimal('10.00'))
+        mat = Material.objects.create(opco=self.opco, sku='VAT-ITEM', name='Taxable Item', base_uom='PCS', sales_price=Decimal('100.00'), tax_rate=Decimal('14.00'))
+
+        # ERP-87 & ERP-88: POST order with commission must return 201 (not 500) and apply 14% VAT
+        res = self.client.post('/api/ecommerce/orders/', {
+            'opco': self.opco.id,
+            'channel': ch.id,
+            'external_order_id': 'WEB-123456',
+            'customer_name': 'Nadia',
+            'subtotal': 100,
+            'grand_total': 100,
+            'lines': [{'material': mat.id, 'product_name': mat.name, 'quantity': 1, 'unit_price': 100, 'line_total': 100}]
+        }, format='json')
+        self.assertEqual(res.status_code, 201)
+        ord_id = res.data['id']
+        ord_obj = EcommerceOrder.objects.get(id=ord_id)
+        self.assertEqual(ord_obj.tax_amount, Decimal('14.00'))
+        self.assertEqual(ord_obj.grand_total, Decimal('114.00'))
+
+        # Convert to SO and check SO carries 14% VAT
+        conv = self.client.post(f'/api/ecommerce/orders/{ord_id}/convert-to-so/')
+        self.assertEqual(conv.status_code, 200)
+        so = SalesOrder.objects.get(id=conv.data['sales_order_id'])
+        self.assertEqual(so.tax_amount, Decimal('14.00'))
+
+        # ERP-92: Converted/CONFIRMED order must NOT be counted as pending
+        stats = self.client.get(f'/api/ecommerce/stats/?opco={self.opco.id}').json()
+        self.assertEqual(stats['pending_orders'], 0)
+
+    def test_draft_po_receipt_blocked_and_payment_delete_cleans_gl(self):
+        """Regression test for ERP-96, ERP-102, ERP-67, ERP-51."""
+        from apps.procurement.models import Vendor, PurchaseOrder, PurchaseOrderLine
+        from apps.accounting.models import PaymentEntry
+        from apps.wms.models import Plant, StorageBin
+
+        plant = Plant.objects.create(opco=self.opco, code='M1', name='Main WH')
+        bin_obj = StorageBin.objects.create(plant=plant, code='BIN-01')
+        vendor = Vendor.objects.create(opco=self.opco, code='V-0001', name='Supplier A', country='Egypt', tax_id='123456', currency='EGP')
+        mat = Material.objects.create(opco=self.opco, sku='PO-M1', name='Raw Mat', base_uom='PCS', standard_price=Decimal('10'))
+        po = PurchaseOrder.objects.create(opco=self.opco, vendor=vendor, status='DRAFT')
+        PurchaseOrderLine.objects.create(po=po, material=mat, quantity=Decimal('5'), unit_price=Decimal('10'))
+
+        # ERP-96: Receiving a DRAFT PO must be rejected
+        rec_res = self.client.post('/api/stock-receipts/', {
+            'opco': self.opco.id, 'po': po.id,
+            'items': [{'material': mat.id, 'quantity': 5, 'storage_bin': bin_obj.id}]
+        }, format='json')
+        self.assertEqual(rec_res.status_code, 400)
+
+        # ERP-102: Invoicing an SO with no lines must report "has no lines"
+        cust = Customer.objects.create(opco=self.opco, code='CUST-0009', name='Empty SO Client', currency='EGP')
+        empty_so = SalesOrder.objects.create(opco=self.opco, customer=cust, status='CONFIRMED')
+        inv_res = self.client.post(f'/api/sales-orders/{empty_so.id}/generate_invoice/')
+        self.assertEqual(inv_res.status_code, 400)
+        self.assertIn('no lines', str(inv_res.data).lower())
+
+        # ERP-67: Deleting a submitted PaymentEntry must delete its GL rows
+        acc1 = Account.objects.get(opco=self.opco, account_number='1111')
+        acc2 = Account.objects.create(opco=self.opco, account_number='1131', account_name='AR', root_type='ASSET', account_type='RECEIVABLE', is_group=False)
+        pe = PaymentEntry.objects.create(
+            opco=self.opco, payment_type='RECEIVE', paid_from_account=acc2, paid_to_account=acc1,
+            paid_amount=Decimal('50.00'), posting_date='2026-12-16'
+        )
+        pe.submit_and_post()
+        self.assertTrue(GLEntry.objects.filter(voucher_no=pe.entry_number).exists())
+        del_pe = self.client.delete(f'/api/accounting/payments/{pe.id}/')
+        self.assertEqual(del_pe.status_code, 204)
+        self.assertFalse(GLEntry.objects.filter(voucher_no=pe.entry_number).exists())
+
+        # ERP-51: Inventory Freeze is strictly scoped per OpCo
+        other_opco = OpCo.objects.create(name='Other Corp', code='OTHR', currency='EGP', plan='enterprise', owner=self.user)
+        self.opco.is_inventory_active = True
+        self.opco.save(update_fields=['is_inventory_active'])
+        other_opco.refresh_from_db()
+        self.assertTrue(self.opco.is_inventory_active)
+        self.assertFalse(other_opco.is_inventory_active)
+
 

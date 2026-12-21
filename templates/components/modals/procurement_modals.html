@@ -181,10 +181,9 @@
 
                         <div class="space-y-1.5">
                             <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest px-1">[[ isArabic ? 'رقم أمر التوريد' : 'PO Number' ]]</label>
-                            <input type="text" v-model="forms.po.po_number" 
-                                   :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
-                                   :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold text-emerald-700 outline-none" placeholder="PO-2026-0001">
+                            <input type="text" v-model="forms.po.po_number" readonly
+                                   class="w-full bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs font-mono font-bold text-emerald-700 outline-none cursor-not-allowed opacity-85"
+                                   :placeholder="isArabic ? 'توليد تلقائي (PO-YYYY-XXXX)' : 'Auto-generated (PO-YYYY-XXXX)'">
                         </div>
 
                         <div class="space-y-1.5">

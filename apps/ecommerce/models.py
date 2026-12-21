@@ -145,7 +145,9 @@ class EcommerceOrder(models.Model):
 
     @property
     def net_settlement(self):
-        return max(decimal.Decimal('0.00'), (self.grand_total or decimal.Decimal('0.00')) - (self.platform_commission or decimal.Decimal('0.00')))
+        gt = decimal.Decimal(str(self.grand_total or 0))
+        comm = decimal.Decimal(str(self.platform_commission or 0))
+        return max(decimal.Decimal('0.00'), gt - comm)
 
     def __str__(self):
         return f"{self.channel.platform} #{self.external_order_number or self.external_order_id}"

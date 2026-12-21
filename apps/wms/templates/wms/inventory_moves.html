@@ -129,7 +129,7 @@
                     <select v-model="forms.stock_entry.so_id" @change="fetchSODetailsForDelivery"
                         class="w-full bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 rounded-2xl py-3.5 px-4 font-bold text-slate-800 dark:text-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/20 outline-none transition-all shadow-sm">
                         <option value="" class="bg-white dark:bg-slate-900 text-slate-400">[[ isArabic ? 'اختر أمر البيع...' : 'Select SO...' ]]</option>
-                        <option v-for="so in salesOrders" :key="so.id" :value="so.id" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-white">[[ so.so_number ]] — [[
+                        <option v-for="so in (salesOrders || []).filter(o => (o.status || '').toUpperCase() === 'CONFIRMED')" :key="so.id" :value="so.id" class="bg-white dark:bg-slate-900 text-slate-800 dark:text-white">[[ so.so_number ]] — [[
                             so.customer_name ]]</option>
                     </select>
                 </div>

@@ -57,7 +57,19 @@ export const routerComputed = {
             return [home, { label: ar ? 'RAMS · المالية' : 'RAMS · Finance', view: 'accounting_module', tab: 'dashboard' }, { label: tabs[this.accountingTab] || this.accountingTab, view: 'accounting_module', tab: this.accountingTab }];
         }
         if (this.view === 'contracting_module') {
-            return [home, { label: ar ? 'المقاولات والمشاريع' : 'Contracting', view: 'contracting_module', tab: 'dashboard' }, { label: this.contractingTab || 'Overview', view: 'contracting_module', tab: this.contractingTab }];
+            const cTabs = {
+                dashboard: ar ? 'نظرة عامة' : 'Overview',
+                projects: ar ? 'المشاريع' : 'Projects',
+                contracts: ar ? 'العقود' : 'Contracts',
+                cost_sheets: ar ? 'دراسات التكلفة' : 'Cost Sheets',
+                fabrication: ar ? 'التصنيع' : 'Fabrication',
+                loading_notes: ar ? 'إشعارات التحميل' : 'Loading Notes',
+                custody: ar ? 'العهد' : 'Custody',
+                payment_requests: ar ? 'طلبات الصرف' : 'Payment Requests',
+                ipc: ar ? 'المستخلصات' : 'IPCs'
+            };
+            const tabKey = this.contractingTab || 'dashboard';
+            return [home, { label: ar ? 'المقاولات والمشاريع' : 'Contracting', view: 'contracting_module', tab: 'dashboard' }, { label: cTabs[tabKey] || tabKey, view: 'contracting_module', tab: tabKey }];
         }
         if (this.view === 'restaurant_pos_module') {
             return [home, { label: 'POS', view: 'restaurant_pos_module', tab: 'cashier' }];

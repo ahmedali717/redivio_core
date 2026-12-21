@@ -890,29 +890,41 @@ export const posMethods = {
             </style>
         `;
 
-        // HTML طرق الدفع كـ cards
+        // HTML طرق الدفع كـ cards + حقل المبلغ المدفوع والباقي (ERP-75)
         const methodsHtml = `
-            <div style="margin-bottom:16px;${isAr?'direction:rtl;text-align:right':''}">
+            <div style="margin-bottom:14px;${isAr?'direction:rtl;text-align:right':''}">
                 <div style="font-size:11px;color:#64748b;font-weight:700;margin-bottom:10px;">${isAr?'اختر طريقة الدفع:':'Select payment method:'}</div>
                 <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="pay-method-grid">
                     <button type="button" data-method="cash"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='cash';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='cash';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='block';"
                         class="pay-method-btn active">
                         <span style="font-size:20px;">💵</span>
                         <span>${isAr?'نقداً':'Cash'}</span>
                     </button>
                     <button type="button" data-method="instapay"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='instapay';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='instapay';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';"
                         class="pay-method-btn">
                         <span style="font-size:20px;">📱</span>
                         <span>InstaPay</span>
                     </button>
                     <button type="button" data-method="credit"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='credit';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='credit';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';"
                         class="pay-method-btn">
                         <span style="font-size:20px;">📋</span>
                         <span>${isAr?'آجل':'Credit'}</span>
                     </button>
+                </div>
+            </div>
+            <div id="pos-cash-tendered-box" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px;margin-bottom:14px;${isAr?'direction:rtl;text-align:right':''}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+                    <label for="pos-cash-tendered" style="font-size:12px;font-weight:800;color:#166534;">${isAr?'المبلغ المستلم (نقداً):':'Cash Tendered:'}</label>
+                    <input id="pos-cash-tendered" type="number" step="0.01" min="0" value="${total.toFixed(2)}"
+                        oninput="(function(el){var t=parseFloat(el.value)||0;var ch=t-${total.toFixed(2)};var out=document.getElementById('pos-change-due');if(out){out.textContent=(ch>=0?ch:0).toFixed(2)+' ${currency}';out.style.color=ch<0?'#dc2626':'#059669';}})(this)"
+                        style="width:140px;padding:6px 10px;border:1.5px solid #86efac;border-radius:8px;font-size:14px;font-weight:900;text-align:center;background:#fff;color:#0f172a;">
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#0f172a;">
+                    <span>${isAr?'الباقي للعميل:':'Change Due:'}</span>
+                    <span id="pos-change-due" style="font-size:16px;font-weight:900;color:#059669;">0.00 ${currency}</span>
                 </div>
             </div>`;
 
@@ -1288,6 +1300,10 @@ export const posMethods = {
                         order.delivery_notes = payResult.deliveryInfo.notes || '';
                     }
                     this.printReceipt(order, this.posCart);
+                    // ERP-74: Increment ticket counter by updating posOrdersHistory immediately
+                    if (!Array.isArray(this.posOrdersHistory)) this.posOrdersHistory = [];
+                    this.posOrdersHistory.unshift(order);
+                    if (typeof this.fetchOrdersHistory === 'function') this.fetchOrdersHistory();
                     this.posCart = [];
                     this.clearDiscount();
                     this.posTableNumber = '';
@@ -1301,12 +1317,12 @@ export const posMethods = {
                     }
                     this.refreshAllData();
                 } else {
-                    const err = await payRes.json();
-                    this.showToast(err.error || "Payment Failed", "error");
+                    const err = await payRes.json().catch(() => ({}));
+                    this.showToast(this.formatApiError(err, "Payment Failed"), "error");
                 }
             } else {
-                const err = await res.json();
-                this.showToast(JSON.stringify(err), "error");
+                const err = await res.json().catch(() => ({}));
+                this.showToast(this.formatApiError(err, "Order Failed"), "error");
             }
         } catch (e) {
             console.error("POS Checkout Error:", e);
@@ -1381,7 +1397,6 @@ export const posMethods = {
         const qrData = `REDIVIO-POS|${orderRef}|${total}|${this.activeOpco?.name || 'Restaurant'}`;
         const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(qrData)}`;
 
-        const printWindow = window.open('', '_blank', 'width=450,height=850');
         const html = `
             <html>
             <head>
@@ -1442,7 +1457,7 @@ export const posMethods = {
                     }
                 </style>
             </head>
-            <body onload="window.print()">
+            <body>
                 <div class="header">
                     <img src="${logoUrl}" class="logo-img">
                     <div class="company-name">${this.activeOpco ? this.activeOpco.name : 'REDIVIO ERP'}</div>
@@ -1560,11 +1575,29 @@ export const posMethods = {
             </html>
         `;
         
-        if (printWindow) {
-            printWindow.document.open();
-            printWindow.document.write(html);
-            printWindow.document.close();
-        }
+        // ERP-65: Use a hidden iframe for printing so cancelling print never freezes the POS tab
+        const existingFrame = document.getElementById('redivio-pos-print-frame');
+        if (existingFrame) existingFrame.remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'redivio-pos-print-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        doc.close();
+        setTimeout(() => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {}
+            setTimeout(() => { iframe.remove(); }, 1000);
+        }, 250);
     },
 
     async endSession() {
@@ -1596,8 +1629,13 @@ export const posMethods = {
                         </div>
                     `,
                     input: 'number',
-                    inputAttributes: { step: '0.01', min: '0' },
-                    inputValue: Math.max(0, expectedCash).toFixed(2),
+                    inputAttributes: { step: '0.01', min: '0', placeholder: '0.00' },
+                    inputValue: '',
+                    inputValidator: (val) => {
+                        if (val === '' || val === null || isNaN(parseFloat(val)) || parseFloat(val) < 0) {
+                            return ar ? 'برجاء إدخال المبلغ الفعلي المعدود في الدرج' : 'Please enter the actual counted cash amount';
+                        }
+                    },
                     showCancelButton: true,
                     cancelButtonText: ar ? 'إلغاء' : 'Cancel',
                     confirmButtonText: ar ? 'تأكيد الإغلاق' : 'Confirm Close'
@@ -1605,18 +1643,25 @@ export const posMethods = {
 
                 if (actualBalance === undefined || actualBalance === null) return;
                 const diff = Number((parseFloat(actualBalance || 0) - expectedCash).toFixed(2));
+                let varianceReason = '';
                 if (Math.abs(diff) >= 0.01) {
                     const confirmDiff = await Swal.fire({
                         icon: 'warning',
                         title: ar ? 'يوجد فرق نقدي بالدرج' : 'Cash Variance Detected',
                         text: ar
-                            ? `الفرق بين الفعلي والمتوقع هو ${diff.toFixed(2)}. هل تريد المتابعة وإغلاق الوردية؟`
-                            : `Difference between counted and expected cash is ${diff.toFixed(2)}. Proceed with closing shift?`,
+                            ? `الفرق بين الفعلي والمتوقع هو ${diff.toFixed(2)}. يرجى إدخال سبب الفرق للمتابعة:`
+                            : `Difference between counted and expected cash is ${diff.toFixed(2)}. Enter variance reason to proceed:`,
+                        input: 'text',
+                        inputPlaceholder: ar ? 'سبب العجز أو الزيادة...' : 'Reason for shortage / overage...',
+                        inputValidator: (v) => {
+                            if (!v || !v.trim()) return ar ? 'يرجى ذكر سبب الفرق النقدي' : 'Please provide a reason for the cash variance';
+                        },
                         showCancelButton: true,
                         confirmButtonText: ar ? 'متابعة الإغلاق' : 'Proceed & Close',
                         cancelButtonText: ar ? 'مراجعة العد' : 'Recount'
                     });
                     if (!confirmDiff.isConfirmed) return;
+                    varianceReason = (confirmDiff.value || '').trim();
                 }
                 
                 const res = await fetch('/api/pos/orders/close_session/', {
@@ -1628,6 +1673,7 @@ export const posMethods = {
                     body: JSON.stringify({ 
                         opco: this.activeOpcoId,
                         actual_balance: actualBalance,
+                        variance_reason: varianceReason,
                         terminal: this.selectedTerminalId
                     })
                 });
@@ -1686,70 +1732,65 @@ export const posMethods = {
             `,
             focusConfirm: false,
             showCancelButton: true,
+            showLoaderOnConfirm: true,
             confirmButtonText: this.isArabic ? 'تأكيد وحفظ' : 'Confirm & Save',
             cancelButtonText: this.isArabic ? 'إلغاء' : 'Cancel',
-            preConfirm: () => {
+            preConfirm: async () => {
                 const type = document.getElementById('swal-type').value;
                 const amount = document.getElementById('swal-amount').value;
                 const reason = document.getElementById('swal-reason').value;
-                if (!amount || amount <= 0) {
+                if (!amount || Number(amount) <= 0) {
                     Swal.showValidationMessage(this.isArabic ? 'برجاء إدخال مبلغ صحيح' : 'Please enter a valid amount');
                     return false;
                 }
-                if (!reason) {
+                if (!reason || !reason.trim()) {
                     Swal.showValidationMessage(this.isArabic ? 'برجاء إدخال سبب العملية' : 'Please enter a reason');
                     return false;
                 }
-                return { type, amount, reason };
+                // ERP-93: Submit inside preConfirm so rejected cash-out keeps modal open with typed values
+                try {
+                    const res = await fetch('/api/pos/orders/add_transaction/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                        body: JSON.stringify({
+                            opco: this.activeOpcoId,
+                            type,
+                            amount,
+                            reason,
+                            terminal: this.selectedTerminalId
+                        })
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        Swal.showValidationMessage(this.formatApiError(err, this.isArabic ? 'تم رفض العملية' : 'Transaction refused'));
+                        return false;
+                    }
+                    return { type, amount, reason };
+                } catch (e) {
+                    Swal.showValidationMessage(this.isArabic ? 'خطأ في الاتصال بالسيرفر' : 'Network Error');
+                    return false;
+                }
             }
         });
 
         if (!formValues) return;
 
-        try {
-            this.loading = true;
-            const res = await fetch('/api/pos/orders/add_transaction/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
-                body: JSON.stringify({
-                    opco: this.activeOpcoId,
-                    type: formValues.type,
-                    amount: formValues.amount,
-                    reason: formValues.reason,
-                    terminal: this.selectedTerminalId
-                })
-            });
-            
-            if (res.ok) {
-                this.showToast(this.isArabic ? "تم تسجيل العملية وطباعة الإيصال" : "Transaction recorded & Receipt printed", "success");
-                
-                // 🚀 طباعة إيصال النقدية
-                this.printExpenseReceipt({
-                    type: formValues.type,
-                    amount: formValues.amount,
-                    reason: formValues.reason,
-                    cashier: this.user.name || 'Admin',
-                    session_id: this.activePOSSession.id
-                });
-                
-                this.refreshAllData();
-            } else {
-                const err = await res.json();
-                this.showToast(err.error || "Error", "error");
-            }
-        } catch (e) {
-            this.showToast("Network Error", "error");
-        } finally {
-            this.loading = false;
-        }
+        this.showToast(this.isArabic ? "تم تسجيل العملية وطباعة الإيصال" : "Transaction recorded & Receipt printed", "success");
+        this.printExpenseReceipt({
+            type: formValues.type,
+            amount: formValues.amount,
+            reason: formValues.reason,
+            cashier: this.user.name || 'Admin',
+            session_id: this.activePOSSession.id
+        });
+        this.refreshAllData();
     },
 
     printExpenseReceipt(data) {
         const date = new Date().toLocaleString();
         const currency = this.activeOpco ? this.activeOpco.currency : 'EGP';
         const companyName = this.activeOpco ? this.activeOpco.name : 'REDIVIO POS';
-        
-        const printWindow = window.open('', '_blank', 'width=450,height=500');
+
         const html = `
             <html>
             <head>
@@ -1765,7 +1806,7 @@ export const posMethods = {
                     .sig-line { border-top: 1px solid #000; width: 100px; padding-top: 5px; }
                 </style>
             </head>
-            <body onload="window.print(); window.close();">
+            <body>
                 <div class="header">
                     <div class="title">${data.type === 'IN' ? (this.isArabic ? 'إيصال إيداع نقدية' : 'CASH IN VOUCHER') : (this.isArabic ? 'إيصال صرف نقدية' : 'CASH OUT VOUCHER')}</div>
                     <div>${companyName}</div>
@@ -1808,8 +1849,29 @@ export const posMethods = {
             </body>
             </html>
         `;
-        printWindow.document.write(html);
-        printWindow.document.close();
+        // ERP-65: Non-blocking hidden iframe print for expense voucher
+        const existingFrame = document.getElementById('redivio-pos-voucher-frame');
+        if (existingFrame) existingFrame.remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'redivio-pos-voucher-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        doc.close();
+        setTimeout(() => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {}
+            setTimeout(() => { iframe.remove(); }, 1000);
+        }, 200);
     },
 
     exportReportToExcel(reportType) {
@@ -2070,8 +2132,29 @@ export const posMethods = {
             </body>
             </html>
         `;
-        printWindow.document.write(html);
-        printWindow.document.close();
+        // ERP-65: Non-blocking hidden iframe print for expense voucher
+        const existingFrame = document.getElementById('redivio-pos-voucher-frame');
+        if (existingFrame) existingFrame.remove();
+        const iframe = document.createElement('iframe');
+        iframe.id = 'redivio-pos-voucher-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(html);
+        doc.close();
+        setTimeout(() => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {}
+            setTimeout(() => { iframe.remove(); }, 1000);
+        }, 200);
     },
 
     async fetchPOSDashboard() {
@@ -2257,6 +2340,14 @@ export const posMethods = {
         }
         if (!this.posActiveCashierId) {
             this.showToast(this.isArabic ? "برجاء اختيار الكاشير" : "Please select a cashier", "warning");
+            return;
+        }
+        // ERP-66: Validate non-negative opening balance before password prompt
+        const preCheckBalance = parseFloat(this.posOpeningBalance);
+        if (!isNaN(preCheckBalance) && preCheckBalance < 0) {
+            const msg = this.isArabic ? "الرصيد الافتتاحي للدرج لا يمكن أن يكون سالباً." : "Opening drawer balance cannot be negative.";
+            this.showToast(msg, "error");
+            Swal.fire({ icon: 'error', title: this.isArabic ? 'رصيد افتتاحي غير صالح' : 'Invalid Opening Balance', text: msg });
             return;
         }
 
@@ -2678,6 +2769,7 @@ export const posMethods = {
                 method: method,
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
                 body: JSON.stringify({
+                    full_name: this.forms.user.full_name || '',
                     email: this.forms.user.email,
                     role: this.forms.user.role,
                     company: this.forms.user.company || this.activeOpcoId,

@@ -1094,7 +1094,7 @@ createApp({
                     return true;
                 }
                 const st = (po.status || '').toUpperCase();
-                if (['CANCELLED'].includes(st)) return false;
+                if (['DRAFT', 'CANCELLED'].includes(st)) return false;
                 if (['RECEIVED'].includes(st) && (!po.lines || !po.lines.some(l => (parseFloat(l.quantity || 0) - parseFloat(l.received_qty || 0)) > 0))) {
                     return false;
                 }
@@ -2343,7 +2343,7 @@ createApp({
             const draftValue = draftOrders.reduce((sum, o) => sum + parseFloat(o.grand_total || 0), 0);
             const confirmedOrders = orders.filter(o => (o.status || '').toUpperCase() === 'CONFIRMED');
             const confirmedValue = confirmedOrders.reduce((sum, o) => sum + parseFloat(o.grand_total || 0), 0);
-            const shippedOrders = orders.filter(o => (o.status || '').toUpperCase() === 'SHIPPED');
+            const shippedOrders = orders.filter(o => ['SHIPPED', 'DELIVERED'].includes((o.status || '').toUpperCase()));
             const shippedValue = shippedOrders.reduce((sum, o) => sum + parseFloat(o.grand_total || 0), 0);
             return {
                 totalCount: orders.length,
@@ -3113,6 +3113,12 @@ createApp({
                 } else if (this.showSubscriptionModal) {
                     this.showSubscriptionModal = false;
                 } else if (this.showModal) {
+                    // ERP-82: Confirm before discarding an edited SO/PO or form modal via Escape
+                    const protectedModals = ['po', 'salesorder', 'customer', 'vendor', 'material', 'journal', 'payment', 'purchase_invoice'];
+                    if (protectedModals.includes(this.modalType)) {
+                        const msg = this.isArabic ? 'هل تريد إغلاق النافذة؟ سيتم تجاهل أي تعديلات غير محفوظة.' : 'Close this form? Any unsaved changes will be discarded.';
+                        if (!confirm(msg)) return;
+                    }
                     this.showModal = false;
                 }
             }
@@ -3146,11 +3152,10 @@ createApp({
             }
         });
         
-        // Initial KPI calculation
+        // Initial KPI calculation (ERP-47: never call POS session check when activeOpcoId is null)
         this.refreshKpis();
         if (this.activeOpcoId) {
             this.fetchPOSTerminals();
-        } else {
             this.checkActivePOSSession();
         }
         
@@ -3172,10 +3177,9 @@ createApp({
             }
         }, 45000);
 
-        // Core Init
+        // Core Init (ERP-47: checkAuth() handles initial data refresh once activeOpcoId is resolved)
         this.checkAuth();
         this.startClock();
-        this.refreshAllData();
 
         // 🔄 استعادة الشاشة النشطة ومزامنة التنقل مع المتصفح (Deep Hash Routing)
         window.addEventListener('hashchange', () => {
@@ -6263,10 +6267,14 @@ createApp({
                         }
                     }
 
-                    await this.fetchAll();
-                    this.activeOpcoId = data.company_id || (this.allOpcos[0] ? this.allOpcos[0].id : null);
-                    this.syncGlobalConfig(this.activeOpcoId);
+                    if (data.company_id) {
+                        this.activeOpcoId = data.company_id;
+                    }
                     await this.refreshAllData();
+                    if (!this.activeOpcoId && this.allOpcos && this.allOpcos[0]) {
+                        this.activeOpcoId = this.allOpcos[0].id;
+                    }
+                    this.syncGlobalConfig(this.activeOpcoId);
                 }
             } catch (e) { console.error("Auth Error", e); }
         },
@@ -6968,7 +6976,11 @@ createApp({
                         this.isEditing = !!(data && data.id);
                         this.forms.vendor = data ? JSON.parse(JSON.stringify(data)) : {
                             id: null,
-                            code: `V-${Date.now().toString().slice(-4)}`,
+                            code: (() => {
+                                const nums = (this.vendors || []).map(v => parseInt((v.code || '').replace(/^V-/i, ''), 10)).filter(n => !isNaN(n));
+                                const nextNum = nums.length ? Math.max(...nums) + 1 : 1;
+                                return `V-${String(nextNum).padStart(4, '0')}`;
+                            })(),
                             name: '',
                             vendor_type: 'COMPANY',
                             vendor_group: 'Local',
@@ -7046,7 +7058,11 @@ createApp({
                 this.isEditing = false;
                 this.forms.vendor = {
                     id: null,
-                    code: `V-${Date.now().toString().slice(-4)}`,
+                    code: (() => {
+                        const nums = (this.vendors || []).map(v => parseInt((v.code || '').replace(/^V-/i, ''), 10)).filter(n => !isNaN(n));
+                        const nextNum = nums.length ? Math.max(...nums) + 1 : 1;
+                        return `V-${String(nextNum).padStart(4, '0')}`;
+                    })(),
                     name: '',
                     vendor_type: 'COMPANY',
                     vendor_group: 'Local',

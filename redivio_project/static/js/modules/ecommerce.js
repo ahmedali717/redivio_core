@@ -158,7 +158,7 @@ export const ecommerceMethods = {
                 await this.fetchEcommerceData();
             } else {
                 const err = await res.json().catch(() => ({}));
-                this.showToast(err.detail || JSON.stringify(err), 'error');
+                this.showToast(this.formatApiError(err, this.isArabic ? 'تعذر حفظ القناة' : 'Failed to save channel'), 'error');
             }
         } catch (e) {
             this.showToast(this.isArabic ? 'تعذر حفظ القناة' : 'Failed to save channel', 'error');
@@ -257,7 +257,7 @@ export const ecommerceMethods = {
                 await this.fetchEcommerceData();
             } else {
                 const err = await res.json().catch(() => ({}));
-                this.showToast(JSON.stringify(err), 'error');
+                this.showToast(this.formatApiError(err, this.isArabic ? 'تعذر حفظ ربط الصنف' : 'Failed to save product mapping'), 'error');
             }
         } catch (e) {}
     },
@@ -298,7 +298,10 @@ export const ecommerceMethods = {
         const mat = (this.materials_list || []).find(m => m.id === this.ecommerceOrderForm.material_id);
         const unitPrice = mat ? Number(mat.sales_price || mat.standard_cost || 0) : 0;
         const qty = Number(this.ecommerceOrderForm.qty || 1);
-        const total = unitPrice * qty;
+        const taxRate = mat ? Number(mat.tax_rate != null ? mat.tax_rate : 14) : 0;
+        const subtotal = Number((unitPrice * qty).toFixed(2));
+        const taxAmount = Number((subtotal * taxRate / 100).toFixed(2));
+        const grandTotal = Number((subtotal + taxAmount).toFixed(2));
         const extId = `WEB-${Date.now().toString().slice(-6)}`;
         const payload = {
             opco: this.activeOpcoId || (this.opcos[0] && this.opcos[0].id),
@@ -310,15 +313,17 @@ export const ecommerceMethods = {
             shipping_address: this.ecommerceOrderForm.shipping_address,
             payment_method: this.ecommerceOrderForm.payment_method,
             fulfillment_status: 'PENDING',
-            subtotal: total,
-            grand_total: total,
+            subtotal: subtotal,
+            tax_amount: taxAmount,
+            grand_total: grandTotal,
             lines: mat ? [{
                 material: mat.id,
                 external_sku: mat.sku || mat.code || '',
                 product_name: mat.name,
                 quantity: qty,
                 unit_price: unitPrice,
-                line_total: total
+                tax_rate: taxRate,
+                line_total: subtotal
             }] : []
         };
         try {
@@ -329,9 +334,11 @@ export const ecommerceMethods = {
                 await this.fetchEcommerceData();
             } else {
                 const err = await res.json().catch(() => ({}));
-                this.showToast(JSON.stringify(err), 'error');
+                this.showToast(this.formatApiError(err, this.isArabic ? 'تعذر تسجيل الطلب الإلكتروني' : 'Failed to create E-Commerce order'), 'error');
             }
-        } catch (e) {}
+        } catch (e) {
+            this.showToast(this.isArabic ? 'تعذر الاتصال بالسيرفر لتسجيل الطلب' : 'Network error creating order', 'error');
+        }
     },
 
     async convertEcommerceOrderToSO(ord) {

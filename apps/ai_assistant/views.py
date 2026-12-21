@@ -97,19 +97,12 @@ User message:
             )
         })
     except Exception as e:
-        err_str = str(e)
-        if "leaked" in err_str.lower() or "403" in err_str or "api_key_invalid" in err_str.lower():
-            return JsonResponse({
-                'reply': (
-                    'مفتاح الـ API الحالي غير صالح أو تم إيقافه. يرجى تجديد GEMINI_API_KEY في متغيرات البيئة بالسيرفر.'
-                    if is_ar else
-                    'The configured GEMINI_API_KEY is invalid or disabled. Please update it in the server environment.'
-                )
-            })
+        import logging
+        logging.getLogger(__name__).warning("AI Assistant error: %s", e)
         return JsonResponse({
-            'error': (
-                f"عذراً، حدث خطأ أثناء معالجة الطلب: {err_str[:150]}"
+            'reply': (
+                'المساعد الذكي غير متاح مؤقتاً. يرجى المحاولة لاحقاً أو التواصل مع مسؤول النظام.'
                 if is_ar else
-                f"Sorry, an error occurred while processing your request: {err_str[:150]}"
+                'The AI Assistant is temporarily unavailable. Please try again later or contact your system administrator.'
             )
-        }, status=500)
+        })

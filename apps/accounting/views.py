@@ -385,7 +385,11 @@ class PaymentEntryViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         entry = self.get_object()
         with transaction.atomic():
-            GLEntry.objects.filter(voucher_type='PaymentEntry', voucher_no=entry.entry_number).delete()
+            # ERP-67: Match both 'Payment Entry' (with space) and legacy 'PaymentEntry'
+            GLEntry.objects.filter(
+                voucher_type__in=['Payment Entry', 'PaymentEntry'],
+                voucher_no=entry.entry_number
+            ).delete()
             return super().destroy(request, *args, **kwargs)
 
     @action(detail=True, methods=['post'], url_path='submit')

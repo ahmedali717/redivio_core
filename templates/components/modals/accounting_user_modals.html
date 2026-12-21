@@ -1,5 +1,9 @@
             <div v-if="modalType === 'user'" class="space-y-4">
                 <div>
+                    <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1" v-text="isArabic ? 'الاسم الكامل' : 'Full Name'"></label>
+                    <input v-model="forms.user.full_name" type="text" class="w-full border p-3 rounded-xl font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" :placeholder="isArabic ? 'مثال: أحمد علي' : 'e.g. Ahmed Ali'">
+                </div>
+                <div>
                     <label class="block text-xs font-black text-slate-400 uppercase tracking-widest mb-1" v-text="isArabic ? 'البريد الإلكتروني / اسم المستخدم' : 'Email / Username'"></label>
                     <input v-model="forms.user.email" type="text" class="w-full border p-3 rounded-xl font-bold text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="user@example.com" required>
                 </div>

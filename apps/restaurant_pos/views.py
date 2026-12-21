@@ -354,7 +354,7 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         
         order.save()
 
-        # 📒 ترحيل فاتورة نقاط البيع إلى الأستاذ العام (P2)
+        # 📒 ترحيل فاتورة نقاط البيع إلى الأستاذ العام (ERP-57, ERP-86, ERP-90)
         try:
             from decimal import Decimal
             from apps.accounting.models import Account, GLEntry
@@ -362,21 +362,44 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             if not GLEntry.objects.filter(opco=order.opco, voucher_type='POSOrder', voucher_no=voucher_no).exists():
                 total_amt = Decimal(str(order.total_amount or 0))
                 if total_amt > 0:
-                    debit_code = '1111' if (order.payment_method or 'cash') == 'cash' else '1112'
-                    debit_acc = Account.objects.filter(opco=order.opco, account_number=debit_code, is_group=False).first() or \
-                                Account.objects.filter(opco=order.opco, account_type__in=['CASH', 'BANK'], is_group=False).first()
-                    sales_acc = Account.objects.filter(opco=order.opco, account_number='4110', is_group=False).first() or \
-                                Account.objects.filter(opco=order.opco, root_type='INCOME', is_group=False).first()
-                    vat_acc = Account.objects.filter(opco=order.opco, account_number='2140', is_group=False).first() or \
-                              Account.objects.filter(opco=order.opco, account_type='TAX', is_group=False).first()
-                    # Calculate line-based VAT from actual item tax_rate
+                    is_cash = (order.payment_method or 'cash').lower() == 'cash'
+                    if is_cash:
+                        debit_acc = (
+                            Account.objects.filter(opco=order.opco, account_number='1113', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_number='1111', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type='CASH', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type__in=['CASH', 'BANK'], is_group=False).first()
+                        )
+                    else:
+                        debit_acc = (
+                            Account.objects.filter(opco=order.opco, account_number='1121', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type='BANK', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_number='1112', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type__in=['BANK', 'CASH'], is_group=False).first()
+                        )
+                    sales_acc = (
+                        Account.objects.filter(opco=order.opco, account_number='4130', is_group=False).first()
+                        or Account.objects.filter(opco=order.opco, account_number='4110', is_group=False).first()
+                        or Account.objects.filter(opco=order.opco, root_type='INCOME', is_group=False).first()
+                    )
+                    # ERP-86: Always post POS Output VAT to LIABILITY TAX account (2121), never ASSET VAT Input Tax (1161)
+                    vat_acc = (
+                        Account.objects.filter(opco=order.opco, account_number='2121', is_group=False).first()
+                        or Account.objects.filter(opco=order.opco, root_type='LIABILITY', account_type='TAX', is_group=False).first()
+                    )
+                    # Calculate line-based VAT & COGS from actual item tax_rate and standard_price
                     lines_sub = Decimal('0')
                     lines_vat = Decimal('0')
+                    total_cogs = Decimal('0')
                     for ln in order.lines.select_related('material').all():
                         ln_sub = Decimal(str(ln.subtotal or 0))
                         rate = Decimal(str(getattr(ln.material, 'tax_rate', 14) or 0))
                         lines_sub += ln_sub
                         lines_vat += (ln_sub * rate / Decimal('100')).quantize(Decimal('0.01'))
+                        unit_cost = Decimal(str(getattr(ln.material, 'standard_price', 0) or 0))
+                        qty = Decimal(str(ln.quantity or 0))
+                        if unit_cost > 0 and qty > 0:
+                            total_cogs += (unit_cost * qty).quantize(Decimal('0.01'))
                     if lines_vat > total_amt:
                         lines_vat = Decimal('0')
                     net_sales = (total_amt - lines_vat).quantize(Decimal('0.01'))
@@ -407,6 +430,29 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                                 debit=Decimal('0'), credit=total_amt,
                                 voucher_type='POSOrder', voucher_no=voucher_no,
                                 remarks=f"POS Sales Revenue {voucher_no}"
+                            )
+                    # ERP-90: Post COGS / Inventory GL entry for POS sale
+                    if total_cogs > 0:
+                        cogs_acc = (
+                            Account.objects.filter(opco=order.opco, account_number='5110', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type='COST_OF_GOODS_SOLD', is_group=False).first()
+                        )
+                        inv_acc = (
+                            Account.objects.filter(opco=order.opco, account_number='1151', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type='STOCK', is_group=False).first()
+                        )
+                        if cogs_acc and inv_acc:
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=cogs_acc,
+                                debit=total_cogs, credit=Decimal('0'),
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS COGS {voucher_no}"
+                            )
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=inv_acc,
+                                debit=Decimal('0'), credit=total_cogs,
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS Inventory Deduction {voucher_no}"
                             )
         except Exception as gl_err:
             print(f"[POS GL Posting Warning] {gl_err}")
@@ -712,13 +758,21 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             session.total_expenses += trans.amount
         session.save()
 
-        # 📒 ترحيل حركة الدرج النقدي إلى الأستاذ العام (P2)
+        # 📒 ترحيل حركة الدرج النقدي إلى الأستاذ العام (ERP-89)
         try:
             from apps.accounting.models import Account, GLEntry
-            cash_acc = Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).first() or \
-                       Account.objects.filter(opco=session.opco, account_type='CASH', is_group=False).first()
-            exp_acc = Account.objects.filter(opco=session.opco, account_number__in=['5210', '5200', '5110'], is_group=False).first() or \
-                      Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).first()
+            cash_acc = (
+                Account.objects.filter(opco=session.opco, account_number='1113', is_group=False).first()
+                or Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).first()
+                or Account.objects.filter(opco=session.opco, account_type='CASH', is_group=False).first()
+            )
+            # ERP-89: Post Cash Out to Operating/Miscellaneous Expense (never COGS 5110)
+            exp_acc = (
+                Account.objects.filter(opco=session.opco, account_number__in=['5540', '5232', '5224'], is_group=False).first()
+                or Account.objects.filter(opco=session.opco, root_type='EXPENSE', account_type='EXPENSE_ACCOUNT', is_group=False).first()
+                or Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).exclude(account_type='COST_OF_GOODS_SOLD').first()
+                or Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).first()
+            )
             if cash_acc and exp_acc:
                 v_no = f"POS-CASH-{trans.id}"
                 posting_date = timezone.now().date()
@@ -736,7 +790,11 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                         remarks=f"POS Cash Out: {trans.reason or 'Drawer Expense'}"
                     )
                 else:
-                    other_acc = Account.objects.filter(opco=session.opco, account_number='1112', is_group=False).first() or exp_acc
+                    other_acc = (
+                        Account.objects.filter(opco=session.opco, account_number='1112', is_group=False).first()
+                        or Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).exclude(id=cash_acc.id).first()
+                        or exp_acc
+                    )
                     GLEntry.objects.create(
                         opco=session.opco, posting_date=posting_date, account=cash_acc,
                         debit=amount, credit=Decimal('0'),
@@ -1141,17 +1199,75 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         orders = POSOrder.objects.filter(session=session, status__in=valid_statuses)
         cash_sales = orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         total_sales = orders.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
-        
+        cash_in = POSCashTransaction.objects.filter(session=session, type='IN').aggregate(Sum('amount'))['amount__sum'] or 0
+        variance_reason = (request.data.get('variance_reason') or '').strip()
+
         session.actual_closing_balance = actual_balance
         session.total_sales = total_sales
-        session.expected_closing_balance = float(session.opening_balance) + float(cash_sales) - float(session.total_expenses)
-        
+        session.expected_closing_balance = float(session.opening_balance) + float(cash_sales) + float(cash_in) - float(session.total_expenses)
+
         session.is_closed = True
         session.end_time = timezone.now()
         session.save()
-        
+
+        # 📒 ERP-90: Post shift cash over/short variance to General Ledger
+        difference = round(float(session.actual_closing_balance) - float(session.expected_closing_balance), 2)
+        try:
+            from decimal import Decimal
+            from apps.accounting.models import Account, GLEntry
+            variance_dec = Decimal(str(difference)).quantize(Decimal('0.01'))
+            v_no = f"POS-SHIFT-{session.id}"
+            if variance_dec != 0 and not GLEntry.objects.filter(opco=session.opco, voucher_type='POSSession', voucher_no=v_no).exists():
+                cash_acc = (
+                    Account.objects.filter(opco=session.opco, account_number='1113', is_group=False).first()
+                    or Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).first()
+                    or Account.objects.filter(opco=session.opco, account_type='CASH', is_group=False).first()
+                )
+                posting_date = timezone.now().date()
+                reason_suffix = f" ({variance_reason})" if variance_reason else ""
+                if variance_dec < 0:
+                    abs_var = abs(variance_dec)
+                    shortage_acc = (
+                        Account.objects.filter(opco=session.opco, account_number='5540', is_group=False).first()
+                        or Account.objects.filter(opco=session.opco, root_type='EXPENSE', account_type='EXPENSE_ACCOUNT', is_group=False).first()
+                        or Account.objects.filter(opco=session.opco, root_type='EXPENSE', is_group=False).first()
+                    )
+                    if cash_acc and shortage_acc:
+                        GLEntry.objects.create(
+                            opco=session.opco, posting_date=posting_date, account=shortage_acc,
+                            debit=abs_var, credit=Decimal('0'),
+                            voucher_type='POSSession', voucher_no=v_no,
+                            remarks=f"POS Shift Cash Shortage {v_no}{reason_suffix}"
+                        )
+                        GLEntry.objects.create(
+                            opco=session.opco, posting_date=posting_date, account=cash_acc,
+                            debit=Decimal('0'), credit=abs_var,
+                            voucher_type='POSSession', voucher_no=v_no,
+                            remarks=f"POS Shift Cash Shortage {v_no}{reason_suffix}"
+                        )
+                else:
+                    overage_acc = (
+                        Account.objects.filter(opco=session.opco, account_number='4240', is_group=False).first()
+                        or Account.objects.filter(opco=session.opco, root_type='INCOME', is_group=False).first()
+                    )
+                    if cash_acc and overage_acc:
+                        GLEntry.objects.create(
+                            opco=session.opco, posting_date=posting_date, account=cash_acc,
+                            debit=variance_dec, credit=Decimal('0'),
+                            voucher_type='POSSession', voucher_no=v_no,
+                            remarks=f"POS Shift Cash Overage {v_no}{reason_suffix}"
+                        )
+                        GLEntry.objects.create(
+                            opco=session.opco, posting_date=posting_date, account=overage_acc,
+                            debit=Decimal('0'), credit=variance_dec,
+                            voucher_type='POSSession', voucher_no=v_no,
+                            remarks=f"POS Shift Cash Overage {v_no}{reason_suffix}"
+                        )
+        except Exception as var_err:
+            print(f"[POS Shift Variance GL Warning] {var_err}")
+
         return Response({
-            'success': True, 
+            'success': True,
             'session_id': session.id,
             'opening_balance': session.opening_balance,
             'total_sales': total_sales,
@@ -1159,7 +1275,8 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             'total_expenses': session.total_expenses,
             'expected_balance': session.expected_closing_balance,
             'actual_balance': session.actual_closing_balance,
-            'difference': float(session.actual_closing_balance) - float(session.expected_closing_balance),
+            'difference': difference,
+            'variance_reason': variance_reason,
             'cashier': session.cashier_name
         })
 
@@ -1235,15 +1352,19 @@ class POSTerminalViewSet(viewsets.ModelViewSet):
         queryset = POSTerminal.objects.filter(opco_id=opco_id)
 
         if not queryset.exists():
-            # Auto-create a default terminal
+            # Auto-create a default terminal matching company type (ERP-45)
             from apps.core.models import OpCo
             opco = OpCo.objects.filter(id=opco_id).first()
             if opco:
+                mods = [str(m).lower() for m in (getattr(opco, 'purchased_modules', None) or [])]
+                name_l = (opco.name or '').lower()
+                is_restaurant = any(k in m for m in mods for k in ('restaurant', 'cafe', 'kds', 'fnb')) or any(k in name_l for k in ('restaurant', 'cafe', 'kitchen', 'مطعم', 'كافيه'))
+                default_type = "RESTAURANT" if is_restaurant else "RETAIL"
                 POSTerminal.objects.create(
                     opco=opco,
                     name="Main Terminal (نقطة البيع الرئيسية)",
                     code="POS-01",
-                    terminal_type="RESTAURANT"
+                    terminal_type=default_type
                 )
                 queryset = POSTerminal.objects.filter(opco_id=opco_id)
         return queryset.order_by('code')

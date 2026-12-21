@@ -279,6 +279,10 @@ class StockReceiptSerializer(serializers.ModelSerializer):
         po = data.get('po')
         if not po:
             return data
+        if po.status in ['DRAFT', 'CANCELLED', 'RECEIVED']:
+            raise serializers.ValidationError({
+                "po": f"Cannot receive stock for PO {po.po_number} with status '{po.status}'. Please approve/confirm the PO first."
+            })
             
         items = data['items']
         for item in items:
@@ -425,4 +429,4 @@ class PurchaseReturnSerializer(serializers.ModelSerializer):
         rtv = PurchaseReturn.objects.create(**validated_data)
         for line in lines_data:
             PurchaseReturnLine.objects.create(return_doc=rtv, **line)
-        return rtv
+        return rtv

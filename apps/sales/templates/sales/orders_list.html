@@ -122,7 +122,7 @@
     <div class="liquid-glass-card rounded-2xl p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div class="relative flex-1">
             <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-slate-400 text-xs" :class="isArabic ? 'right-4' : 'left-4'"></i>
-            <input type="text" v-model="soSearchQuery"
+            <input type="text" v-model="soSearch"
                 :placeholder="isArabic ? 'بحث برقم الأمر، اسم العميل، أو الكود...' : 'Search order #, customer name...'"
                 class="w-full h-10 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs font-medium text-[var(--text-primary)] placeholder-slate-400 focus:outline-none focus:border-blue-500/50 transition-all"
                 :class="isArabic ? 'pr-10 pl-4' : 'pl-10 pr-4'">

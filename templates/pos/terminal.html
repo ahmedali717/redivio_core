@@ -106,11 +106,11 @@
         </div>
     </div>
 
-    <!-- RIGHT SIDE: Professional Two-Column Cart -->
-    <div class="flex-1 min-w-[350px] max-w-4xl bg-white border-l border-slate-200 shadow-2xl z-20 flex flex-row h-full relative shrink-0 overflow-hidden">
+    <!-- RIGHT SIDE: Professional Two-Column Cart (ERP-78 responsive at 1366px) -->
+    <div class="w-[540px] xl:w-[660px] max-w-[52%] bg-white border-l border-slate-200 shadow-2xl z-20 flex flex-row h-full relative shrink-0 overflow-hidden">
         
         <!-- 🚀 COLUMN 1: Control Center (Keypad & Totals) - Always Visible -->
-        <div class="w-[320px] bg-slate-900 flex flex-col h-full border-r border-slate-800">
+        <div class="w-[250px] xl:w-[300px] shrink-0 bg-slate-900 flex flex-col h-full border-r border-slate-800 overflow-y-auto">
             <!-- Totals Header -->
             <div class="p-6 bg-slate-800/50 border-b border-slate-700/50">
                 <!-- Order Type Indicator -->
@@ -206,7 +206,7 @@
 
 
         <!-- 🚀 COLUMN 2: Cart List (Dynamic Width) -->
-        <div class="flex-1 flex flex-col h-full bg-white">
+        <div class="flex-1 min-w-0 flex flex-col h-full bg-white">
 
             <!-- Cart Header -->
             <div class="h-[74px] px-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
@@ -508,9 +508,12 @@
                         <i class="fas fa-wallet"></i>
                     </div>
                     <div class="flex-1">
-                        <input type="number" step="0.01" v-model="posOpeningBalance" placeholder="0.00" class="w-full bg-transparent border-none font-black text-slate-700 focus:ring-0 outline-none text-lg">
+                        <input type="number" min="0" step="0.01" v-model="posOpeningBalance" placeholder="0.00" class="w-full bg-transparent border-none font-black text-slate-700 focus:ring-0 outline-none text-lg">
                     </div>
                 </div>
+                <p v-if="posOpeningBalance !== '' && Number(posOpeningBalance) < 0" class="text-xs font-bold text-rose-600 mt-2 px-1">
+                    [[ isArabic ? 'الرصيد الافتتاحي لا يمكن أن يكون سالباً.' : 'Opening balance cannot be negative.' ]]
+                </p>
             </div>
 
             <button @click="startPOSSession" :disabled="loading || !selectedTerminalId" class="w-full bg-red-600 hover:bg-red-500 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-black text-xl py-5 rounded-2xl shadow-xl shadow-red-900/40 transition-all flex items-center justify-center gap-3">

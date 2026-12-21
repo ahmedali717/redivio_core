@@ -267,15 +267,24 @@ class PurchaseOrder(models.Model):
     def save(self, *args, **kwargs):
         if not self.po_number or (self.po_number.startswith('PO-') and len(self.po_number) > 13 and self.po_number[3:5].isdigit()):
             year = datetime.date.today().year
-            last_po = PurchaseOrder.objects.filter(po_number__startswith=f'PO-{year}-').order_by('id').last()
+            # ERP-105: Scope PO numbering per company (OpCo)
+            qs = PurchaseOrder.objects.filter(po_number__startswith=f'PO-{year}-')
+            if self.opco_id:
+                qs = qs.filter(opco_id=self.opco_id)
+            last_po = qs.order_by('id').last()
             if last_po and last_po.po_number:
                 try:
                     new_no = int(last_po.po_number.split('-')[-1]) + 1
                 except (ValueError, IndexError):
-                    new_no = PurchaseOrder.objects.count() + 1
+                    new_no = qs.count() + 1
             else:
                 new_no = 1
-            self.po_number = f"PO-{year}-{new_no:04d}"
+            candidate = f"PO-{year}-{new_no:04d}"
+            # Ensure global uniqueness if DB still has legacy unique constraint
+            while PurchaseOrder.objects.filter(po_number=candidate).exclude(pk=self.pk).exists():
+                new_no += 1
+                candidate = f"PO-{year}-{new_no:04d}"
+            self.po_number = candidate
         super().save(*args, **kwargs)
 
     @property
@@ -307,6 +316,8 @@ class PurchaseOrder(models.Model):
         استلام البضاعة وزيادة رصيد المخزون في الرف المحدد.
         items_data format: [{'line_id': 1, 'qty': 10}, ...]
         """
+        if self.status in ['DRAFT', 'CANCELLED']:
+            raise ValueError(f"Cannot receive stock for PO {self.po_number} with status '{self.status}'. Please approve the PO first.")
         if self.status == 'RECEIVED': 
             return
         

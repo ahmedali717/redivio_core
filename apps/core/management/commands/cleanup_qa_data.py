@@ -14,9 +14,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         dry_run = options['dry_run']
+        from django.db.models import Q
         from apps.item_master.models import Material
         from apps.contracting.models import Project
-        from apps.accounting.models import PaymentEntry
+        from apps.accounting.models import PaymentEntry, GLEntry
+        from apps.ecommerce.models import SalesChannel, ChannelProductMapping, EcommerceOrder
 
         deleted_summary = []
 
@@ -37,13 +39,42 @@ class Command(BaseCommand):
                 if not dry_run:
                     bad_projects.delete()
 
-            # 3. Invalid Payment REC-2026-00001 (negative amount / same account)
+            # 3. Invalid Payment REC-2026-00001 + orphan GL entries (ERP-67)
             bad_payments = PaymentEntry.objects.filter(entry_number='REC-2026-00001')
             count_pay = bad_payments.count()
             if count_pay:
                 deleted_summary.append(f"PaymentEntry REC-2026-00001: {count_pay} record(s)")
                 if not dry_run:
                     bad_payments.delete()
+            orphan_gl = GLEntry.objects.filter(voucher_no='REC-2026-00001', voucher_type__in=['Payment Entry', 'PaymentEntry'])
+            count_gl = orphan_gl.count()
+            if count_gl:
+                deleted_summary.append(f"Orphan GLEntry REC-2026-00001: {count_gl} record(s)")
+                if not dry_run:
+                    orphan_gl.delete()
+
+            # 4. Invalid legacy E-Commerce channels, mappings & orders (ERP-94)
+            bad_channels = SalesChannel.objects.filter(Q(commission_rate__lt=0) | Q(commission_rate__gt=100))
+            if bad_channels.exists():
+                deleted_summary.append(f"Invalid SalesChannel (commission <0 or >100): {bad_channels.count()} record(s)")
+                if not dry_run:
+                    bad_channels.delete()
+
+            bad_mappings = ChannelProductMapping.objects.filter(
+                Q(stock_buffer__lt=0) | Q(channel_price__lt=0) | Q(external_sku='QA-NEG')
+            )
+            if bad_mappings.exists():
+                deleted_summary.append(f"Invalid ChannelProductMapping (negative buffer/price or QA-NEG): {bad_mappings.count()} record(s)")
+                if not dry_run:
+                    bad_mappings.delete()
+
+            bad_ec_orders = EcommerceOrder.objects.filter(
+                Q(subtotal__lt=0) | Q(grand_total__lt=0) | Q(platform_commission__lt=0)
+            )
+            if bad_ec_orders.exists():
+                deleted_summary.append(f"Invalid EcommerceOrder (negative totals): {bad_ec_orders.count()} record(s)")
+                if not dry_run:
+                    bad_ec_orders.delete()
 
         if not deleted_summary:
             self.stdout.write(self.style.SUCCESS("No legacy invalid QA records found. Database is clean!"))

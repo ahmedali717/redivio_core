@@ -107,7 +107,11 @@ class StockDeliverySerializer(serializers.ModelSerializer):
             )
             
         if delivery.so:
-            delivery.so.save()
+            so = delivery.so
+            lines = list(so.lines.all())
+            if lines and all(l.shipped_quantity >= l.quantity for l in lines):
+                so.status = 'SHIPPED'
+            so.save()
         return delivery
 
 class SalesInvoiceSerializer(serializers.ModelSerializer):

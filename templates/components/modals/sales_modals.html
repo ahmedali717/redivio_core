@@ -114,7 +114,10 @@
                                     <option value="">[[ isArabic ? 'اختر العميل...' : 'Select Customer...' ]]</option>
                                     <option v-for="c in customers" :key="c.id" :value="c.id" v-text="c.name"></option>
                                 </select>
-                                <button type="button" @click.prevent="openModal('customer')" class="bg-slate-50 border border-slate-200 text-slate-500 w-9 h-9 rounded-xl hover:text-rose-600 hover:border-rose-200 flex items-center justify-center transition-all">
+                                <button type="button" @click.prevent="openModal('customer')"
+                                        :aria-label="isArabic ? 'إضافة عميل جديد' : 'Add new customer'"
+                                        :title="isArabic ? 'إضافة عميل جديد' : 'Add new customer'"
+                                        class="bg-slate-50 border border-slate-200 text-slate-500 w-9 h-9 rounded-xl hover:text-rose-600 hover:border-rose-200 flex items-center justify-center transition-all">
                                     <i class="fas fa-plus text-xs"></i>
                                 </button>
                             </div>
@@ -246,7 +249,10 @@
                                         [[ calculateLineTotal(line).toFixed(2) ]]
                                     </td>
                                     <td class="p-3 text-center">
-                                        <button type="button" @click.prevent="removeSalesOrderLine(index)" class="text-slate-300 hover:text-red-500 transition-colors">
+                                        <button type="button" @click.prevent="removeSalesOrderLine(index)"
+                                                :aria-label="isArabic ? 'حذف السطر' : 'Remove line'"
+                                                :title="isArabic ? 'حذف السطر' : 'Remove line'"
+                                                class="text-slate-300 hover:text-red-500 transition-colors">
                                             <i class="fas fa-trash-alt text-xs"></i>
                                         </button>
                                     </td>

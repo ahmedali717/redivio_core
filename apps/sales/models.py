@@ -159,6 +159,10 @@ class SalesOrder(models.Model):
                 new_no = 1
             invoice_number = f"INV-{year}-{new_no:04d}"
         
+        # ERP-102: Explicitly reject orders with no lines
+        if not self.lines.exists():
+            raise Exception("Cannot generate invoice: this sales order has no lines. / لا يمكن إصدار فاتورة لأن أمر البيع لا يحتوي على بنود.")
+
         # التأكد من عدم تكرار الفاتورة
         existing = SalesInvoice.objects.filter(invoice_number=invoice_number).first()
         if existing:

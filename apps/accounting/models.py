@@ -484,9 +484,9 @@ class PaymentEntry(models.Model):
 
     def save(self, *args, **kwargs):
         if self.paid_amount is not None and self.paid_amount <= 0:
-            raise ValueError("مبلغ السند يجب أن يكون أكبر من الصفر.")
+            raise ValueError("Payment amount must be greater than zero. / مبلغ السند يجب أن يكون أكبر من الصفر.")
         if self.paid_from_account_id and self.paid_to_account_id and self.paid_from_account_id == self.paid_to_account_id:
-            raise ValueError("لا يمكن أن يكون الحساب المستلم هو نفس الحساب المدفوع منه.")
+            raise ValueError("The receiving account cannot be the same as the paying account. / لا يمكن أن يكون الحساب المستلم هو نفس الحساب المدفوع منه.")
         if not self.entry_number:
             year = datetime.date.today().year
             prefix = "REC" if self.payment_type == 'RECEIVE' else ("PAY" if self.payment_type == 'PAY' else "TRF")
@@ -494,6 +494,14 @@ class PaymentEntry(models.Model):
             num = (int(last_pe.entry_number.split('-')[-1]) + 1) if last_pe else 1
             self.entry_number = f"{prefix}-{year}-{num:05d}"
         super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.entry_number:
+            GLEntry.objects.filter(
+                voucher_type__in=['Payment Entry', 'PaymentEntry'],
+                voucher_no=self.entry_number
+            ).delete()
+        return super().delete(*args, **kwargs)
 
     def submit_and_post(self):
         """اعتماد السند وترحيل الأثر المالي وتحديث الفواتير وأرصدة الأطراف"""

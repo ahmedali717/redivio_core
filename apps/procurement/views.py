@@ -243,7 +243,8 @@ class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
         has_remaining = self.request.query_params.get('has_remaining')
         if has_remaining in ['1', 'true', 'True']:
             from django.db.models import F
-            qs = qs.exclude(status__in=['RECEIVED', 'CANCELLED']).filter(
+            # ERP-96: Never list unapproved DRAFT POs for receiving
+            qs = qs.exclude(status__in=['DRAFT', 'RECEIVED', 'CANCELLED']).filter(
                 lines__received_quantity__lt=F('lines__quantity')
             ).distinct()
         return qs
@@ -461,4 +462,4 @@ def public_rfq_portal(request, token=None, pk=None):
         'lines': rfq.lines.select_related('material').all()
     })
 
-
+

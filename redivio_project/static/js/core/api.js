@@ -36,5 +36,27 @@ export const apiMethods = {
             delete options.json;
         }
         return fetch(url, { ...options, method, headers });
+    },
+
+    formatApiError(err, fallback = '') {
+        const defaultMsg = fallback || (this.isArabic ? 'حدث خطأ أثناء تنفيذ الطلب. يرجى المحاولة مرة أخرى.' : 'Request failed. Please check your input and try again.');
+        if (!err) return defaultMsg;
+        if (typeof err === 'string') return err.trim() || defaultMsg;
+        if (err.detail && typeof err.detail === 'string') return err.detail;
+        if (err.error && typeof err.error === 'string') return err.error;
+        if (err.message && typeof err.message === 'string') return err.message;
+        if (typeof err === 'object') {
+            const parts = [];
+            for (const [k, v] of Object.entries(err)) {
+                const label = k === 'non_field_errors' ? '' : `${k.replace(/_/g, ' ')}: `;
+                if (Array.isArray(v)) {
+                    parts.push(`${label}${v.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')}`);
+                } else if (typeof v === 'string') {
+                    parts.push(`${label}${v}`);
+                }
+            }
+            if (parts.length > 0) return parts.join(' | ');
+        }
+        return defaultMsg;
     }
 };
