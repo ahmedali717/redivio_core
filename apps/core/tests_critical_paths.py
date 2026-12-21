@@ -351,7 +351,7 @@ class RedivioCriticalPathTests(TestCase):
         )
         pe.submit_and_post()
         self.assertTrue(GLEntry.objects.filter(voucher_no=pe.entry_number).exists())
-        del_pe = self.client.delete(f'/api/accounting/payments/{pe.id}/')
+        del_pe = self.client.delete(f'/api/accounting/payment-entries/{pe.id}/')
         self.assertEqual(del_pe.status_code, 204)
         self.assertFalse(GLEntry.objects.filter(voucher_no=pe.entry_number).exists())
 
