@@ -22,7 +22,7 @@
 <head>
     <meta charset="UTF-8">
     <title>REDIVIO ERP - {% block title %}Dashboard{% endblock %}</title>
-    <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261221a">
     <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
     
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -30,30 +30,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            DEFAULT: '#0066FF',
-                            hover: '#0052cc',
-                            dark: '#003d99',
-                            light: '#3385ff',
-                            cyan: '#00D2FF',
-                            electric: '#00D2FF'
-                        },
-                        obsidian: {
-                            950: '#080C14',
-                            900: '#0B111E',
-                            850: '#0E1726',
-                            800: '#141F32'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind config compiled into static/css/tailwind.compiled.css (ERP-50) -->
     <link rel="stylesheet" href="{% static 'css/redivio_theme.css' %}?v=20261216d">
     {% block styles %}{% endblock %}
 </head>

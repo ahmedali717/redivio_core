@@ -1,7 +1,13 @@
 {
+  "scripts": {
+    "build:css": "tailwindcss -i redivio_project/static/css/tailwind.input.css -o redivio_project/static/css/tailwind.compiled.css --minify"
+  },
   "dependencies": {
     "@vue-flow/background": "^1.3.2",
     "@vue-flow/controls": "^1.1.3",
     "@vue-flow/core": "^1.48.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.16"
   }
 }

@@ -172,7 +172,9 @@
                                 </select>
                                 <button type="button" 
                                         v-if="!forms.po.status || ['DRAFT', 'draft'].includes(forms.po.status)"
-                                        @click.prevent="openVendorModal()" 
+                                        @click.prevent="quickAddVendor()"
+                                        :aria-label="isArabic ? 'إضافة مورد سريع' : 'Quick add vendor'"
+                                        :title="isArabic ? 'إضافة مورد سريع' : 'Quick add vendor'"
                                         class="bg-slate-50 border border-slate-200 text-slate-500 w-9 h-9 rounded-xl hover:text-emerald-600 hover:border-emerald-200 flex items-center justify-center transition-all">
                                     <i class="fas fa-plus text-xs"></i>
                                 </button>

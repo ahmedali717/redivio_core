@@ -4517,33 +4517,89 @@ createApp({
 
 
         async quickAddVendor() {
-            const vendorName = prompt(this.isArabic ? "أدخل اسم المورد الجديد:" : "Enter new vendor name:");
-            if (!vendorName) return;
+            const ar = this.isArabic;
+            const defaultCurrency = this.getCurrency() || 'EGP';
+            const nums = (this.vendors || []).map(v => parseInt((v.code || '').replace(/^V-/i, ''), 10)).filter(n => !isNaN(n));
+            const nextCode = `V-${String(nums.length ? Math.max(...nums) + 1 : 1).padStart(4, '0')}`;
 
-            // إنشاء كود مبدئي للمورد
-            const vendorCode = "V-" + Math.floor(Math.random() * 3000);
-
-            try {
-                this.loading = true;
-                const res = await fetch('/api/vendors/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': this.getCookie('csrftoken')
-                    },
-                    body: JSON.stringify({ name: vendorName, code: vendorCode, opco: this.activeOpcoId })
-                });
-
-                if (res.ok) {
-                    const newVendor = await res.json();
-                    this.vendors.push(newVendor); // إضافته للقائمة فوراً
-                    this.forms.po.vendor = newVendor.id; // اختياره تلقائياً في الفورم
-                    this.showToast(this.isArabic ? "تم إضافة المورد بنجاح" : "Vendor added", "success");
+            const { value: formValues } = await Swal.fire({
+                title: ar ? 'إضافة مورد سريع' : 'Quick Add Vendor',
+                html: `
+                    <div style="text-align:${ar ? 'right' : 'left'}" dir="${ar ? 'rtl' : 'ltr'}" class="space-y-3">
+                        <div>
+                            <label style="font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:4px;">${ar ? 'اسم المورد *' : 'Vendor Name *'}</label>
+                            <input id="qv-name" class="swal2-input" style="margin:0;width:100%;" placeholder="${ar ? 'مثال: شركة التوريدات الحديثة' : 'e.g. Acme Supplies'}">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:4px;">${ar ? 'الرقم الضريبي *' : 'Tax ID *'}</label>
+                                <input id="qv-tax" class="swal2-input" style="margin:0;width:100%;" placeholder="123-456-789">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:4px;">${ar ? 'الدولة *' : 'Country *'}</label>
+                                <input id="qv-country" class="swal2-input" style="margin:0;width:100%;" value="Egypt">
+                            </div>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:4px;">${ar ? 'الكود' : 'Code'}</label>
+                                <input id="qv-code" class="swal2-input" style="margin:0;width:100%;" value="${nextCode}">
+                            </div>
+                            <div>
+                                <label style="font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:4px;">${ar ? 'العملة' : 'Currency'}</label>
+                                <input id="qv-currency" class="swal2-input" style="margin:0;width:100%;" value="${defaultCurrency}">
+                            </div>
+                        </div>
+                    </div>
+                `,
+                focusConfirm: false,
+                showCancelButton: true,
+                showLoaderOnConfirm: true,
+                confirmButtonText: ar ? 'حفظ واختيار' : 'Save & Select',
+                cancelButtonText: ar ? 'إلغاء' : 'Cancel',
+                preConfirm: async () => {
+                    const name = (document.getElementById('qv-name').value || '').trim();
+                    const tax_id = (document.getElementById('qv-tax').value || '').trim();
+                    const country = (document.getElementById('qv-country').value || 'Egypt').trim();
+                    const code = (document.getElementById('qv-code').value || nextCode).trim();
+                    const currency = (document.getElementById('qv-currency').value || defaultCurrency).trim();
+                    if (!name) {
+                        Swal.showValidationMessage(ar ? 'يرجى إدخال اسم المورد' : 'Please enter vendor name');
+                        return false;
+                    }
+                    if (!tax_id) {
+                        Swal.showValidationMessage(ar ? 'يرجى إدخال الرقم الضريبي' : 'Please enter Tax ID');
+                        return false;
+                    }
+                    try {
+                        const res = await fetch('/api/vendors/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                            body: JSON.stringify({
+                                name, code, tax_id, country, currency,
+                                vendor_type: 'COMPANY',
+                                opco: this.activeOpcoId
+                            })
+                        });
+                        if (!res.ok) {
+                            const err = await res.json().catch(() => ({}));
+                            Swal.showValidationMessage(this.formatApiError(err, ar ? 'تعذر إضافة المورد' : 'Failed to create vendor'));
+                            return false;
+                        }
+                        return await res.json();
+                    } catch (e) {
+                        Swal.showValidationMessage(ar ? 'خطأ في الاتصال بالسيرفر' : 'Network error');
+                        return false;
+                    }
                 }
-            } catch (e) {
-                this.showToast("Error adding vendor", "error");
-            } finally {
-                this.loading = false;
+            });
+
+            if (formValues && formValues.id) {
+                this.vendors.push(formValues);
+                if (this.forms && this.forms.po) {
+                    this.forms.po.vendor = formValues.id;
+                }
+                this.showToast(ar ? `تم إضافة المورد ${formValues.name} بنجاح` : `Vendor ${formValues.name} added & selected`, 'success');
             }
         },
 
@@ -6038,7 +6094,7 @@ createApp({
             }
         },
 
-        async refreshAllData() {
+        async refreshAllData(forceAll = false) {
             if (this._refreshingPromise) return this._refreshingPromise;
             this.loading = true;
             this._refreshingPromise = (async () => {
@@ -6048,28 +6104,33 @@ createApp({
                     if (!this.activeOpcoId && this.opcos && this.opcos.length > 0) {
                         this.activeOpcoId = this.opcos[0].id;
                     }
+                    // ERP-47: Lean view-aware loading instead of eagerly firing 16+ cross-module calls on Overview
+                    const v = this.view || 'dashboard';
                     const tasks = [
                         this.fetchDashboardData(),
-                        this.getListData(),
-                        this.fetchWMSStats(),
-                        this.fetchMaterialsList(),
-                        this.fetchCategories(),
-                        this.fetchPurchaseOrders(),
-                        this.fetchSalesOrders(),
-                        this.fetchSalesInvoices(),
-                        this.fetchPurchaseInvoices(),
-                        this.fetchCustomers(),
-                        this.fetchVendors(),
-                        this.fetchCompanyUsers(),
-                        this.fetchProjects(),
-                        this.fetchPOSTerminals(),
                         this.checkInventoryFreezeStatus(),
                         this.fetchMyActivities()
                     ];
-                    if (this.view === 'accounting_module') tasks.push(this.fetchAccountingData());
-                    if (this.view === 'contracting_module') tasks.push(this.fetchContractingData());
-                    if (this.view === 'restaurant_pos_module') {
-                        tasks.push(this.fetchFloorsAndTables(), this.fetchPOSDashboard(), this.fetchSaleGroups());
+                    if (forceAll || v === 'inventory_module' || v === 'ecommerce_module' || v === 'restaurant_pos_module') {
+                        tasks.push(this.getListData(), this.fetchWMSStats(), this.fetchMaterialsList(), this.fetchCategories());
+                    }
+                    if (forceAll || v === 'procurement_module' || v === 'vendors_list' || v === 'vendor_ledger' || v === 'inventory_module') {
+                        tasks.push(this.fetchPurchaseOrders(), this.fetchVendors(), this.fetchPurchaseInvoices());
+                    }
+                    if (forceAll || v === 'sales_module' || v === 'inventory_module' || v === 'ecommerce_module') {
+                        tasks.push(this.fetchSalesOrders(), this.fetchCustomers(), this.fetchSalesInvoices());
+                    }
+                    if (forceAll || v === 'accounting_module') {
+                        tasks.push(this.fetchAccountingData(), this.fetchSalesInvoices(), this.fetchPurchaseInvoices(), this.fetchCustomers(), this.fetchVendors());
+                    }
+                    if (forceAll || v === 'contracting_module') {
+                        tasks.push(this.fetchProjects(), this.fetchContractingData());
+                    }
+                    if (forceAll || v === 'restaurant_pos_module') {
+                        tasks.push(this.fetchPOSTerminals(), this.fetchCompanyUsers(), this.fetchFloorsAndTables(), this.fetchPOSDashboard(), this.fetchSaleGroups());
+                    }
+                    if (forceAll || v === 'users') {
+                        tasks.push(this.fetchCompanyUsers());
                     }
                     await Promise.all(tasks);
                     this.refreshKpis();

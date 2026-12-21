@@ -78,7 +78,7 @@ class OpCo(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="EGP")
     tax_id = models.CharField(max_length=50, blank=True, null=True, verbose_name="الرقم الضريبي")
     cr_number = models.CharField(max_length=50, blank=True, null=True, verbose_name="السجل التجاري")
     logo = models.ImageField(upload_to='company_logos/', blank=True, null=True, verbose_name="شعار الشركة")
@@ -322,4 +322,4 @@ class ActivitySchedule(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.activity_type}: {self.summary} (Due: {self.due_date})"
+        return f"{self.activity_type}: {self.summary} (Due: {self.due_date})"

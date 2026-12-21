@@ -76,6 +76,24 @@ class Command(BaseCommand):
                 if not dry_run:
                     bad_ec_orders.delete()
 
+            # 5. Normalize legacy SAR currency records to EGP on EGP companies (ERP-31)
+            from apps.sales.models import Customer, SalesOrder, SalesInvoice
+            from apps.accounting.models import Account, PurchaseInvoice
+            from apps.procurement.models import PurchaseOrder
+            for label, qs in [
+                ("Customer (SAR->EGP)", Customer.objects.filter(currency='SAR', opco__currency='EGP')),
+                ("SalesOrder (SAR->EGP)", SalesOrder.objects.filter(currency='SAR', opco__currency='EGP')),
+                ("SalesInvoice (SAR->EGP)", SalesInvoice.objects.filter(currency='SAR', opco__currency='EGP')),
+                ("PurchaseOrder (SAR->EGP)", PurchaseOrder.objects.filter(currency='SAR', opco__currency='EGP')),
+                ("PurchaseInvoice (SAR->EGP)", PurchaseInvoice.objects.filter(currency='SAR', opco__currency='EGP')),
+                ("Account (SAR->EGP)", Account.objects.filter(currency='SAR', opco__currency='EGP')),
+            ]:
+                cnt = qs.count()
+                if cnt:
+                    deleted_summary.append(f"Normalized {label}: {cnt} record(s)")
+                    if not dry_run:
+                        qs.update(currency='EGP')
+
         if not deleted_summary:
             self.stdout.write(self.style.SUCCESS("No legacy invalid QA records found. Database is clean!"))
         elif dry_run:

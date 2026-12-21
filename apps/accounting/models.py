@@ -43,7 +43,7 @@ class Account(models.Model):
     
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='children', verbose_name="الحساب الأب")
     is_group = models.BooleanField(default=False, verbose_name="مجلد رئيسي (حساب تجميعي لا يقبل قيود مباشرة)")
-    currency = models.CharField(max_length=10, default='SAR', verbose_name="العملة")
+    currency = models.CharField(max_length=10, default='EGP', verbose_name="العملة")
     
     balance = models.DecimalField(max_digits=18, decimal_places=2, default=0, verbose_name="الرصيد الدفتري الحالي")
     is_active = models.BooleanField(default=True, verbose_name="نشط")
@@ -313,7 +313,7 @@ class PurchaseInvoice(models.Model):
     posting_date = models.DateField(default=datetime.date.today, verbose_name="تاريخ الفاتورة")
     due_date = models.DateField(verbose_name="تاريخ الاستحقاق")
     
-    currency = models.CharField(max_length=10, default='SAR', verbose_name="العملة")
+    currency = models.CharField(max_length=10, default='EGP', verbose_name="العملة")
     exchange_rate = models.DecimalField(max_digits=10, decimal_places=4, default=1.0)
     
     subtotal = models.DecimalField(max_digits=15, decimal_places=2, default=0, verbose_name="المجموع قبل الضريبة")

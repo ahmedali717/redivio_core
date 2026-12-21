@@ -109,6 +109,41 @@ export const routerMethods = {
             else if (targetView === 'ecommerce_module') this.ecommerceTab = subTab;
         }
         this.syncHashUrl();
+        // ERP-47: Lazy-load module data on navigation
+        if (targetView === 'inventory_module') {
+            if (!this.materials_list || !this.materials_list.length) this.fetchMaterialsList();
+            if (!this.categories || !this.categories.length) this.fetchCategories();
+            this.getListData();
+            this.fetchWMSStats();
+        } else if (['procurement_module', 'vendors_list', 'vendor_ledger'].includes(targetView)) {
+            this.fetchPurchaseOrders();
+            this.fetchVendors();
+            this.fetchPurchaseInvoices();
+        } else if (targetView === 'sales_module') {
+            this.fetchSalesOrders();
+            this.fetchCustomers();
+            this.fetchSalesInvoices();
+        } else if (targetView === 'accounting_module') {
+            this.fetchAccountingData();
+            this.fetchSalesInvoices();
+            this.fetchPurchaseInvoices();
+            this.fetchCustomers();
+            this.fetchVendors();
+        } else if (targetView === 'contracting_module') {
+            this.fetchProjects();
+            this.fetchContractingData();
+        } else if (targetView === 'restaurant_pos_module') {
+            this.fetchPOSTerminals();
+            this.fetchCompanyUsers();
+            this.fetchMaterialsList();
+            this.fetchFloorsAndTables();
+            this.fetchPOSDashboard();
+        } else if (targetView === 'ecommerce_module') {
+            this.fetchEcommerceData();
+            if (!this.materials_list || !this.materials_list.length) this.fetchMaterialsList();
+        } else if (targetView === 'users') {
+            this.fetchCompanyUsers();
+        }
     },
 
     syncHashUrl() {
