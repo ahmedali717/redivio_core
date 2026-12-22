@@ -46,6 +46,7 @@ class MaterialSerializer(serializers.ModelSerializer):
     is_ecommerce_item = serializers.BooleanField(required=False, default=False)
     ecommerce_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False, allow_null=True)
     component_definitions = serializers.SerializerMethodField()
+    bom_definitions = serializers.SerializerMethodField()
     
     category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), required=False, allow_null=True)
     sale_group = serializers.PrimaryKeyRelatedField(queryset=SaleGroup.objects.all(), required=False, allow_null=True)
@@ -67,7 +68,7 @@ class MaterialSerializer(serializers.ModelSerializer):
             'is_pos_item', 'is_combo', 'expiry_date', 'recipe_lines', 'combo_lines', 'allowed_terminals',
             'is_ecommerce_item', 'ecommerce_price',
             'has_variants', 'parent_template', 'variant_name', 'variants',
-            'has_bom', 'alternative_bom_no', 'is_component', 'component_definitions'
+            'has_bom', 'alternative_bom_no', 'is_component', 'component_definitions', 'bom_definitions'
         ]
 
     def validate(self, data):
@@ -112,7 +113,7 @@ class MaterialSerializer(serializers.ModelSerializer):
                 raw_data['extra_images'] = []
 
         # 🚀 استبعاد القوائم المخصصة المعالجة يدوياً من الفحص التلقائي لـ DRF
-        for custom_field in ['company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'plant_prices', 'stock_details', 'on_hand']:
+        for custom_field in ['company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'plant_prices', 'stock_details', 'on_hand', 'bom_definitions', 'component_definitions']:
             raw_data.pop(custom_field, None)
 
         # 🚀 تنظيف الحقول المرتبطة (Foreign Keys) — فقط الحقول المرسلة فعلياً في الطلب (يمنع مسحها في PATCH الجزئي)
@@ -173,6 +174,28 @@ class MaterialSerializer(serializers.ModelSerializer):
             'bom_qty': float(comp.bom_qty),
             'alternative_header_bom_no': comp.alternative_header_bom_no,
         } for comp in obj.as_components.select_related('header_material').all()]
+
+    def get_bom_definitions(self, obj):
+        """Return all Alternative BOMs where this Material is the Header Material."""
+        grouped = {}
+        for comp in obj.bom_components.select_related('component_material').order_by('alternative_header_bom_no', 'id'):
+            bom_no = int(comp.alternative_header_bom_no or 1)
+            if bom_no not in grouped:
+                grouped[bom_no] = []
+            cm = comp.component_material
+            grouped[bom_no].append({
+                'id': comp.id,
+                'component_material_id': comp.component_material_id,
+                'component_material_sku': cm.sku if cm else '',
+                'component_material_name': cm.name if cm else '',
+                'base_uom': cm.base_uom if cm else 'PCS',
+                'unit_cost': float(cm.standard_price or 0) if cm else 0.0,
+                'bom_qty': float(comp.bom_qty),
+            })
+        return [
+            {'bom_no': bom_no, 'components': items}
+            for bom_no, items in sorted(grouped.items())
+        ]
 
     def get_plant_prices(self, obj):
         return [{
@@ -285,6 +308,68 @@ class MaterialSerializer(serializers.ModelSerializer):
                         )
                     except Exception as e:
                         print(f"Error creating MaterialComponent: {e}")
+
+    def _save_bom_definitions(self, material_instance):
+        """Save all Alternative BOMs (Header -> Components) defined on this material."""
+        request = self.context.get('request')
+        if not request:
+            return
+        bom_data = request.data.get('bom_definitions')
+        if bom_data is None:
+            return
+        if isinstance(bom_data, str):
+            try:
+                bom_data = json.loads(bom_data)
+            except Exception:
+                bom_data = []
+        if not isinstance(bom_data, (list, tuple)):
+            return
+
+        material_instance.bom_components.all().delete()
+        if not material_instance.has_bom:
+            return
+
+        used_component_ids = set()
+        for bom in bom_data:
+            if not isinstance(bom, dict):
+                continue
+            try:
+                bom_no = int(bom.get('bom_no') or 1)
+                if bom_no < 1:
+                    bom_no = 1
+            except (ValueError, TypeError):
+                bom_no = 1
+
+            components = bom.get('components') or []
+            for row in components:
+                if not isinstance(row, dict):
+                    continue
+                comp_id = row.get('component_material_id') or row.get('component_material')
+                if not comp_id:
+                    continue
+                try:
+                    comp_id_int = int(comp_id)
+                except (ValueError, TypeError):
+                    continue
+                # Prevent circular self-reference
+                if comp_id_int == material_instance.id:
+                    continue
+                try:
+                    qty = Decimal(str(row.get('bom_qty', 1) or 1))
+                    if qty <= 0:
+                        qty = Decimal('1.0000')
+                    MaterialComponent.objects.update_or_create(
+                        header_material=material_instance,
+                        component_material_id=comp_id_int,
+                        alternative_header_bom_no=bom_no,
+                        defaults={'bom_qty': qty},
+                    )
+                    used_component_ids.add(comp_id_int)
+                except Exception as e:
+                    print(f"Error creating BOM MaterialComponent: {e}")
+
+        if used_component_ids:
+            Material.objects.filter(id__in=used_component_ids, is_component=False).update(is_component=True)
 
     def create(self, validated_data):
         request = self.context.get('request')
@@ -455,6 +540,7 @@ class MaterialSerializer(serializers.ModelSerializer):
                 material_instance.allowed_terminals.set(valid_terminals)
 
         self._save_components(material_instance)
+        self._save_bom_definitions(material_instance)
         return material_instance
 
     def update(self, instance, validated_data):
@@ -630,4 +716,5 @@ class MaterialSerializer(serializers.ModelSerializer):
             instance.allowed_terminals.set(valid_terminals)
 
         self._save_components(instance)
+        self._save_bom_definitions(instance)
         return instance

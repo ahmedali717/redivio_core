@@ -44,6 +44,13 @@
                     class="py-3 px-4 border-b-2 font-medium text-sm transition-all text-right" dir="rtl">
                 <i class="fas fa-info-circle ml-1"></i> [[ isArabic ? 'بيانات عامة' : 'General' ]]
             </button>
+            <button @click="materialTab = 'bom'" 
+                    v-if="forms.material.has_bom"
+                    :class="materialTab === 'bom' ? 'border-blue-600 text-blue-600 font-bold' : 'border-transparent text-slate-500'"
+                    class="py-3 px-4 border-b-2 font-medium text-sm transition-all text-right" dir="rtl">
+                <i class="fas fa-layer-group ml-1 text-blue-500"></i> [[ isArabic ? 'قوائم المواد (BOMs)' : 'BOMs' ]]
+                <span class="inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-black rounded-full bg-blue-100 text-blue-700 mr-1">[[ (forms.material.bom_definitions || []).length ]]</span>
+            </button>
             <button @click="materialTab = 'component'" 
                     v-if="forms.material.is_component"
                     :class="materialTab === 'component' ? 'border-amber-600 text-amber-600 font-bold' : 'border-transparent text-slate-500'"
@@ -460,17 +467,24 @@
                                     <span class="text-xs font-bold text-black block">[[ isArabic ? 'له قائمة مواد (Has BOM)' : 'Has BOM' ]]</span>
                                     <span class="text-[11px] text-gray-500 block mt-0.5">[[ isArabic ? 'تحديد ما إذا كان هذا الصنف له قائمة مواد تصنيعية' : 'Marks whether this material has a BOM' ]]</span>
                                 </div>
-                                <input type="checkbox" v-model="forms.material.has_bom" class="w-4 h-4 rounded accent-[#3360BC]">
+                                <input type="checkbox" v-model="forms.material.has_bom" @change="onToggleHasBom" class="w-4 h-4 rounded accent-[#3360BC]">
                             </label>
 
                             <!-- Alternative BOM No. (Mandatory when Has BOM is checked) -->
                             <div v-if="forms.material.has_bom" class="mt-3 pt-3 border-t border-gray-100 animate-in fade-in duration-200">
                                 <label class="block text-xs font-semibold text-gray-700 mb-1">
-                                    [[ isArabic ? 'رقم قائمة المواد البديلة (Alternative BOM No.)' : 'Alternative BOM No.' ]] 
+                                    [[ isArabic ? 'رقم قائمة المواد الافتراضية (Default BOM No.)' : 'Alternative BOM No.' ]] 
                                     <span class="text-amber-500 font-black">(*)</span>
                                 </label>
-                                <input type="number" min="1" v-model.number="forms.material.alternative_bom_no" placeholder="1"
-                                       class="w-full px-3 py-1.5 border border-amber-300 rounded-lg text-xs font-mono font-bold bg-amber-50/30 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                <div class="flex items-center gap-2">
+                                    <input type="number" min="1" v-model.number="forms.material.alternative_bom_no" placeholder="1"
+                                           class="flex-1 px-3 py-1.5 border border-amber-300 rounded-lg text-xs font-mono font-bold bg-amber-50/30 focus:border-amber-500 focus:ring-1 focus:ring-amber-500">
+                                    <button type="button" @click="addBomAlternative"
+                                            class="px-3 py-1.5 bg-[#3360BC] hover:bg-[#284F9E] text-white rounded-lg text-[11px] font-bold flex items-center gap-1 whitespace-nowrap shadow-sm transition-all">
+                                        <i class="fas fa-plus text-[10px]"></i>
+                                        [[ isArabic ? 'إضافة BOM' : 'Add BOM' ]]
+                                    </button>
+                                </div>
                                 <p class="text-[9px] text-amber-600 mt-1">[[ isArabic ? 'إلزامي عند تفعيل خيار Has BOM' : 'Mandatory when Has BOM is checked' ]]</p>
                             </div>
                         </div>
@@ -495,6 +509,215 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                    <!-- 🏗️ Multi-BOM Builder (Inline right under Has BOM when checked) -->
+                    <div v-if="forms.material.has_bom" class="mt-5 pt-5 border-t border-gray-200 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h5 class="text-xs font-black text-slate-800 uppercase tracking-wide flex items-center gap-2">
+                                    <i class="fas fa-sitemap text-[#3360BC]"></i>
+                                    [[ isArabic ? 'قوائم المواد والمكوّنات (Multi-BOM Builder)' : 'Bill of Materials (Multiple BOMs)' ]]
+                                </h5>
+                                <p class="text-[11px] text-slate-500 mt-0.5">
+                                    [[ isArabic ? 'أضف أكثر من BOM بديل واختر المنتجات والكميات لكل قائمة مواد' : 'Define one or more Alternative BOMs and pick component products with quantities & costs' ]]
+                                </p>
+                            </div>
+                            <button type="button" @click="addBomAlternative"
+                                    class="px-3.5 py-2 bg-[#3360BC] hover:bg-[#284F9E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                                <i class="fas fa-plus"></i>
+                                [[ isArabic ? 'إضافة BOM بديل' : 'Add Alternative BOM' ]]
+                            </button>
+                        </div>
+
+                        <div v-if="!forms.material.bom_definitions || forms.material.bom_definitions.length === 0"
+                             class="p-6 text-center bg-white border border-dashed border-slate-300 rounded-xl text-xs text-slate-400">
+                            [[ isArabic ? 'لا توجد قوائم مواد مضافة بعد. اضغط "إضافة BOM بديل" للبدء.' : 'No BOMs defined yet. Click "Add Alternative BOM" to start.' ]]
+                        </div>
+
+                        <div v-for="(bom, bIdx) in (forms.material.bom_definitions || [])" :key="bIdx"
+                             class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <!-- BOM Card Header -->
+                            <div class="px-4 py-3 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <span class="px-2.5 py-1 rounded-lg bg-[#3360BC] text-white text-xs font-black font-mono">
+                                        BOM #[[ bom.bom_no ]]
+                                    </span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-[11px] font-bold text-slate-500">[[ isArabic ? 'رقم الـ BOM:' : 'BOM No:' ]]</span>
+                                        <input type="number" min="1" v-model.number="bom.bom_no"
+                                               class="w-16 px-2 py-1 border border-slate-300 rounded-lg text-xs font-mono font-bold text-center bg-white">
+                                    </div>
+                                    <button type="button"
+                                            @click="forms.material.alternative_bom_no = bom.bom_no"
+                                            :class="Number(forms.material.alternative_bom_no) === Number(bom.bom_no) ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-white text-slate-500 border-slate-300 hover:text-blue-600'"
+                                            class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all">
+                                        <i class="fas fa-star text-[10px] mr-1"></i>
+                                        [[ Number(forms.material.alternative_bom_no) === Number(bom.bom_no) ? (isArabic ? 'الافتراضي' : 'Default BOM') : (isArabic ? 'تعيين كافتراضي' : 'Set Default') ]]
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
+                                        [[ isArabic ? 'إجمالي التكلفة:' : 'Total Cost:' ]] [[ getBomTotalCost(bom).toFixed(2) ]] [[ getCurrency() ]]
+                                    </span>
+                                    <button type="button" @click="applyBomCostToMaterial(bom)"
+                                            :title="isArabic ? 'اعتماد إجمالي تكلفة هذا الـ BOM كمتوسط تكلفة للصنف' : 'Apply BOM total cost to Standard Cost'"
+                                            class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-bold transition-all">
+                                        <i class="fas fa-calculator mr-1"></i> [[ isArabic ? 'تطبيق على التكلفة' : 'Apply Cost' ]]
+                                    </button>
+                                    <button type="button" @click="addBomComponentRow(bIdx)"
+                                            class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold transition-all">
+                                        <i class="fas fa-plus mr-1"></i> [[ isArabic ? 'إضافة منتج' : 'Add Component' ]]
+                                    </button>
+                                    <button type="button" @click="removeBomAlternative(bIdx)"
+                                            :title="isArabic ? 'حذف قائمة المواد' : 'Delete BOM'"
+                                            class="px-2 py-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                                        <i class="fas fa-trash-alt text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- BOM Components Table -->
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-slate-100 text-xs">
+                                    <thead class="bg-slate-50 text-slate-600 text-[10px] font-black uppercase">
+                                        <tr>
+                                            <th class="px-3 py-2.5 text-start">[[ isArabic ? 'المنتج / المكوّن' : 'Component Product' ]]</th>
+                                            <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'الكمية' : 'BOM Qty' ]]</th>
+                                            <th class="px-3 py-2.5 text-center w-20">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
+                                            <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'تكلفة الوحدة' : 'Unit Cost' ]]</th>
+                                            <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'الإجمالي' : 'Line Cost' ]]</th>
+                                            <th class="px-2 py-2.5 text-center w-12"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="(row, rIdx) in (bom.components || [])" :key="rIdx" class="hover:bg-blue-50/20">
+                                            <td class="px-3 py-2">
+                                                <select v-model="row.component_material_id"
+                                                        class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 bg-white focus:border-blue-500 outline-none">
+                                                    <option value="">[[ isArabic ? '-- اختر المنتج / المكوّن --' : '-- Select Component Product --' ]]</option>
+                                                    <option v-for="m in (materials_list || []).filter(item => Number(item.id) !== Number(forms.material.id))"
+                                                            :key="m.id" :value="m.id">
+                                                        [[ m.sku ]] — [[ m.name ]] ([[ m.base_uom || 'PCS' ]])
+                                                    </option>
+                                                </select>
+                                            </td>
+                                            <td class="px-3 py-2 text-center">
+                                                <input type="number" step="0.0001" min="0.0001" v-model.number="row.bom_qty"
+                                                       class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold text-center bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
+                                            </td>
+                                            <td class="px-3 py-2 text-center font-mono font-bold text-slate-500">
+                                                [[ (getBomComponentInfo(row.component_material_id)?.base_uom) || row.base_uom || 'PCS' ]]
+                                            </td>
+                                            <td class="px-3 py-2 text-center font-mono text-slate-600">
+                                                [[ parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0).toFixed(2) ]]
+                                            </td>
+                                            <td class="px-3 py-2 text-center font-mono font-black text-slate-800">
+                                                [[ (parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0) * parseFloat(row.bom_qty || 0)).toFixed(2) ]]
+                                            </td>
+                                            <td class="px-2 py-2 text-center">
+                                                <button type="button" @click="removeBomComponentRow(bIdx, rIdx)"
+                                                        :title="isArabic ? 'حذف المكوّن' : 'Remove Component'"
+                                                        class="text-slate-300 hover:text-red-500 transition-colors p-1">
+                                                    <i class="fas fa-trash-alt"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr v-if="!bom.components || bom.components.length === 0">
+                                            <td colspan="6" class="px-4 py-4 text-center text-slate-400 text-xs">
+                                                [[ isArabic ? 'لا توجد مكونات في هذا الـ BOM. اضغط "إضافة منتج" أعلاه.' : 'No components in this BOM yet. Click "Add Component" above.' ]]
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🏗️ Dedicated BOMs Tab (Shortcut view to the same Multi-BOM Builder) -->
+            <div v-show="materialTab === 'bom'" class="space-y-4 animate-in slide-in-from-right-4" :dir="isArabic ? 'rtl' : 'ltr'">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div>
+                        <h4 class="text-sm font-black text-slate-800 flex items-center gap-2">
+                            <i class="fas fa-layer-group text-[#3360BC]"></i>
+                            [[ isArabic ? 'إدارة قوائم المواد المتعددة (BOMs)' : 'Manage Bills of Materials (BOMs)' ]]
+                        </h4>
+                        <p class="text-xs text-slate-500">
+                            [[ isArabic ? 'يمكنك إضافة أكثر من قائمة مواد بديلة لنفس المنتج مع تفاصيل كل مكوّن وحساب التكلفة' : 'Configure multiple Alternative BOMs for this product with full component details and live cost rollup' ]]
+                        </p>
+                    </div>
+                    <button type="button" @click="addBomAlternative"
+                            class="px-4 py-2 bg-[#3360BC] hover:bg-[#284F9E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                        <i class="fas fa-plus"></i>
+                        [[ isArabic ? 'إضافة BOM بديل' : 'Add Alternative BOM' ]]
+                    </button>
+                </div>
+
+                <div v-for="(bom, bIdx) in (forms.material.bom_definitions || [])" :key="'tab-' + bIdx"
+                     class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <div class="px-4 py-3 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="px-2.5 py-1 rounded-lg bg-[#3360BC] text-white text-xs font-black font-mono">BOM #[[ bom.bom_no ]]</span>
+                            <input type="number" min="1" v-model.number="bom.bom_no" class="w-16 px-2 py-1 border border-slate-300 rounded-lg text-xs font-mono font-bold text-center bg-white">
+                            <button type="button" @click="forms.material.alternative_bom_no = bom.bom_no"
+                                    :class="Number(forms.material.alternative_bom_no) === Number(bom.bom_no) ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-white text-slate-500 border-slate-300 hover:text-blue-600'"
+                                    class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all">
+                                <i class="fas fa-star text-[10px] mr-1"></i>
+                                [[ Number(forms.material.alternative_bom_no) === Number(bom.bom_no) ? (isArabic ? 'الافتراضي' : 'Default BOM') : (isArabic ? 'تعيين كافتراضي' : 'Set Default') ]]
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
+                                [[ isArabic ? 'إجمالي التكلفة:' : 'Total Cost:' ]] [[ getBomTotalCost(bom).toFixed(2) ]] [[ getCurrency() ]]
+                            </span>
+                            <button type="button" @click="applyBomCostToMaterial(bom)" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-bold">
+                                <i class="fas fa-calculator mr-1"></i> [[ isArabic ? 'تطبيق على التكلفة' : 'Apply Cost' ]]
+                            </button>
+                            <button type="button" @click="addBomComponentRow(bIdx)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold">
+                                <i class="fas fa-plus mr-1"></i> [[ isArabic ? 'إضافة منتج' : 'Add Component' ]]
+                            </button>
+                            <button type="button" @click="removeBomAlternative(bIdx)" class="px-2 py-1 text-slate-400 hover:text-red-600 rounded-lg">
+                                <i class="fas fa-trash-alt text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100 text-xs">
+                            <thead class="bg-slate-50 text-slate-600 text-[10px] font-black uppercase">
+                                <tr>
+                                    <th class="px-3 py-2.5 text-start">[[ isArabic ? 'المنتج / المكوّن' : 'Component Product' ]]</th>
+                                    <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'الكمية' : 'BOM Qty' ]]</th>
+                                    <th class="px-3 py-2.5 text-center w-20">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
+                                    <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'تكلفة الوحدة' : 'Unit Cost' ]]</th>
+                                    <th class="px-3 py-2.5 text-center w-28">[[ isArabic ? 'الإجمالي' : 'Line Cost' ]]</th>
+                                    <th class="px-2 py-2.5 text-center w-12"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="(row, rIdx) in (bom.components || [])" :key="'tr-' + rIdx" class="hover:bg-blue-50/20">
+                                    <td class="px-3 py-2">
+                                        <select v-model="row.component_material_id" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 bg-white">
+                                            <option value="">[[ isArabic ? '-- اختر المنتج / المكوّن --' : '-- Select Component Product --' ]]</option>
+                                            <option v-for="m in (materials_list || []).filter(item => Number(item.id) !== Number(forms.material.id))" :key="m.id" :value="m.id">
+                                                [[ m.sku ]] — [[ m.name ]] ([[ m.base_uom || 'PCS' ]])
+                                            </option>
+                                        </select>
+                                    </td>
+                                    <td class="px-3 py-2 text-center">
+                                        <input type="number" step="0.0001" min="0.0001" v-model.number="row.bom_qty" class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-bold text-center bg-slate-50">
+                                    </td>
+                                    <td class="px-3 py-2 text-center font-mono font-bold text-slate-500">[[ (getBomComponentInfo(row.component_material_id)?.base_uom) || row.base_uom || 'PCS' ]]</td>
+                                    <td class="px-3 py-2 text-center font-mono text-slate-600">[[ parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0).toFixed(2) ]]</td>
+                                    <td class="px-3 py-2 text-center font-mono font-black text-slate-800">[[ (parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0) * parseFloat(row.bom_qty || 0)).toFixed(2) ]]</td>
+                                    <td class="px-2 py-2 text-center">
+                                        <button type="button" @click="removeBomComponentRow(bIdx, rIdx)" class="text-slate-300 hover:text-red-500 p-1"><i class="fas fa-trash-alt"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>

@@ -76,6 +76,7 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                 'combo_items',
                 'material_bins',
                 'as_components__header_material',
+                'bom_components__component_material',
             )
             .order_by('-id')
         )

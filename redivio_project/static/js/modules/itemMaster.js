@@ -203,6 +203,7 @@ export const itemMasterModule = {
                 alternative_bom_no: material.alternative_bom_no || 1,
                 is_component: material.is_component || false,
                 component_definitions: material.component_definitions ? JSON.parse(JSON.stringify(material.component_definitions)) : [],
+                bom_definitions: material.bom_definitions ? JSON.parse(JSON.stringify(material.bom_definitions)) : [],
 
                 // 🚀 البيانات الجديدة لعرض الأرصدة (Odoo 19 Modal)
                 on_hand: material.on_hand || 0,

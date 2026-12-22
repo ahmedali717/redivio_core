@@ -4680,6 +4680,83 @@ createApp({
                 });
         },
 
+        onToggleHasBom() {
+            if (this.forms.material.has_bom) {
+                if (!this.forms.material.alternative_bom_no || this.forms.material.alternative_bom_no < 1) {
+                    this.forms.material.alternative_bom_no = 1;
+                }
+                if (!Array.isArray(this.forms.material.bom_definitions) || this.forms.material.bom_definitions.length === 0) {
+                    this.forms.material.bom_definitions = [{
+                        bom_no: this.forms.material.alternative_bom_no || 1,
+                        components: [{ component_material_id: '', bom_qty: 1 }]
+                    }];
+                }
+            }
+        },
+
+        addBomAlternative() {
+            if (!Array.isArray(this.forms.material.bom_definitions)) {
+                this.forms.material.bom_definitions = [];
+            }
+            const existingNums = this.forms.material.bom_definitions.map(b => parseInt(b.bom_no, 10) || 0);
+            const nextNo = existingNums.length ? Math.max(...existingNums) + 1 : 1;
+            this.forms.material.bom_definitions.push({
+                bom_no: nextNo,
+                components: [{ component_material_id: '', bom_qty: 1 }]
+            });
+            if (!this.forms.material.alternative_bom_no) {
+                this.forms.material.alternative_bom_no = nextNo;
+            }
+        },
+
+        removeBomAlternative(bomIdx) {
+            if (!Array.isArray(this.forms.material.bom_definitions)) return;
+            this.forms.material.bom_definitions.splice(bomIdx, 1);
+            if (this.forms.material.bom_definitions.length > 0) {
+                const stillExists = this.forms.material.bom_definitions.some(b => Number(b.bom_no) === Number(this.forms.material.alternative_bom_no));
+                if (!stillExists) {
+                    this.forms.material.alternative_bom_no = this.forms.material.bom_definitions[0].bom_no;
+                }
+            }
+        },
+
+        addBomComponentRow(bomIdx) {
+            const bom = this.forms.material.bom_definitions && this.forms.material.bom_definitions[bomIdx];
+            if (!bom) return;
+            if (!Array.isArray(bom.components)) bom.components = [];
+            bom.components.push({ component_material_id: '', bom_qty: 1 });
+        },
+
+        removeBomComponentRow(bomIdx, rowIdx) {
+            const bom = this.forms.material.bom_definitions && this.forms.material.bom_definitions[bomIdx];
+            if (!bom || !Array.isArray(bom.components)) return;
+            bom.components.splice(rowIdx, 1);
+        },
+
+        getBomComponentInfo(compId) {
+            if (!compId) return null;
+            return (this.materials_list || []).find(m => Number(m.id) === Number(compId)) || null;
+        },
+
+        getBomTotalCost(bom) {
+            if (!bom || !Array.isArray(bom.components)) return 0;
+            return bom.components.reduce((sum, row) => {
+                const mat = this.getBomComponentInfo(row.component_material_id);
+                const cost = mat ? parseFloat(mat.standard_price || 0) : parseFloat(row.unit_cost || 0);
+                const qty = parseFloat(row.bom_qty || 0);
+                return sum + (cost * qty);
+            }, 0);
+        },
+
+        applyBomCostToMaterial(bom) {
+            const total = Number(this.getBomTotalCost(bom).toFixed(2));
+            this.forms.material.standard_price = total;
+            this.showToast(
+                this.isArabic ? `تم تحديث متوسط التكلفة إلى ${total}` : `Standard Cost updated to ${total}`,
+                'success'
+            );
+        },
+
         onToggleIsComponent() {
             if (this.forms.material.is_component) {
                 if (!this.forms.material.component_definitions || this.forms.material.component_definitions.length === 0) {
@@ -5129,6 +5206,7 @@ createApp({
                     alternative_bom_no: itemData.alternative_bom_no || 1,
                     is_component: itemData.is_component || false,
                     component_definitions: itemData.component_definitions ? JSON.parse(JSON.stringify(itemData.component_definitions)) : [],
+                    bom_definitions: itemData.bom_definitions ? JSON.parse(JSON.stringify(itemData.bom_definitions)) : [],
                     // 🚀 التعديل الجوهري هنا لملء الجدول الديناميكي عند التعديل
                     // نحول البيانات المسطحة القادمة من السيرفر إلى مصفوفة الـ Assignments
                     company_assignments: itemData.company_assignments || [
@@ -5442,7 +5520,10 @@ createApp({
                         else if (type === 'material' && key === 'extra_images') {
                             payload.append('extra_images', JSON.stringify(Array.isArray(data[key]) ? data[key] : []));
                         }
-                        else if (data[key] !== null && data[key] !== undefined && !['logo', 'image', 'assigned_bins', 'primary_bin', 'company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'stock_details', 'plant_prices', 'on_hand'].includes(key)) {
+                        else if (type === 'material' && key === 'bom_definitions') {
+                            payload.append('bom_definitions', JSON.stringify(Array.isArray(data[key]) ? data[key] : []));
+                        }
+                        else if (data[key] !== null && data[key] !== undefined && !['logo', 'image', 'assigned_bins', 'primary_bin', 'company_assignments', 'recipe_lines', 'combo_lines', 'allowed_terminals', 'variants', 'stock_details', 'plant_prices', 'on_hand', 'bom_definitions'].includes(key)) {
                             let val = data[key];
                             if (typeof val === 'boolean') val = val ? 'true' : 'false';
                             // 🚀 حظر إرسال السلاسل الفارغة للحقول المرتبطة وتواريخ الانتهاء وسعر التجارة الإلكترونية
@@ -6770,7 +6851,7 @@ createApp({
                     tracking: 'none', expiry_date: null, reorder_level: 1, max_level: 0, recipe_lines: [], combo_lines: [],
                     has_variants: false, variants: [],
                     default_vendor: null, vendor_part_number: '', lead_time_days: 1,
-                    has_bom: false, alternative_bom_no: 1, is_component: false, component_definitions: []
+                    has_bom: false, alternative_bom_no: 1, is_component: false, component_definitions: [], bom_definitions: []
                 };
                 this.fetchHeaderMaterials();
             } else if (type === 'stock_entry') {
