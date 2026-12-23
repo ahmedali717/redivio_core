@@ -799,7 +799,7 @@
                 </svg>
             </button>
             <div class="brand-logo">RED<span>IV</span>IO</div>
-            <span class="brand-badge">Developer Guide v2.0</span>
+            <span class="brand-badge">Developer Guide v2.5</span>
         </div>
 
         <div class="topbar-actions">
@@ -844,11 +844,13 @@
                         <li><a href="#mod-7">7. المقاولات والمشاريع</a></li>
                         <li><a href="#mod-8">8. نقاط البيع والمطاعم (POS)</a></li>
                         <li><a href="#mod-9">9. المساعد الذكي (AI Copilot)</a></li>
+                        <li><a href="#mod-10">10. التجارة الإلكترونية (E-Commerce)</a></li>
                     </ul>
                 </li>
                 <li><a class="toc-link" href="#sec-6">6. دورات العمل المتكاملة</a></li>
                 <li><a class="toc-link" href="#sec-7">7. كيف تضيف ميزة جديدة؟</a></li>
                 <li><a class="toc-link" href="#sec-8">8. أوامر الإدارة والنشر والصيانة</a></li>
+                <li><a class="toc-link" href="#sec-9">9. تحديثات Frontend &amp; Backend (ديسمبر 2026)</a></li>
             </ul>
         </aside>
 
@@ -868,19 +870,19 @@
                 <div class="meta-grid">
                     <div class="meta-card">
                         <span class="meta-label">الإصدار</span>
-                        <span class="meta-value en">2.0.0 Enterprise Ready</span>
+                        <span class="meta-value en">2.5.0 Production Hardened</span>
                     </div>
                     <div class="meta-card">
                         <span class="meta-label">تاريخ التحديث</span>
-                        <span class="meta-value">نوفمبر 2026</span>
+                        <span class="meta-value">23 ديسمبر 2026</span>
                     </div>
                     <div class="meta-card">
                         <span class="meta-label">حالة النظام</span>
-                        <span class="meta-value">نظام متكامل تجاري (Enterprise Commercial Grade)</span>
+                        <span class="meta-value">نظام متكامل تجاري (71+ QA Fixes · Multi-BOM · Finance Hub)</span>
                     </div>
                     <div class="meta-card">
                         <span class="meta-label">بيئة التشغيل</span>
-                        <span class="meta-value en">Python 3.13 · Django 5.x · DRF · Vue 3 · Tailwind</span>
+                        <span class="meta-value en">Python 3.10–3.13 · Django 5.x · DRF · Vue 3 ES Modules · Compiled Tailwind 3.4</span>
                     </div>
                 </div>
             </section>
@@ -1713,6 +1715,26 @@ python manage.py migrate</code></pre>
                     <pre><code>python manage.py collectstatic --noinput</code></pre>
                 </div>
 
+                <h3>بناء ملف Tailwind CSS للإنتاج (<span class="en">Production CSS Build</span>):</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>npm run build:css
+# يبني الملف المضغوط: redivio_project/static/css/tailwind.compiled.css</code></pre>
+                </div>
+
+                <h3>تشغيل الاختبارات الآلية وأداة تنظيف البيانات (<span class="en">Tests &amp; Cleanup</span>):</h3>
+                <div class="code-wrapper">
+                    <div class="code-header">
+                        <span class="code-lang">Bash</span>
+                        <button type="button" class="copy-btn" onclick="copyCode(this)">نسخ</button>
+                    </div>
+                    <pre><code>python manage.py test apps.core.tests_critical_paths --verbosity=2
+python manage.py cleanup_qa_data</code></pre>
+                </div>
+
                 <h3>تحديث الخادم السحابي (<span class="en">PythonAnywhere Deployment</span>):</h3>
                 <div class="code-wrapper">
                     <div class="code-header">
@@ -1721,14 +1743,151 @@ python manage.py migrate</code></pre>
                     </div>
                     <pre><code>cd ~/redivio_core
 git pull origin main
+workon myenv
 python manage.py migrate
 python manage.py collectstatic --noinput
-touch /var/www/ahmedali717_pythonanywhere_com_wsgi.py</code></pre>
+python manage.py test apps.core.tests_critical_paths --verbosity=2
+# ثم اضغط Reload في تبويب Web</code></pre>
+                </div>
+            </section>
+
+            <!-- Section 9: Latest Frontend & Backend Updates -->
+            <section class="section" id="sec-9">
+                <div class="section-header">
+                    <div class="section-num">9</div>
+                    <h2>أحدث التحديثات المعمارية — <span class="en">Frontend &amp; Backend (Dec 2026)</span></h2>
+                </div>
+
+                <div class="callout">
+                    <div class="callout-icon">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <div>
+                        <div class="callout-title">ملخص الإصدار v2.5.0 (تحديثات 15–23 ديسمبر 2026)</div>
+                        <p>إعادة هيكلة كاملة للواجهة الأمامية إلى ES Modules وTailwind CSS مجمّع، إضافة موديول التجارة الإلكترونية ومنشئ قوائم المواد المتعددة (Multi-BOM Builder) وFinance Hub، وإغلاق أكثر من 71 بند QA أمني ومحاسبي ومخزني.</p>
+                    </div>
+                </div>
+
+                <article class="module-card" id="mod-10">
+                    <div class="module-header">
+                        <h3 class="module-title">10. موديول التجارة الإلكترونية متعدد القنوات (<span class="en">E-Commerce Hub</span>)</h3>
+                        <span class="module-path">apps/ecommerce/</span>
+                    </div>
+                    <div class="module-desc">
+                        ربط المتاجر الإلكترونية (Redivio Store, Shopify, WooCommerce, Amazon, Noon)، إدارة عمولات المنصات، ربط الـ SKU، تحويل الطلبات إلى Sales Orders بضريبة 14%، وتسوية مدفوعات الدفع عند الاستلام (COD Settlement) محاسبياً.
+                    </div>
+                    <div class="module-grid">
+                        <div class="module-block">
+                            <h4>الموديلات والـ APIs الأساسية</h4>
+                            <ul>
+                                <li><code>SalesChannel</code>: قنوات البيع مع تحقق صارم للعمولة (<code>0..100%</code>).</li>
+                                <li><code>ChannelProductMapping</code>: ربط الأصناف بالـ SKU الخارجي مع <code>stock_buffer &gt;= 0</code> و<code>channel_price &gt;= 0</code>.</li>
+                                <li><code>EcommerceOrder</code> &amp; <code>EcommerceOrderLine</code>: حفظ ذري (<code>transaction.atomic</code>) بحساب دقيق بـ <code>Decimal</code> للضريبة والعمولة وصافي التسوية (<code>net_settlement</code>)، وتحويل مباشر لـ SO عبر <code>/api/ecommerce/orders/{id}/convert-to-so/</code>.</li>
+                                <li><code>ecommerce_stats</code>: عداد <code>pending_orders</code> يقتصر على الطلبات <code>PENDING</code> غير المحولة إلى SO.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </article>
+
+                <h3>أولاً: تحديثات الواجهة الأمامية (<span class="en">Frontend Architecture</span>)</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>المكوّن / المسار</th>
+                                <th>التحديث المنفّذ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code class="en">redivio_project/static/js/core/</code></td>
+                                <td>تقسيم النواة إلى وحدات ES Modules مستقلة: <code>api.js</code> (مع <code>formatApiError()</code> لتنسيق أخطاء DRF بدلاً من JSON خام)، <code>formatters.js</code>، و<code>router.js</code> (توجيه Hash عميق + Breadcrumbs معربة + التحميل الكسول <strong>Lazy Loading</strong> لكل موديول لتقليل طلبات API عند التحميل الأول).</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">redivio_project/static/js/modules/</code></td>
+                                <td>فصل المنطق التشغيلي إلى وحدات متخصصة: <code>accounting.js</code>، <code>pos.js</code>، <code>procurement.js</code>، <code>sales.js</code>، <code>ecommerce.js</code>، <code>contracting.js</code>، و<code>itemMaster.js</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">static/css/tailwind.compiled.css</code></td>
+                                <td>استبدال Tailwind Play CDN في كافة القوالب (<code>base.html</code>, <code>auth_base.html</code>, <code>signup_wizard.html</code>, <code>public_rfq_portal.html</code>) بملف CSS إنتاجي مضغوط يُبنى عبر <code>npm run build:css</code>.</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">templates/components/item_master_modal.html</code></td>
+                                <td>إضافة <strong>Multi-BOM Builder</strong> تحت خيار <code>Has BOM</code> وتبويب <code>BOMs</code> لإضافة عدة قوائم مواد بديلة (<code>BOM #1, #2, ...</code>) مع اختيار المنتجات والكميات وحساب التكلفة لحظياً وزر <strong>Apply Cost</strong>، بالإضافة إلى معرض الصور المتعددة (<code>extra_images</code>) وLightbox.</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">templates/components/modals/</code></td>
+                                <td>تقسيم <code>modal.html</code> إلى 6 ملفات مودالات متوازنة + إضافة <code>aria-label</code>/<code>title</code> لأزرار الأيقونات + تأكيد الإغلاق بزر <code>Escape</code> لحماية النماذج المعدّلة + نافذة <strong>Quick Add Vendor</strong> داخل نموذج PO دون إغلاقه.</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">templates/pos/terminal.html</code> &amp; <code>pos.js</code></td>
+                                <td>طباعة الإيصالات وسندات المصروف عبر <code>&lt;iframe&gt;</code> مخفي غير مُجمّد للتبويب، حقل <strong>Cash Tendered / Change Due</strong>، إزالة التعبئة المسبقة في Close Shift مع إلزام ذكر سبب الفارق، إبقاء نافذة Cash Out مفتوحة عند الرفض، تخطيط متجاوب عند <code>1366px</code>، وتحسين تباين أزرار الوضع الفاتح.</td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">templates/components/brand_sidebar.html</code> &amp; Search</td>
+                                <td>إزالة التمدد العشوائي بالـ hover للقائمة المطوية، توسيع البحث الشامل (Global Search) ليشمل الفواتير والموردين بالكود، وإغلاق الإشعارات بزر <code>Escape</code>.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>ثانياً: تحديثات الخلفية والتحصين المحاسبي والأمني (<span class="en">Backend Hardening</span>)</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>التطبيق (App)</th>
+                                <th>أهم التحديثات والقواعد الصارمة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code class="en">apps/restaurant_pos/</code></td>
+                                <td>
+                                    <strong>ترحيل GL دقيق:</strong> البيع النقدي على <code>1113</code>، البنكي على <code>1121</code>، الآجل (Credit) على <code>1131 (AR)</code>، الإيراد على <code>4130</code>، ضريبة المخرجات على <code>2121 (VAT Output)</code>، قيد <code>COGS 5110 / Inventory 1151</code>، مصروفات الدرج على <code>5540</code>، رصيد افتتاح الدرج (<code>Dr 1113 / Cr 1111</code>)، وقيد فروقات إغلاق الوردية.<br>
+                                    <strong>حماية السيرفر:</strong> فرض أسعار الكتالوج والمخزون وحدود الخصم (<code>0..100%</code>) ورفض الورديات المغلقة والطلبات الفارغة والهواتف غير الصالحة وتجاوز سعة الطاولات؛ وإدراج <code>Cash In</code> في <code>session_preview</code>.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">apps/wms/</code> &amp; <code>apps/item_master/</code></td>
+                                <td>
+                                    إصلاح 500 في Direct Stock Move وInternal Transfer، وتنفيذ حركة المخزون تلقائياً عند تغيير حالة <code>WarehouseTransfer</code> إلى <code>RECEIVED</code>.<br>
+                                    منع الكميات السالبة/الصفرية/الزائدة عن المخزون في التسليم والهالك، ومنع تكرار <code>SKU</code> (غير حساس لحالة الأحرف) بدلاً من الكتابة فوق الصنف، وتقييد الضريبة <code>0..100%</code>، وحفظ <code>bom_definitions</code> في <code>MaterialComponent</code>.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">apps/procurement/</code> &amp; <code>apps/sales/</code></td>
+                                <td>
+                                    عزل ترقيم <code>PO</code> لكل شركة (<code>unique_together = ('opco', 'po_number')</code> في <code>0007_po_number_per_opco</code>).<br>
+                                    منع استلام أوامر <code>DRAFT</code>، منع حذف أو إرجاع PO مستلم إلى <code>DRAFT</code>، منع إنشاء PO كـ <code>RECEIVED</code> أو SO كـ <code>SHIPPED</code> مباشرة، تحديث SO إلى <code>SHIPPED</code> عند اكتمال التسليم، وترحيل قيود GL عند التسليم (<code>COGS/Inventory</code>) والاستلام (<code>Inventory/SRNB</code>) والمرتجعات (<code>SalesReturn</code>/<code>PurchaseReturn</code>).
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">apps/accounting/</code></td>
+                                <td>
+                                    <strong>Finance Hub:</strong> خزائن وبنوك، أرباح وخسائر لحظية، مؤشرات مالية، وحركات سريعة مع فحص رصيد الخزينة ومنع التواريخ المستقبلية وتكرار أسماء الخزائن.<br>
+                                    <strong>تحققات صارمة:</strong> منع تكرار فوترة PO، موازنة قيد فاتورة المشتريات مع الخصم، منع السداد الزائد أو لفاتورة مدفوعة أو لعميل خاطئ، حذف قيود <code>Payment Entry</code> عند حذف السند، وحظر تعديل قيود اليومية المرحّلة أو الترحيل لحساب تجميعي.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">apps/contracting/</code></td>
+                                <td>
+                                    تحققات كاملة على العقود (<code>total_amount &gt; 0</code>، <code>retention/advance 0..100%</code>، التواريخ)، المستخلصات (لا تتجاوز قيمة العقد)، الشيكات (منع التكرار والسالب وتاريخ الاستحقاق قبل الإصدار)، العهد، طلبات الصرف، وبنود أوامر التصنيع (<code>finished_qty &lt;= ordered_qty</code>).
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code class="en">apps/core/</code> &amp; <code>apps/ai_assistant/</code></td>
+                                <td>
+                                    التهيئة التلقائية لشجرة الحسابات (<code>seed_default_chart_of_accounts</code>) والرف الافتراضي (<code>BIN-01</code>) عند إنشاء أي شركة جديدة، حفظ وعرض الاسم الكامل للمستخدمين وللمالك، توحيد العملة الافتراضية إلى <code>EGP</code>، إخفاء تفاصيل السيرفر في المساعد الذكي، ومجموعة اختبارات آلية في <code>apps/core/tests_critical_paths.py</code>.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </section>
 
             <footer class="doc-footer">
-                تم إعداد هذا التوثيق ليكون المرجع الأساسي المكتبي والعملي لجميع مهندسي البرمجيات العاملين على منصة Redivio ERP.
+                تم إعداد وتحديث هذا التوثيق (v2.5.0 — ديسمبر 2026) ليكون المرجع الأساسي المكتبي والعملي لجميع مهندسي البرمجيات العاملين على منصة Redivio ERP.
             </footer>
         </main>
     </div>
