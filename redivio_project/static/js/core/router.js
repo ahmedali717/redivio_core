@@ -87,8 +87,8 @@ export const routerComputed = {
                 items: ar ? 'الأصناف' : 'Items',
                 recipes: ar ? 'الوصفات' : 'Recipes'
             };
-            const pKey = this.posTab || 'cashier';
-            return [home, { label: ar ? 'نقاط البيع · POS' : 'Point of Sale', view: 'restaurant_pos_module', tab: 'cashier' }, { label: pTabs[pKey] || pKey, view: 'restaurant_pos_module', tab: pKey }];
+            const pKey = this.posTab || 'dashboard';
+            return [home, { label: ar ? 'نقاط البيع · POS' : 'Point of Sale', view: 'restaurant_pos_module', tab: 'dashboard' }, { label: pTabs[pKey] || pKey, view: 'restaurant_pos_module', tab: pKey }];
         }
         if (this.view === 'ecommerce_module') {
             const tabs = {
