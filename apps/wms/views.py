@@ -562,14 +562,23 @@ class StockMoveViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                 move = StockMove.objects.create(
                     opco_id=active_opco_id,
                     material=material,
-                    move_type='INTERNAL',
+                    move_type='OUT',
                     quantity=quantity,
                     source_bin=source_bin,
                     dest_bin=dest_bin,
                     reference=reference or f"Transfer from {source_bin.code} to {dest_bin.code}"
                 )
 
-            return Response(StockMoveSerializer(move).data, status=201)
+            return Response({
+                'id': move.id,
+                'material': move.material_id,
+                'material_name': move.material.name,
+                'source_bin': move.source_bin_id,
+                'dest_bin': move.dest_bin_id,
+                'quantity': float(move.quantity),
+                'reference': move.reference,
+                'status': 'success'
+            }, status=201)
         except Material.DoesNotExist:
             return Response({"error": "الصنف غير موجود"}, status=400)
         except StorageBin.DoesNotExist:
@@ -1263,6 +1272,15 @@ class WarehouseTransferViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     """ إدارة طلبات وأوامر التحويل بين المخازن (TO) """
     queryset = WarehouseTransfer.objects.all().order_by('-id')
     serializer_class = WarehouseTransferSerializer
+
+    def perform_update(self, serializer):
+        old_status = self.get_object().status
+        new_status = serializer.validated_data.get('status', old_status)
+        if old_status != 'RECEIVED' and new_status == 'RECEIVED':
+            instance = serializer.save(status=old_status)
+            instance.execute_transfer()
+        else:
+            serializer.save()
 
     @action(detail=True, methods=['post'])
     def execute_transfer(self, request, pk=None):

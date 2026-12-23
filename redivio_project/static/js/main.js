@@ -1381,18 +1381,50 @@ createApp({
                 }
             }
 
-            // Customers & Vendors
-            for (const c of (this.customers || [])) {
-                if ((c.name || '').toLowerCase().includes(q)) {
+            // Sales Invoices & Purchase Bills (ERP-138)
+            for (const inv of (this.salesInvoices || [])) {
+                if ((inv.invoice_number || '').toLowerCase().includes(q) || (inv.customer_name || '').toLowerCase().includes(q)) {
                     results.push({
-                        type: 'customer', raw: c,
-                        title: c.name, subtitle: c.email || c.phone || 'Customer',
-                        icon: 'fas fa-user', badge: ar ? 'عميل' : 'Customer'
+                        type: 'sales_invoice', raw: inv, view: 'accounting_module', tab: 'invoices',
+                        title: inv.invoice_number, subtitle: `${inv.customer_name || ''} · ${inv.status || ''}`,
+                        icon: 'fas fa-file-invoice-dollar', badge: ar ? 'فاتورة بيع' : 'Invoice'
                     });
-                    if (results.length >= 20) break;
+                    if (results.length >= 22) break;
                 }
             }
-            return results.slice(0, 12);
+            for (const bill of (this.purchaseInvoices || [])) {
+                if ((bill.invoice_number || '').toLowerCase().includes(q) || (bill.vendor_name || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'purchase_invoice', raw: bill, view: 'accounting_module', tab: 'purchase_invoices',
+                        title: bill.invoice_number, subtitle: `${bill.vendor_name || ''} · ${bill.status || ''}`,
+                        icon: 'fas fa-file-invoice', badge: ar ? 'فاتورة شراء' : 'Bill'
+                    });
+                    if (results.length >= 24) break;
+                }
+            }
+
+            // Customers & Vendors (by name or code) (ERP-138)
+            for (const c of (this.customers || [])) {
+                if ((c.name || '').toLowerCase().includes(q) || (c.code || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'customer', raw: c,
+                        title: c.name, subtitle: `${c.code || ''} · ${c.email || c.phone || 'Customer'}`,
+                        icon: 'fas fa-user', badge: ar ? 'عميل' : 'Customer'
+                    });
+                    if (results.length >= 26) break;
+                }
+            }
+            for (const v of (this.vendors || [])) {
+                if ((v.name || '').toLowerCase().includes(q) || (v.code || '').toLowerCase().includes(q)) {
+                    results.push({
+                        type: 'vendor', raw: v, view: 'vendors_list', tab: null,
+                        title: v.name, subtitle: `${v.code || ''} · ${v.email || v.phone || 'Vendor'}`,
+                        icon: 'fas fa-building', badge: ar ? 'مورد' : 'Vendor'
+                    });
+                    if (results.length >= 28) break;
+                }
+            }
+            return results.slice(0, 15);
         },
 
         currentReportRows() {
@@ -3106,7 +3138,9 @@ createApp({
                     this.showGlobalSearchResults = true;
                 }
             } else if (e.key === 'Escape') {
-                if (this.showGlobalSearchResults) {
+                if (this.showNotificationsDropdown) {
+                    this.showNotificationsDropdown = false;
+                } else if (this.showGlobalSearchResults) {
                     this.showGlobalSearchResults = false;
                 } else if (this.confirmModal && this.confirmModal.show) {
                     this.confirmModal.show = false;
@@ -4268,9 +4302,25 @@ createApp({
 
         recalcInvoiceTotals() {
             const sub = parseFloat(this.forms.purchase_invoice.subtotal) || 0;
-            const tax = parseFloat((sub * 0.15).toFixed(2));
-            this.forms.purchase_invoice.tax_amount = tax;
-            this.forms.purchase_invoice.grand_total = parseFloat((sub + tax).toFixed(2));
+            const disc = parseFloat(this.forms.purchase_invoice.discount_amount) || 0;
+            const items = this.forms.purchase_invoice.items || [];
+            let tax = 0;
+            if (items.length > 0 && items.some(it => it.tax_rate !== undefined)) {
+                tax = items.reduce((acc, it) => {
+                    const lt = parseFloat(it.line_total || 0);
+                    const tr = parseFloat(it.tax_rate != null ? it.tax_rate : 14);
+                    return acc + (lt * tr / 100);
+                }, 0);
+                if (disc > 0 && sub > 0) {
+                    const ratio = Math.max(0, sub - disc) / sub;
+                    tax = tax * ratio;
+                }
+            } else {
+                const net = Math.max(0, sub - disc);
+                tax = net * 0.14;
+            }
+            this.forms.purchase_invoice.tax_amount = parseFloat(tax.toFixed(2));
+            this.forms.purchase_invoice.grand_total = parseFloat((Math.max(0, sub - disc) + this.forms.purchase_invoice.tax_amount).toFixed(2));
         },
 
         async onPurchaseInvoicePOSelected() {
@@ -4298,12 +4348,16 @@ createApp({
                     this.forms.purchase_invoice.vendor = vId || po.vendor;
                 }
 
-                // حساب الكميات المستلمة فعلياً فقط
+                // حساب الكميات المستلمة فعلياً فقط مع الحفاظ على خصم وضريبة الـ PO (ERP-118)
                 const mappedItems = lines.map(l => {
                     const ordered = parseFloat(l.quantity || 0);
                     const received = parseFloat(l.received_qty !== undefined ? l.received_qty : (l.received_quantity !== undefined ? l.received_quantity : 0));
                     const unitPrice = parseFloat(l.unit_price || 0);
-                    const billedTotal = parseFloat((received * unitPrice).toFixed(2));
+                    const lineDiscRate = parseFloat(l.discount_rate || 0);
+                    const lineTaxRate = l.tax_rate !== undefined && l.tax_rate !== null ? parseFloat(l.tax_rate) : 14;
+                    const gross = received * unitPrice;
+                    const netLine = gross - (gross * lineDiscRate / 100);
+                    const billedTotal = parseFloat(netLine.toFixed(2));
 
                     return {
                         material: l.material,
@@ -4312,6 +4366,8 @@ createApp({
                         ordered_qty: ordered,
                         received_qty: received,
                         unit_price: unitPrice,
+                        discount_rate: lineDiscRate,
+                        tax_rate: lineTaxRate,
                         line_total: billedTotal
                     };
                 });
@@ -4319,7 +4375,10 @@ createApp({
                 this.forms.purchase_invoice.items = mappedItems;
 
                 const subtotal = mappedItems.reduce((acc, curr) => acc + curr.line_total, 0);
+                const poDiscRate = po ? parseFloat(po.discount_rate || 0) : 0;
+                const orderDisc = poDiscRate > 0 ? parseFloat((subtotal * poDiscRate / 100).toFixed(2)) : 0;
                 this.forms.purchase_invoice.subtotal = parseFloat(subtotal.toFixed(2));
+                this.forms.purchase_invoice.discount_amount = orderDisc;
                 this.recalcInvoiceTotals();
 
                 this.forms.purchase_invoice.extra_data = this.forms.purchase_invoice.extra_data || {};
@@ -4338,10 +4397,11 @@ createApp({
                         "warning"
                     );
                 } else {
+                    const curr = this.getCurrency() || 'EGP';
                     this.showToast(
                         this.isArabic 
-                            ? `تم تحميل بيانات الأمر واحتساب الفاتورة على الكميات المستلمة ($${this.forms.purchase_invoice.grand_total})` 
-                            : `PO loaded: Invoice calculated on received quantities ($${this.forms.purchase_invoice.grand_total})`, 
+                            ? `تم تحميل بيانات الأمر واحتساب الفاتورة على الكميات المستلمة (${this.forms.purchase_invoice.grand_total} ${curr})` 
+                            : `PO loaded: Invoice calculated on received quantities (${this.forms.purchase_invoice.grand_total} ${curr})`, 
                         "success"
                     );
                 }
@@ -4667,17 +4727,10 @@ createApp({
             return bin ? bin.code : '...';
         },
 
-        // 🏗️ Component & BOM Integration Methods
+        // 🏗️ Component & BOM Integration Methods (ERP-140: use in-memory materials_list to avoid 404 on /api/item-master/materials/header-materials/)
         fetchHeaderMaterials() {
-            fetch('/api/item-master/materials/header-materials/')
-                .then(res => res.json())
-                .then(data => {
-                    this.headerMaterials = Array.isArray(data) ? data : [];
-                })
-                .catch(err => {
-                    console.error('Error fetching header materials:', err);
-                    this.headerMaterials = [];
-                });
+            const list = (this.materials_list || []).filter(m => m.has_bom);
+            this.headerMaterials = list;
         },
 
         onToggleHasBom() {

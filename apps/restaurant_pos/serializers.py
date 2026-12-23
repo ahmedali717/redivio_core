@@ -71,6 +71,68 @@ class POSOrderSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['order_ref', 'net_total']
 
+    def validate(self, attrs):
+        from decimal import Decimal
+        from django.db.models import Sum
+        from apps.wms.models import StockQuant
+
+        # ERP-123: Reject closed session
+        session = attrs.get('session')
+        if session and session.is_closed:
+            raise serializers.ValidationError({'session': 'Cannot create an order on a closed POS shift.'})
+
+        lines = attrs.get('lines') or []
+        if not lines:
+            raise serializers.ValidationError({'lines': 'POS order must contain at least one item.'})
+
+        opco = attrs.get('opco') or (session.opco if session else None)
+        computed_sub = Decimal('0.00')
+        computed_vat = Decimal('0.00')
+        for idx, ln in enumerate(lines):
+            qty = int(ln.get('qty') or 0)
+            if qty <= 0:
+                raise serializers.ValidationError({'lines': f'Line #{idx+1}: Quantity must be greater than zero.'})
+            mat = ln.get('material')
+            if not mat:
+                raise serializers.ValidationError({'lines': f'Line #{idx+1}: Material is required.'})
+            # Enforce server-side catalog price when item has a configured sales_price
+            catalog_price = Decimal(str(getattr(mat, 'sales_price', 0) or 0))
+            if catalog_price > 0:
+                ln['unit_price'] = catalog_price
+            else:
+                up = Decimal(str(ln.get('unit_price') or 0))
+                if up < 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Unit price cannot be negative.'})
+                ln['unit_price'] = up
+            ln['subtotal'] = (ln['unit_price'] * Decimal(qty)).quantize(Decimal('0.01'))
+            computed_sub += ln['subtotal']
+            rate = Decimal(str(getattr(mat, 'tax_rate', 14) or 0))
+            computed_vat += (ln['subtotal'] * rate / Decimal('100')).quantize(Decimal('0.01'))
+
+            # Enforce available stock if stock quants exist for this storable item
+            if opco and not getattr(mat, 'is_service', False):
+                qs = StockQuant.objects.filter(opco=opco, material=mat)
+                if qs.exists():
+                    avail = Decimal(str(qs.aggregate(t=Sum('quantity'))['t'] or 0))
+                    if Decimal(qty) > avail:
+                        raise serializers.ValidationError({'lines': f"Insufficient stock for '{mat.name}': available {avail}, requested {qty}."})
+
+        # Validate discount bounds (0..100% and <= gross total)
+        disc_type = str(self.initial_data.get('discount_type') or 'none').lower()
+        disc_val = Decimal(str(self.initial_data.get('discount_value') or 0))
+        disc_amt = Decimal(str(self.initial_data.get('discount_amount') or 0))
+        if disc_val < 0 or disc_amt < 0:
+            raise serializers.ValidationError({'discount_value': 'Discount cannot be negative.'})
+        if disc_type == 'percentage' and disc_val > Decimal('100'):
+            raise serializers.ValidationError({'discount_value': 'Percentage discount cannot exceed 100%.'})
+        service_charge = (computed_sub * Decimal('0.12')).quantize(Decimal('0.01')) if attrs.get('order_type') == 'DINE_IN' else Decimal('0.00')
+        gross = computed_sub + computed_vat + service_charge
+        if disc_amt > gross:
+            raise serializers.ValidationError({'discount_amount': 'Discount cannot exceed order total.'})
+        if computed_sub > 0:
+            attrs['total_amount'] = max(Decimal('0.00'), (gross - disc_amt).quantize(Decimal('0.01')))
+        return attrs
+
     def create(self, validated_data):
         lines_data = validated_data.pop('lines')
         
@@ -138,6 +200,18 @@ class RestaurantFloorSerializer(serializers.ModelSerializer):
 class RestaurantTableSerializer(serializers.ModelSerializer):
     floor_name = serializers.CharField(source='floor.name', read_only=True)
     active_order_ref = serializers.CharField(source='active_order.order_ref', read_only=True)
+
+    def validate_capacity(self, value):
+        if value is None or int(value) <= 0:
+            raise serializers.ValidationError('Table seat capacity must be greater than zero.')
+        return value
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # ERP-137: Empty/available table must always report 0 current_guests
+        if instance.status == 'available' and not instance.active_order_id:
+            data['current_guests'] = 0
+        return data
     active_order_total = serializers.DecimalField(source='active_order.total_amount', max_digits=12, decimal_places=2, read_only=True)
     active_order_detail = serializers.SerializerMethodField()
 

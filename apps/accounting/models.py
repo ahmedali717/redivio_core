@@ -363,6 +363,8 @@ class PurchaseInvoice(models.Model):
             tax_acc = Account.objects.filter(opco=self.opco, account_type='TAX').first()
 
             if creditor_acc and expense_acc:
+                # ERP-125: Debit net (subtotal - discount_amount) so Debit (net + tax) == Credit (grand_total)
+                net_expense = max(decimal.Decimal('0.00'), decimal.Decimal(str(self.subtotal or 0)) - decimal.Decimal(str(self.discount_amount or 0)))
                 # 1. مدين: حساب المشتريات / المخزون
                 GLEntry.objects.create(
                     opco=self.opco,
@@ -371,7 +373,7 @@ class PurchaseInvoice(models.Model):
                     party_type='VENDOR',
                     party_id=self.vendor.id,
                     party_name=self.vendor.name,
-                    debit=self.subtotal,
+                    debit=net_expense,
                     credit=0,
                     voucher_type='Purchase Invoice',
                     voucher_no=self.invoice_number,

@@ -55,6 +55,26 @@ class JobContractSerializer(serializers.ModelSerializer):
         model = JobContract
         fields = '__all__'
 
+    def validate(self, data):
+        # ERP-107 & ERP-131: Validate contract value, percentages and dates
+        total = data.get('total_amount', getattr(self.instance, 'total_amount', None))
+        if total is None or float(total) <= 0:
+            raise serializers.ValidationError({'total_amount': 'Contract total value must be greater than zero. / قيمة العقد يجب أن تكون أكبر من الصفر.'})
+        ret = data.get('retention_pct', getattr(self.instance, 'retention_pct', 0))
+        if ret is not None and (float(ret) < 0 or float(ret) > 100):
+            raise serializers.ValidationError({'retention_pct': 'Retention percentage must be between 0% and 100%.'})
+        adv = data.get('advance_payment_pct', getattr(self.instance, 'advance_payment_pct', 0))
+        if adv is not None and (float(adv) < 0 or float(adv) > 100):
+            raise serializers.ValidationError({'advance_payment_pct': 'Advance payment percentage must be between 0% and 100%.'})
+        adv_ded = data.get('advance_deduction_pct', getattr(self.instance, 'advance_deduction_pct', 0))
+        if adv_ded is not None and (float(adv_ded) < 0 or float(adv_ded) > 100):
+            raise serializers.ValidationError({'advance_deduction_pct': 'Advance deduction percentage must be between 0% and 100%.'})
+        start = data.get('start_date', getattr(self.instance, 'start_date', None))
+        end = data.get('end_date', getattr(self.instance, 'end_date', None))
+        if start and end and end < start:
+            raise serializers.ValidationError({'end_date': 'End date cannot precede start date. / تاريخ الانتهاء لا يمكن أن يسبق تاريخ البدء.'})
+        return data
+
 
 class JobCostLineSerializer(serializers.ModelSerializer):
     material_name = serializers.ReadOnlyField(source='material.name')
@@ -96,6 +116,21 @@ class ContractAbstractSerializer(serializers.ModelSerializer):
         model = ContractAbstract
         fields = '__all__'
 
+    def validate(self, data):
+        # ERP-131: Validate abstract amounts against contract value and prevent missing date 500
+        curr = data.get('current_work_amount', getattr(self.instance, 'current_work_amount', 0))
+        if curr is not None and float(curr) <= 0:
+            raise serializers.ValidationError({'current_work_amount': 'Abstract current work amount must be greater than zero.'})
+        contract = data.get('contract') or getattr(self.instance, 'contract', None)
+        if contract and contract.total_amount is not None:
+            cumul = data.get('cumulative_work_amount', getattr(self.instance, 'cumulative_work_amount', 0)) or 0
+            check_val = max(float(curr or 0), float(cumul or 0))
+            if check_val > float(contract.total_amount):
+                raise serializers.ValidationError({
+                    'current_work_amount': f'Abstract amount ({check_val:.2f}) exceeds contract value ({float(contract.total_amount):.2f}).'
+                })
+        return data
+
 
 class CheckTransactionSerializer(serializers.ModelSerializer):
     project_name = serializers.ReadOnlyField(source='project.name')
@@ -105,6 +140,27 @@ class CheckTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = CheckTransaction
         fields = '__all__'
+
+    def validate(self, data):
+        # ERP-131: Validate check amount, dates, and duplicate check number
+        amt = data.get('amount', getattr(self.instance, 'amount', None))
+        if amt is None or float(amt) <= 0:
+            raise serializers.ValidationError({'amount': 'Check amount must be greater than zero.'})
+        issue = data.get('issue_date', getattr(self.instance, 'issue_date', None))
+        due = data.get('due_date', getattr(self.instance, 'due_date', None))
+        if not due:
+            raise serializers.ValidationError({'due_date': 'Due date is required.'})
+        if issue and due and due < issue:
+            raise serializers.ValidationError({'due_date': 'Check due date cannot precede issue date.'})
+        chk_no = (data.get('check_number') or getattr(self.instance, 'check_number', '') or '').strip()
+        opco = data.get('opco') or getattr(self.instance, 'opco', None)
+        if chk_no and opco:
+            qs = CheckTransaction.objects.filter(opco=opco, check_number__iexact=chk_no)
+            if self.instance:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError({'check_number': f"Check number '{chk_no}' already exists."})
+        return data
 
 
 class SiteCustodyExpenseSerializer(serializers.ModelSerializer):
@@ -122,6 +178,12 @@ class SiteCustodySerializer(serializers.ModelSerializer):
         model = SiteCustody
         fields = '__all__'
 
+    def validate(self, data):
+        amt = data.get('assigned_amount', getattr(self.instance, 'assigned_amount', None))
+        if amt is None or float(amt) <= 0:
+            raise serializers.ValidationError({'assigned_amount': 'Custody amount must be greater than zero.'})
+        return data
+
 
 class PaymentRequestSerializer(serializers.ModelSerializer):
     project_name = serializers.ReadOnlyField(source='project.name')
@@ -132,6 +194,14 @@ class PaymentRequestSerializer(serializers.ModelSerializer):
         model = PaymentRequest
         fields = '__all__'
 
+    def validate(self, data):
+        amt = data.get('amount', getattr(self.instance, 'amount', None))
+        if amt is None or float(amt) <= 0:
+            raise serializers.ValidationError({'amount': 'Payment request amount must be greater than zero.'})
+        if self.instance is None and data.get('status') in ('DISBURSED', 'PAID'):
+            raise serializers.ValidationError({'status': 'A new payment request cannot be created directly as Disbursed.'})
+        return data
+
 
 class FabricationOrderLineSerializer(serializers.ModelSerializer):
     material_name = serializers.ReadOnlyField(source='material.name')
@@ -140,6 +210,17 @@ class FabricationOrderLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = FabricationOrderLine
         fields = '__all__'
+
+    def validate(self, data):
+        ordered = data.get('ordered_qty', getattr(self.instance, 'ordered_qty', 1))
+        finished = data.get('finished_qty', getattr(self.instance, 'finished_qty', 0))
+        if ordered is None or float(ordered) <= 0:
+            raise serializers.ValidationError({'ordered_qty': 'Ordered quantity must be greater than zero.'})
+        if finished is not None and float(finished) < 0:
+            raise serializers.ValidationError({'finished_qty': 'Finished quantity cannot be negative.'})
+        if finished is not None and float(finished) > float(ordered):
+            raise serializers.ValidationError({'finished_qty': f'Finished quantity ({finished}) cannot exceed ordered quantity ({ordered}).'})
+        return data
 
 
 class ManufacturingOrderSerializer(serializers.ModelSerializer):

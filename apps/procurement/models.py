@@ -194,13 +194,15 @@ class QuotationComparison(models.Model):
         super().save(*args, **kwargs)
 
     def generate_purchase_order(self):
-        """ تحويل المقارنة المعتمدة إلى أمر توريد تلقائياً """
-        if self.status == 'PO_GENERATED' or not self.winning_quotation:
-            return None
+        """ تحويل المقارنة المعتمدة إلى أمر توريد تلقائياً (ERP-121) """
+        if self.status == 'PO_GENERATED' or PurchaseOrder.objects.filter(comparison=self).exists():
+            raise ValueError("A Purchase Order has already been generated from this quotation comparison.")
+        if not self.winning_quotation:
+            raise ValueError("No winning quotation selected.")
         
         po = PurchaseOrder.objects.create(
             opco=self.opco,
-            vendor=self.winning_vendor,
+            vendor=self.winning_vendor or self.winning_quotation.vendor,
             rfq=self.rfq,
             comparison=self,
             status='APPROVED',
@@ -212,8 +214,11 @@ class QuotationComparison(models.Model):
                 po=po,
                 material=q_line.material,
                 quantity=q_line.quantity,
-                unit_price=q_line.unit_price
+                unit_price=q_line.unit_price,
+                discount_rate=getattr(q_line, 'discount_rate', 0) or 0,
+                tax_rate=getattr(q_line, 'tax_rate', 14) if getattr(q_line, 'tax_rate', None) is not None else 14,
             )
+        po.calculate_totals()
             
         self.status = 'PO_GENERATED'
         self.save()
@@ -235,7 +240,7 @@ class PurchaseOrder(models.Model):
     ]
     
     opco = models.ForeignKey('core.OpCo', on_delete=models.CASCADE)
-    po_number = models.CharField(max_length=50, unique=True, blank=True)
+    po_number = models.CharField(max_length=50, blank=True)
     vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE, related_name='purchase_orders')
     pr = models.ForeignKey(PurchaseRequisition, on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders')
     rfq = models.ForeignKey(RequestForQuotation, on_delete=models.SET_NULL, null=True, blank=True, related_name='purchase_orders')
@@ -264,10 +269,13 @@ class PurchaseOrder(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        unique_together = ('opco', 'po_number')
+
     def save(self, *args, **kwargs):
         if not self.po_number or (self.po_number.startswith('PO-') and len(self.po_number) > 13 and self.po_number[3:5].isdigit()):
             year = datetime.date.today().year
-            # ERP-105: Scope PO numbering per company (OpCo)
+            # ERP-105: Scope PO numbering strictly per company (OpCo)
             qs = PurchaseOrder.objects.filter(po_number__startswith=f'PO-{year}-')
             if self.opco_id:
                 qs = qs.filter(opco_id=self.opco_id)
@@ -280,8 +288,7 @@ class PurchaseOrder(models.Model):
             else:
                 new_no = 1
             candidate = f"PO-{year}-{new_no:04d}"
-            # Ensure global uniqueness if DB still has legacy unique constraint
-            while PurchaseOrder.objects.filter(po_number=candidate).exclude(pk=self.pk).exists():
+            while qs.filter(po_number=candidate).exclude(pk=self.pk).exists():
                 new_no += 1
                 candidate = f"PO-{year}-{new_no:04d}"
             self.po_number = candidate
@@ -498,6 +505,19 @@ class PurchaseReturn(models.Model):
         # خصم مديونية / مستحقات المورد
         self.vendor.balance -= total_ret
         self.vendor.save()
+
+        # ERP-116: Post Purchase Return to General Ledger
+        try:
+            from apps.accounting.models import Account, GLEntry
+            if total_ret > 0 and not GLEntry.objects.filter(opco=self.opco, voucher_type='PurchaseReturn', voucher_no=self.return_number).exists():
+                ap_acc = Account.objects.filter(opco=self.opco, account_number='2111', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='PAYABLE', is_group=False).first()
+                inv_acc = Account.objects.filter(opco=self.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='STOCK', is_group=False).first()
+                posting_date = datetime.date.today()
+                if ap_acc and inv_acc:
+                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ap_acc, debit=total_ret, credit=decimal.Decimal('0'), voucher_type='PurchaseReturn', voucher_no=self.return_number, remarks=f"Purchase Return {self.return_number}")
+                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=inv_acc, debit=decimal.Decimal('0'), credit=total_ret, voucher_type='PurchaseReturn', voucher_no=self.return_number, remarks=f"Purchase Return {self.return_number}")
+        except Exception:
+            pass
 
     def __str__(self):
         return self.return_number

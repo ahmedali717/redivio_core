@@ -464,6 +464,19 @@ class SalesReturn(models.Model):
         self.customer.balance -= total_ret
         self.customer.save()
 
+        # ERP-116: Post Sales Return to General Ledger
+        try:
+            from apps.accounting.models import Account, GLEntry
+            if total_ret > 0 and not GLEntry.objects.filter(opco=self.opco, voucher_type='SalesReturn', voucher_no=self.return_number).exists():
+                ret_acc = Account.objects.filter(opco=self.opco, account_number='4191', is_group=False).first() or Account.objects.filter(opco=self.opco, root_type='INCOME', is_group=False).first()
+                ar_acc = Account.objects.filter(opco=self.opco, account_number='1131', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='RECEIVABLE', is_group=False).first()
+                posting_date = datetime.date.today()
+                if ret_acc and ar_acc:
+                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ret_acc, debit=total_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ar_acc, debit=decimal.Decimal('0'), credit=total_ret, voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+        except Exception:
+            pass
+
     def __str__(self):
         return self.return_number
 

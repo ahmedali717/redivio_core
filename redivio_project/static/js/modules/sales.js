@@ -306,7 +306,7 @@ export const salesMethods = {
     // 🚀 1. الدالة اللي كانت مفقودة وعاملة الإيرور (ربط الانتر)
 
     addSalesOrderLine() {
-        this.forms.salesorder.lines.push({ material: '', uom: 'Unit', quantity: 1, unit_price: 0, discount_rate: 0, tax_rate: 15 });
+        this.forms.salesorder.lines.push({ material: '', uom: 'Unit', quantity: 1, unit_price: 0, discount_rate: 0, tax_rate: 14 });
     },
     removeSalesOrderLine(index) {
         if (this.forms.salesorder.lines.length > 1) {
@@ -357,7 +357,7 @@ export const salesMethods = {
         if (mat) {
             line.unit_price = mat.sales_price || mat.standard_price || 0;
             line.uom = mat.base_uom || 'Unit';
-            line.tax_rate = mat.tax_rate !== undefined ? mat.tax_rate : 15;
+            line.tax_rate = mat.tax_rate !== undefined ? mat.tax_rate : 14;
         }
     },
 

@@ -1260,7 +1260,10 @@ class FinancialReportsViewSet(viewsets.ViewSet):
         try:
             posting_date = datetime.date.fromisoformat(posting_date_str)
         except ValueError:
-            posting_date = datetime.date.today()
+            return Response({'error': 'Invalid date format. / صيغة التاريخ غير صالحة.'}, status=400)
+        # ERP-130: Reject future dates
+        if posting_date > datetime.date.today():
+            return Response({'error': 'Transaction date cannot be in the future. / لا يمكن تسجيل حركة بتاريخ مستقبلي.'}, status=400)
 
         description = (request.data.get('description') or '').strip()
         party_name = (request.data.get('party_name') or '').strip()
@@ -1305,12 +1308,25 @@ class FinancialReportsViewSet(viewsets.ViewSet):
 
         if tx_type == 'EXPENSE':
             credit_acc = _get_treasury(treasury_id)
+            # ERP-130: Uncategorized expense defaults to Miscellaneous Expenses (5540), never Salaries (5211)
             debit_acc = (
                 Account.objects.filter(opco=opco, id=counter_id, is_group=False).first()
-                if counter_id else Account.objects.filter(opco=opco, root_type='EXPENSE', is_group=False).exclude(account_type='COST_OF_GOODS_SOLD').first()
+                if counter_id else (
+                    Account.objects.filter(opco=opco, account_number='5540', is_group=False).first()
+                    or Account.objects.filter(opco=opco, root_type='EXPENSE', is_group=False).exclude(account_type='COST_OF_GOODS_SOLD').exclude(account_number='5211').first()
+                    or Account.objects.filter(opco=opco, root_type='EXPENSE', is_group=False).exclude(account_type='COST_OF_GOODS_SOLD').first()
+                )
             )
             voucher_type = 'Quick Expense'
             default_remark = f"مصروف: {description or (debit_acc.account_name if debit_acc else '')}"
+            # ERP-130: Check available treasury balance before recording expense
+            if credit_acc:
+                agg = GLEntry.objects.filter(opco=opco, account=credit_acc, is_cancelled=False).aggregate(d=Sum('debit'), c=Sum('credit'))
+                avail_bal = decimal.Decimal(str(agg['d'] or 0)) - decimal.Decimal(str(agg['c'] or 0))
+                if amount > avail_bal:
+                    return Response({
+                        'error': f"Insufficient balance in '{credit_acc.account_name}': available {avail_bal:.2f}, requested {amount:.2f}. / رصيد الخزينة غير كافٍ: المتاح {avail_bal:.2f}."
+                    }, status=400)
 
         elif tx_type == 'RECEIVE':
             debit_acc = _get_treasury(treasury_id)
@@ -1421,6 +1437,9 @@ class FinancialReportsViewSet(viewsets.ViewSet):
             treasury_type = 'CASH'
         if not name:
             return Response({'error': 'يرجى إدخال اسم الخزينة أو البنك / Please enter a name.'}, status=400)
+        # ERP-130: Reject duplicate treasury names in the same company
+        if Account.objects.filter(opco=opco, account_type__in=['CASH', 'BANK'], account_name__iexact=name).exists():
+            return Response({'error': f"A safe or bank named '{name}' already exists. / توجد خزينة أو بنك بنفس الاسم '{name}' بالفعل."}, status=400)
 
         try:
             opening_balance = decimal.Decimal(str(request.data.get('opening_balance') or 0))

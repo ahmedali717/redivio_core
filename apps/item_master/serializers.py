@@ -30,6 +30,7 @@ class MaterialSerializer(serializers.ModelSerializer):
     default_vendor_code = serializers.CharField(source='default_vendor.code', read_only=True)
     standard_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
     sales_price = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
+    tax_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100, required=False)
     reorder_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
     max_level = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=0, required=False)
     company_assignments = serializers.SerializerMethodField()
@@ -384,35 +385,55 @@ class MaterialSerializer(serializers.ModelSerializer):
         else:
             assignments = assignments_data
 
+        sku_clean = (validated_data.get('sku') or '').strip()
+        if not sku_clean:
+            raise serializers.ValidationError({'sku': 'SKU is required.'})
+
+        # ERP-119: Reject duplicate SKU (case-insensitive) instead of silently overwriting
+        opco_ids_to_check = [a.get('opco_id') for a in assignments if a.get('opco_id')]
+        if not opco_ids_to_check and request:
+            req_opco = request.data.get('opco') or request.query_params.get('opco') or request.session.get('active_opco_id')
+            if req_opco:
+                opco_ids_to_check = [req_opco]
+                assignments = [{'opco_id': req_opco, 'bins': [], 'primary_bin': None}]
+        for chk_opco_id in opco_ids_to_check:
+            if Material.objects.filter(opco_id=chk_opco_id, sku__iexact=sku_clean).exists():
+                raise serializers.ValidationError({
+                    'sku': f"An item with SKU '{sku_clean}' already exists in this company. / يوجد صنف آخر بنفس الكود '{sku_clean}' في هذه الشركة."
+                })
+
         material_instance = None
         for assign in assignments:
             opco_id = assign.get('opco_id')
             if not opco_id: continue
             
-            mat, _ = Material.objects.update_or_create(
-                sku=validated_data.get('sku'),
+            mat = Material.objects.create(
+                sku=sku_clean,
                 opco_id=opco_id,
-                defaults={
-                    'name': validated_data.get('name'),
-                    'item_type': validated_data.get('item_type', 'GOODS'),
-                    'category': validated_data.get('category'),
-                    'sale_group': validated_data.get('sale_group'),
-                    'base_uom': validated_data.get('base_uom'),
-                    'barcode': validated_data.get('barcode'),
-                    'tracking': validated_data.get('tracking', 'none'),
-                    'image': validated_data.get('image'),
-                    'is_pos_item': validated_data.get('is_pos_item', False),
-                    'is_ecommerce_item': validated_data.get('is_ecommerce_item', False),
-                    'ecommerce_price': validated_data.get('ecommerce_price'),
-                    'is_combo': validated_data.get('is_combo', False),
-                    'expiry_date': validated_data.get('expiry_date'),
-                    'standard_price': validated_data.get('standard_price', 0),
-                    'sales_price': validated_data.get('sales_price', 0),
-                    'tax_rate': validated_data.get('tax_rate', 14),
-                    'reorder_level': validated_data.get('reorder_level', 0),
-                    'max_level': validated_data.get('max_level', 0),
-                    'has_variants': validated_data.get('has_variants', False)
-                }
+                name=validated_data.get('name'),
+                item_type=validated_data.get('item_type', 'GOODS'),
+                description=validated_data.get('description', ''),
+                category=validated_data.get('category'),
+                sale_group=validated_data.get('sale_group'),
+                base_uom=validated_data.get('base_uom', 'PCS'),
+                barcode=validated_data.get('barcode'),
+                tracking=validated_data.get('tracking', 'none'),
+                image=validated_data.get('image'),
+                extra_images=validated_data.get('extra_images', []),
+                is_pos_item=validated_data.get('is_pos_item', False),
+                is_ecommerce_item=validated_data.get('is_ecommerce_item', False),
+                ecommerce_price=validated_data.get('ecommerce_price'),
+                is_combo=validated_data.get('is_combo', False),
+                expiry_date=validated_data.get('expiry_date'),
+                standard_price=validated_data.get('standard_price', 0),
+                sales_price=validated_data.get('sales_price', 0),
+                tax_rate=validated_data.get('tax_rate', 14),
+                reorder_level=validated_data.get('reorder_level', 0),
+                max_level=validated_data.get('max_level', 0),
+                has_variants=validated_data.get('has_variants', False),
+                has_bom=validated_data.get('has_bom', False),
+                alternative_bom_no=validated_data.get('alternative_bom_no'),
+                is_component=validated_data.get('is_component', False),
             )
             
             # Handle variants

@@ -3,7 +3,7 @@
 export const procurementMethods = {
     addPOLine() {
         if (!this.forms.po.lines) this.forms.po.lines = [];
-        this.forms.po.lines.push({ material: '', uom: 'Unit', quantity: 1, unit_price: 0, discount_rate: 0, tax_rate: 15 });
+        this.forms.po.lines.push({ material: '', uom: 'Unit', quantity: 1, unit_price: 0, discount_rate: 0, tax_rate: 14 });
     },
     removePOLine(index) {
         if (this.forms.po.lines && this.forms.po.lines.length > 1) {
@@ -54,7 +54,7 @@ export const procurementMethods = {
         if (mat) {
             line.unit_price = mat.standard_price || mat.sales_price || 0;
             line.uom = mat.base_uom || 'Unit';
-            line.tax_rate = mat.tax_rate !== undefined ? mat.tax_rate : 15;
+            line.tax_rate = mat.tax_rate !== undefined ? mat.tax_rate : 14;
         }
     },
 

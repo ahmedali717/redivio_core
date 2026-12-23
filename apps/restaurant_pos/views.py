@@ -312,6 +312,31 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             terminal_id=terminal_id,
             is_closed=False
         )
+        # ERP-133: Post POS opening cash transfer (Dr 1113 POS Till Cash / Cr 1111 Main Cashbox)
+        if opening_balance > 0:
+            try:
+                from decimal import Decimal
+                from apps.accounting.models import Account, GLEntry
+                till_acc = Account.objects.filter(opco_id=opco_id, account_number='1113', is_group=False).first()
+                main_cash = Account.objects.filter(opco_id=opco_id, account_number='1111', is_group=False).first()
+                if till_acc and main_cash and till_acc.id != main_cash.id:
+                    open_amt = Decimal(str(opening_balance)).quantize(Decimal('0.01'))
+                    v_no = f"POS-OPEN-{session.id}"
+                    posting_date = timezone.now().date()
+                    GLEntry.objects.create(
+                        opco_id=opco_id, posting_date=posting_date, account=till_acc,
+                        debit=open_amt, credit=Decimal('0'),
+                        voucher_type='POSSessionOpen', voucher_no=v_no,
+                        remarks=f"POS Shift #{session.id} Opening Float"
+                    )
+                    GLEntry.objects.create(
+                        opco_id=opco_id, posting_date=posting_date, account=main_cash,
+                        debit=Decimal('0'), credit=open_amt,
+                        voucher_type='POSSessionOpen', voucher_no=v_no,
+                        remarks=f"POS Shift #{session.id} Opening Float"
+                    )
+            except Exception as open_gl_err:
+                print(f"[POS Opening Float GL Warning] {open_gl_err}")
         from .serializers import POSSessionSerializer
         return Response(POSSessionSerializer(session).data)
 
@@ -327,6 +352,11 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         # Allow processing payment for unpaid orders (draft, inprogress, done)
         if order.status in ['paid', 'refunded', 'cancelled']:
             return Response({'error': 'Order already processed'}, status=status.HTTP_400_BAD_REQUEST)
+        # ERP-123: Reject payment on closed shift or empty order
+        if order.session and order.session.is_closed:
+            return Response({'error': 'Cannot process payment on a closed POS shift. / لا يمكن الدفع على وردية مغلقة.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not order.lines.exists():
+            return Response({'error': 'Cannot process payment for an order with no items. / لا يمكن الدفع لطلب بدون أصناف.'}, status=status.HTTP_400_BAD_REQUEST)
         
         # Allow updating payment method from request
         payment_method = request.data.get('payment_method')
@@ -338,6 +368,12 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         customer_phone = request.data.get('customer_phone')
         customer_address = request.data.get('customer_address')
         delivery_notes = request.data.get('delivery_notes')
+        # ERP-137: Validate delivery phone number
+        if customer_phone:
+            import re
+            digits_only = re.sub(r'[^0-9]', '', str(customer_phone))
+            if len(digits_only) < 7 or re.search(r'[A-Za-z\u0621-\u064A]', str(customer_phone)):
+                return Response({'error': 'Invalid delivery phone number. Please enter digits only (at least 7 digits).'}, status=status.HTTP_400_BAD_REQUEST)
         if customer_name:
             order.customer_name = customer_name
         if customer_phone:
@@ -362,13 +398,20 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             if not GLEntry.objects.filter(opco=order.opco, voucher_type='POSOrder', voucher_no=voucher_no).exists():
                 total_amt = Decimal(str(order.total_amount or 0))
                 if total_amt > 0:
-                    is_cash = (order.payment_method or 'cash').lower() == 'cash'
-                    if is_cash:
+                    pm = (order.payment_method or 'cash').lower()
+                    if pm == 'cash':
                         debit_acc = (
                             Account.objects.filter(opco=order.opco, account_number='1113', is_group=False).first()
                             or Account.objects.filter(opco=order.opco, account_number='1111', is_group=False).first()
                             or Account.objects.filter(opco=order.opco, account_type='CASH', is_group=False).first()
                             or Account.objects.filter(opco=order.opco, account_type__in=['CASH', 'BANK'], is_group=False).first()
+                        )
+                    elif pm == 'credit':
+                        # ERP-129: Credit POS sales debit Accounts Receivable (1131), never Main Bank (1121)
+                        debit_acc = (
+                            Account.objects.filter(opco=order.opco, account_number='1131', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_type='RECEIVABLE', is_group=False).first()
+                            or Account.objects.filter(opco=order.opco, account_number='1121', is_group=False).first()
                         )
                     else:
                         debit_acc = (
@@ -1136,15 +1179,18 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         cash_sales = orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         instapay_sales = orders.filter(payment_method='instapay').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         credit_sales = orders.filter(payment_method='credit').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        # ERP-124: Include Cash In transactions in expected_cash preview
+        cash_in = POSCashTransaction.objects.filter(session=session, type='IN').aggregate(Sum('amount'))['amount__sum'] or 0
         
         return Response({
             'opening_balance': session.opening_balance,
             'total_sales': total_sales,
             'cash_sales': cash_sales,
+            'cash_in': cash_in,
             'instapay_sales': instapay_sales,
             'credit_sales': credit_sales,
             'total_expenses': session.total_expenses,
-            'expected_cash': float(session.opening_balance) + float(cash_sales) - float(session.total_expenses),
+            'expected_cash': float(session.opening_balance) + float(cash_sales) + float(cash_in) - float(session.total_expenses),
             'cashier': session.cashier_name
         })
 
@@ -1186,12 +1232,12 @@ class POSOrderViewSet(viewsets.ModelViewSet):
 
         from django.db.models import Sum
 
-        # ✋ منع إغلاق الوردية إذا كان هناك أوردر مفتوح (مسودة أو قيد التحضير)
+        # ✋ منع إغلاق الوردية إذا كان هناك أوردر مفتوح (مسودة أو قيد التحضير) (ERP-139 bilingual)
         open_orders = POSOrder.objects.filter(session=session, status__in=['draft', 'inprogress'])
         if open_orders.exists():
             open_count = open_orders.count()
             return Response(
-                {'error': f'لا يمكن إغلاق الوردية! يوجد {open_count} طلب مفتوح لم يتم تسويته بعد. يرجى إتمام أو إلغاء جميع الطلبات المفتوحة قبل إغلاق الوردية.'},
+                {'error': f'Cannot close shift: there are {open_count} open order(s) not yet settled. Please complete or cancel them first. / لا يمكن إغلاق الوردية! يوجد {open_count} طلب مفتوح لم يتم تسويته بعد.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
@@ -1314,12 +1360,19 @@ class RestaurantTableViewSet(viewsets.ModelViewSet):
     def assign_order(self, request, pk=None):
         table = self.get_object()
         order_id = request.data.get('order_id')
-        current_guests = request.data.get('current_guests', 0)
+        try:
+            current_guests = int(request.data.get('current_guests', 1) or 1)
+        except (ValueError, TypeError):
+            return Response({'error': 'Invalid guest count.'}, status=status.HTTP_400_BAD_REQUEST)
+        # ERP-137: Enforce table capacity on server
+        if current_guests <= 0:
+            return Response({'error': 'Guest count must be at least 1.'}, status=status.HTTP_400_BAD_REQUEST)
+        if table.capacity and current_guests > table.capacity:
+            return Response({'error': f'Guest count ({current_guests}) exceeds table capacity ({table.capacity}).'}, status=status.HTTP_400_BAD_REQUEST)
         table.status = 'occupied'
         if order_id:
             table.active_order_id = int(order_id)
-        if current_guests:
-            table.current_guests = int(current_guests)
+        table.current_guests = current_guests
         table.save()
         return Response({'success': True})
 

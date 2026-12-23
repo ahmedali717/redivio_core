@@ -77,6 +77,16 @@ class CustomerViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             )
         return queryset
 
+    def destroy(self, request, *args, **kwargs):
+        customer = self.get_object()
+        # ERP-135: Return clear 400 instead of 500 when deleting an in-use customer
+        if customer.sales_orders.exists() or customer.invoices.exists() or customer.returns.exists():
+            return Response(
+                {'error': f"Cannot delete customer '{customer.name}' because they have existing orders, invoices, or returns."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
 class SalesOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     queryset = SalesOrder.objects.select_related('customer', 'opco').prefetch_related('lines__material', 'invoices', 'deliveries').order_by('-created_at')
     serializer_class = SalesOrderSerializer
@@ -390,6 +400,18 @@ class SalesReturnViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user if self.request.user.is_authenticated else None)
+
+    def perform_update(self, serializer):
+        old_status = self.get_object().status
+        new_status = serializer.validated_data.get('status', old_status)
+        if old_status != 'COMPLETED' and new_status == 'COMPLETED':
+            instance = serializer.save(status=old_status)
+            from apps.wms.models import StorageBin
+            default_bin = StorageBin.objects.filter(plant__opco=instance.opco, is_active=True).first()
+            if default_bin:
+                instance.process_return(default_bin)
+        else:
+            serializer.save()
 
     @action(detail=True, methods=['post'])
     def process_return(self, request, pk=None):

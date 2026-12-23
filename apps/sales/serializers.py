@@ -7,12 +7,25 @@ class CustomerSerializer(serializers.ModelSerializer):
         model = Customer
         fields = '__all__'
 
+    def validate(self, attrs):
+        # ERP-135: Reject duplicate customer codes within the same company
+        code = (attrs.get('code') or '').strip()
+        opco = attrs.get('opco') or getattr(self.instance, 'opco', None)
+        if code and opco:
+            qs = Customer.objects.filter(opco=opco, code__iexact=code)
+            if self.instance:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError({'code': f"Customer code '{code}' already exists in this company."})
+        return attrs
+
 class SalesOrderLineSerializer(serializers.ModelSerializer):
     material_name = serializers.ReadOnlyField(source='material.name')
     material_sku = serializers.ReadOnlyField(source='material.sku')
     quantity = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=decimal.Decimal('0.001'))
     unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=decimal.Decimal('0.00'))
     discount_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=decimal.Decimal('0.00'), max_value=decimal.Decimal('100.00'), required=False, default=0)
+    tax_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=decimal.Decimal('0.00'), max_value=decimal.Decimal('100.00'), required=False, default=14)
     price = serializers.DecimalField(source='unit_price', max_digits=10, decimal_places=2, read_only=True)
     
     class Meta:
@@ -61,6 +74,43 @@ class StockDeliverySerializer(serializers.ModelSerializer):
             'so': {'required': False, 'allow_null': True},
         }
 
+    def validate(self, data):
+        from django.db.models import Sum
+        from apps.wms.models import StockQuant
+        items = data.get('items') or []
+        if not items:
+            raise serializers.ValidationError({'items': 'At least one delivery item is required.'})
+        so = data.get('so')
+        if so and so.status != 'CONFIRMED':
+            raise serializers.ValidationError({'so': f"Cannot deliver Sales Order {so.so_number} with status '{so.status}'. Order must be CONFIRMED."})
+        opco = data.get('opco') or (so.opco if so else None)
+        for item in items:
+            qty = decimal.Decimal(str(item.get('quantity') or 0))
+            if qty <= 0:
+                raise serializers.ValidationError({'items': 'Delivery quantity must be greater than zero.'})
+            mat = item.get('material')
+            mat_id = mat.id if mat else item.get('material_id')
+            if not mat_id:
+                raise serializers.ValidationError({'items': 'Material is required for every delivery line.'})
+            if so:
+                so_line = SalesOrderLine.objects.filter(so=so, material_id=mat_id).first()
+                if not so_line:
+                    raise serializers.ValidationError({'items': 'Item is not on this Sales Order.'})
+                remaining = decimal.Decimal(str(so_line.quantity)) - decimal.Decimal(str(so_line.shipped_quantity))
+                if qty > remaining:
+                    raise serializers.ValidationError({'items': f'Delivery quantity ({qty}) exceeds remaining ordered quantity ({remaining}).'})
+            sb = item.get('storage_bin')
+            if sb:
+                sq = StockQuant.objects.filter(material_id=mat_id, storage_bin=sb).first()
+                avail = decimal.Decimal(str(sq.quantity)) if sq else decimal.Decimal('0')
+                if qty > avail:
+                    raise serializers.ValidationError({'items': f'Insufficient stock in bin {sb.code}: available {avail}, requested {qty}.'})
+            elif opco:
+                avail = StockQuant.objects.filter(opco=opco, material_id=mat_id).aggregate(t=Sum('quantity'))['t'] or decimal.Decimal('0')
+                if qty > decimal.Decimal(str(avail)):
+                    raise serializers.ValidationError({'items': f'Insufficient stock available ({avail}) for requested delivery ({qty}).'})
+        return data
+
     def create(self, validated_data):
         items_data = validated_data.pop('items')
         manual_contact = validated_data.pop('manual_contact_name', None)
@@ -68,6 +118,7 @@ class StockDeliverySerializer(serializers.ModelSerializer):
         
         from django.apps import apps
         StockMove = apps.get_model('wms', 'StockMove')
+        total_cogs = decimal.Decimal('0.00')
         
         for item in items_data:
             material_id = item.pop('material_id', None)
@@ -105,6 +156,8 @@ class StockDeliverySerializer(serializers.ModelSerializer):
                 reference=f"DN: {delivery.delivery_number}",
                 vendor_name=manual_contact or (delivery.so.customer.name if delivery.so else "")
             )
+            unit_cost = decimal.Decimal(str(getattr(item['material'], 'standard_price', 0) or 0))
+            total_cogs += (unit_cost * decimal.Decimal(str(item['quantity']))).quantize(decimal.Decimal('0.01'))
             
         if delivery.so:
             so = delivery.so
@@ -112,6 +165,21 @@ class StockDeliverySerializer(serializers.ModelSerializer):
             if lines and all(l.shipped_quantity >= l.quantity for l in lines):
                 so.status = 'SHIPPED'
             so.save()
+
+        # ERP-127: Post COGS & Stock in Hand reduction to General Ledger on delivery
+        if total_cogs > 0:
+            try:
+                import datetime
+                from apps.accounting.models import Account, GLEntry
+                if not GLEntry.objects.filter(opco=delivery.opco, voucher_type='StockDelivery', voucher_no=delivery.delivery_number).exists():
+                    cogs_acc = Account.objects.filter(opco=delivery.opco, account_number='5110', is_group=False).first() or Account.objects.filter(opco=delivery.opco, account_type='COST_OF_GOODS_SOLD', is_group=False).first()
+                    inv_acc = Account.objects.filter(opco=delivery.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=delivery.opco, account_type='STOCK', is_group=False).first()
+                    if cogs_acc and inv_acc:
+                        posting_date = datetime.date.today()
+                        GLEntry.objects.create(opco=delivery.opco, posting_date=posting_date, account=cogs_acc, debit=total_cogs, credit=decimal.Decimal('0'), voucher_type='StockDelivery', voucher_no=delivery.delivery_number, remarks=f"COGS for Delivery {delivery.delivery_number}")
+                        GLEntry.objects.create(opco=delivery.opco, posting_date=posting_date, account=inv_acc, debit=decimal.Decimal('0'), credit=total_cogs, voucher_type='StockDelivery', voucher_no=delivery.delivery_number, remarks=f"Inventory Deduction for Delivery {delivery.delivery_number}")
+            except Exception:
+                pass
         return delivery
 
 class SalesInvoiceSerializer(serializers.ModelSerializer):
@@ -160,6 +228,12 @@ class SalesOrderSerializer(serializers.ModelSerializer):
 
     def get_invoices_count(self, obj):
         return obj.invoices.count()
+
+    def validate(self, attrs):
+        # ERP-128: Cannot create a new SO directly as SHIPPED/DELIVERED without a delivery
+        if self.instance is None and attrs.get('status') in ['SHIPPED', 'DELIVERED']:
+            raise serializers.ValidationError({'status': 'A new Sales Order cannot be created as SHIPPED without a stock delivery.'})
+        return attrs
 
     def create(self, validated_data):
         lines_data = validated_data.pop('lines', [])

@@ -147,7 +147,7 @@ class StockMoveItemSerializer(serializers.ModelSerializer):
         fields = ['material_id', 'quantity', 'unit_cost', 'sales_price']
 
 class StockMoveSerializer(serializers.ModelSerializer):
-    items = StockMoveItemSerializer(many=True, write_only=True)
+    items = StockMoveItemSerializer(many=True, write_only=True, required=False)
     
     material_name = serializers.CharField(source='material.name', read_only=True)
     source_loc = serializers.SerializerMethodField()
@@ -218,24 +218,64 @@ class StockMoveSerializer(serializers.ModelSerializer):
                 pass
         return None
 
+    def validate(self, attrs):
+        from decimal import Decimal
+        items = attrs.get('items')
+        move_type = attrs.get('move_type') or 'IN'
+        source_bin = attrs.get('source_bin')
+        if items is not None:
+            if not items:
+                raise serializers.ValidationError({'items': 'At least one item is required.'})
+            for item in items:
+                qty = Decimal(str(item.get('quantity') or 0))
+                if qty <= 0:
+                    raise serializers.ValidationError({'items': 'Quantity must be greater than zero.'})
+                if move_type in ('OUT', 'INTERNAL') and source_bin:
+                    sq = StockQuant.objects.filter(material_id=item['material_id'], storage_bin=source_bin).first()
+                    avail = Decimal(str(sq.quantity)) if sq else Decimal('0')
+                    if qty > avail:
+                        raise serializers.ValidationError({'items': f'Insufficient stock in bin {source_bin.code}: available {avail}, requested {qty}.'})
+        else:
+            qty = Decimal(str(attrs.get('quantity') or 0))
+            if qty <= 0:
+                raise serializers.ValidationError({'quantity': 'Quantity must be greater than zero.'})
+        return attrs
+
     def create(self, validated_data):
-        """تصحيح: يجب أن تكون الدالة داخل الكلاس وبإزاحة صحيحة"""
-        items_data = validated_data.pop('items')
-        
-        # استبعاد receipt_type إذا كان غير موجود في الموديل الفعلي لمنع أخطاء الـ create
+        """تصحيح: يجب أن تكون الدالة داخل الكلاس وبإزاحة صحيحة (ERP-115)"""
+        items_data = validated_data.pop('items', None)
         receipt_type = validated_data.pop('receipt_type', None)
-        
+
+        opco = validated_data.get('opco')
+        if not opco:
+            req = self.context.get('request')
+            opco_id = None
+            if req:
+                opco_id = req.data.get('opco') or req.query_params.get('opco') or req.session.get('active_opco_id')
+            if opco_id:
+                from apps.core.models import OpCo
+                opco = OpCo.objects.filter(id=opco_id).first()
+
         common_info = {
-            'move_type': validated_data.get('move_type'),
-            'reference': validated_data.get('reference', 'MANUAL'),
-            'vendor_name': validated_data.get('vendor_name', ""),
-            'customer_name': validated_data.get('customer_name', ""),
-            'payment_term': validated_data.get('payment_term', "CASH"),
-            'payment_method': validated_data.get('payment_method', "CASH"),
-            'opco': validated_data.get('opco'),
+            'move_type': validated_data.get('move_type') or 'IN',
+            'reference': validated_data.get('reference') or 'MANUAL',
+            'vendor_name': validated_data.get('vendor_name') or '',
+            'payment_term': validated_data.get('payment_term') or 'CASH',
+            'payment_method': validated_data.get('payment_method') or 'CASH',
+            'receipt_type': receipt_type,
+            'opco': opco,
             'dest_bin': validated_data.get('dest_bin'),
             'source_bin': validated_data.get('source_bin'),
         }
+
+        if not items_data:
+            return StockMove.objects.create(
+                material=validated_data.get('material'),
+                quantity=validated_data.get('quantity'),
+                unit_cost=validated_data.get('unit_cost', 0),
+                sales_price=validated_data.get('sales_price', 0),
+                **common_info
+            )
 
         last_move = None
         for item in items_data:
@@ -246,7 +286,7 @@ class StockMoveSerializer(serializers.ModelSerializer):
                 sales_price=item.get('sales_price', 0),
                 **common_info
             )
-        
+
         return last_move
 
 
@@ -286,4 +326,18 @@ class StockScrapSerializer(serializers.ModelSerializer):
     class Meta:
         model = StockScrap
         fields = ['id', 'opco', 'scrap_number', 'storage_bin', 'storage_bin_code', 'material', 'material_name', 'quantity', 'unit_cost', 'total_cost', 'reason', 'notes', 'date']
-        read_only_fields = ['id', 'scrap_number', 'total_cost', 'date']
+        read_only_fields = ['id', 'scrap_number', 'total_cost', 'date']
+
+    def validate(self, attrs):
+        from decimal import Decimal
+        qty = Decimal(str(attrs.get('quantity') or 0))
+        if qty <= 0:
+            raise serializers.ValidationError({'quantity': 'Scrap quantity must be greater than zero.'})
+        mat = attrs.get('material')
+        sb = attrs.get('storage_bin')
+        if mat and sb:
+            sq = StockQuant.objects.filter(material=mat, storage_bin=sb).first()
+            avail = Decimal(str(sq.quantity)) if sq else Decimal('0')
+            if qty > avail:
+                raise serializers.ValidationError({'quantity': f'Cannot scrap {qty}: only {avail} available in bin {sb.code}.'})
+        return attrs

@@ -82,6 +82,37 @@ class JournalEntrySerializer(serializers.ModelSerializer):
             data['lines'] = cleaned_lines
         return super().to_internal_value(data)
 
+    def validate(self, data):
+        # ERP-126: Block editing submitted journal entries & validate all lines
+        if self.instance is not None and (self.instance.status == 'SUBMITTED' or self.instance.docstatus == 1):
+            raise serializers.ValidationError({'status': 'Submitted journal entries cannot be edited. Cancel or reverse instead.'})
+
+        req = self.context.get('request')
+        lines_data = req.data.get('lines') if req else data.get('lines')
+        if self.instance is None and (not lines_data or not isinstance(lines_data, list) or len(lines_data) < 2):
+            raise serializers.ValidationError({'lines': 'Journal entry must contain at least 2 lines.'})
+        if lines_data is not None:
+            if not isinstance(lines_data, list) or len(lines_data) < 2:
+                raise serializers.ValidationError({'lines': 'Journal entry must contain at least 2 lines.'})
+            for idx, line in enumerate(lines_data):
+                debit = decimal.Decimal(str(line.get('debit') or 0))
+                credit = decimal.Decimal(str(line.get('credit') or 0))
+                if debit < 0 or credit < 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Debit and credit amounts cannot be negative.'})
+                if debit > 0 and credit > 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: A line cannot have both debit and credit values.'})
+                if debit == 0 and credit == 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Either debit or credit must be greater than zero.'})
+                acc_id = line.get('account')
+                if not acc_id:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Account is required.'})
+                acc = Account.objects.filter(id=acc_id).first()
+                if not acc:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Invalid account.'})
+                if acc.is_group:
+                    raise serializers.ValidationError({'lines': f"Line #{idx+1}: Cannot post to group account '{acc.account_number} - {acc.account_name}'."})
+        return data
+
     def create(self, validated_data):
         lines_data = self.context.get('request').data.get('lines', []) if self.context.get('request') else []
         if 'lines' in validated_data:
@@ -199,6 +230,32 @@ class PurchaseInvoiceSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['invoice_number', 'paid_amount']
 
+    def validate(self, data):
+        # ERP-125: Strict purchase bill validation
+        subtotal = decimal.Decimal(str(data.get('subtotal') if data.get('subtotal') is not None else getattr(self.instance, 'subtotal', 0) or 0))
+        discount = decimal.Decimal(str(data.get('discount_amount') if data.get('discount_amount') is not None else getattr(self.instance, 'discount_amount', 0) or 0))
+        tax = decimal.Decimal(str(data.get('tax_amount') if data.get('tax_amount') is not None else getattr(self.instance, 'tax_amount', 0) or 0))
+        grand = decimal.Decimal(str(data.get('grand_total') if data.get('grand_total') is not None else getattr(self.instance, 'grand_total', 0) or 0))
+
+        if subtotal <= 0:
+            raise serializers.ValidationError({'subtotal': 'Subtotal must be greater than zero.'})
+        if discount < 0 or tax < 0 or grand <= 0:
+            raise serializers.ValidationError({'grand_total': 'Bill amounts cannot be negative or zero.'})
+        expected = (subtotal - discount + tax).quantize(decimal.Decimal('0.01'))
+        if abs(grand - expected) > decimal.Decimal('0.05'):
+            raise serializers.ValidationError({'grand_total': f'Grand total ({grand}) does not match subtotal - discount + tax ({expected}).'})
+
+        posting_date = data.get('posting_date') or getattr(self.instance, 'posting_date', None)
+        due_date = data.get('due_date') or getattr(self.instance, 'due_date', None)
+        if posting_date and due_date and due_date < posting_date:
+            raise serializers.ValidationError({'due_date': 'Due date cannot be earlier than the bill date.'})
+
+        po = data.get('purchase_order')
+        if self.instance is None and po:
+            if PurchaseInvoice.objects.filter(purchase_order=po).exclude(status='CANCELLED').exists():
+                raise serializers.ValidationError({'purchase_order': f'Purchase Order {po.po_number} has already been billed.'})
+        return data
+
     def get_items(self, obj):
         if obj.extra_data and isinstance(obj.extra_data, dict) and 'items' in obj.extra_data:
             return obj.extra_data['items']
@@ -267,12 +324,42 @@ class PaymentEntrySerializer(serializers.ModelSerializer):
         read_only_fields = ['entry_number', 'docstatus']
 
     def validate(self, data):
+        import datetime
         paid_from = data.get('paid_from_account')
         paid_to = data.get('paid_to_account')
         amount = data.get('paid_amount')
+        posting_date = data.get('posting_date')
 
         if amount is not None and amount <= 0:
             raise serializers.ValidationError({"paid_amount": "Payment amount must be greater than zero. / مبلغ السند يجب أن يكون أكبر من الصفر."})
         if paid_from and paid_to and paid_from == paid_to:
             raise serializers.ValidationError({"paid_to_account": "The receiving account cannot be the same as the paying account. / لا يمكن أن يكون الحساب المستلم هو نفس الحساب المدفوع منه."})
+        # ERP-122: Reject future payment dates
+        if posting_date and posting_date > datetime.date.today():
+            raise serializers.ValidationError({"posting_date": "Payment date cannot be in the future."})
+
+        # ERP-122: Validate against linked Sales Invoice
+        si = data.get('sales_invoice')
+        if si:
+            if si.status in ('PAID', 'CANCELLED'):
+                raise serializers.ValidationError({"sales_invoice": f"Sales Invoice {si.invoice_number} is already {si.status}."})
+            remaining = decimal.Decimal(str(si.total_amount or 0)) - decimal.Decimal(str(si.paid_amount or 0))
+            if amount is not None and decimal.Decimal(str(amount)) > remaining + decimal.Decimal('0.01'):
+                raise serializers.ValidationError({"paid_amount": f"Payment ({amount}) exceeds remaining balance ({remaining:.2f}) on invoice {si.invoice_number}."})
+            party_id = data.get('party_id')
+            if party_id and int(party_id) != si.customer_id:
+                raise serializers.ValidationError({"party_id": "Selected customer does not match the invoice customer."})
+
+        # ERP-122: Validate against linked Purchase Invoice
+        pi = data.get('purchase_invoice')
+        if pi:
+            if pi.status in ('PAID', 'CANCELLED'):
+                raise serializers.ValidationError({"purchase_invoice": f"Purchase Bill {pi.invoice_number} is already {pi.status}."})
+            remaining = decimal.Decimal(str(pi.grand_total or 0)) - decimal.Decimal(str(pi.paid_amount or 0))
+            if amount is not None and decimal.Decimal(str(amount)) > remaining + decimal.Decimal('0.01'):
+                raise serializers.ValidationError({"paid_amount": f"Payment ({amount}) exceeds remaining balance ({remaining:.2f}) on bill {pi.invoice_number}."})
+            party_id = data.get('party_id')
+            if party_id and int(party_id) != pi.vendor_id:
+                raise serializers.ValidationError({"party_id": "Selected vendor does not match the bill vendor."})
+
         return data

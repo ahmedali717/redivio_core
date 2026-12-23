@@ -93,6 +93,20 @@ class PurchaseRequisitionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'requisition_number', 'pr_number', 'date', 'created_at']
 
+    def validate(self, data):
+        lines = self.initial_data.get('lines')
+        if self.instance is None and (not lines or len(lines) == 0):
+            raise serializers.ValidationError({'lines': 'Purchase Requisition must have at least one line.'})
+        if lines:
+            for idx, ln in enumerate(lines):
+                try:
+                    qty = float(ln.get('quantity') or 0)
+                except (ValueError, TypeError):
+                    qty = 0
+                if qty <= 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1} quantity must be greater than zero.'})
+        return data
+
     def create(self, validated_data):
         lines_data = validated_data.pop('lines', [])
         pr = PurchaseRequisition.objects.create(**validated_data)
@@ -174,6 +188,21 @@ class SupplierQuotationSerializer(serializers.ModelSerializer):
         model = SupplierQuotation
         fields = ['id', 'opco', 'quotation_number', 'rfq', 'vendor', 'vendor_name', 'date', 'valid_until', 'delivery_lead_time_days', 'payment_terms', 'total_amount', 'notes', 'attachment', 'lines']
         read_only_fields = ['id', 'quotation_number', 'date']
+
+    def validate(self, data):
+        total = data.get('total_amount')
+        if total is not None and float(total) < 0:
+            raise serializers.ValidationError({'total_amount': 'Quotation total cannot be negative.'})
+        lines = data.get('lines') or self.initial_data.get('lines') or []
+        if isinstance(lines, list):
+            for idx, ln in enumerate(lines):
+                if not isinstance(ln, dict):
+                    continue
+                if float(ln.get('quantity') or 0) <= 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1} quantity must be greater than zero.'})
+                if float(ln.get('unit_price') or 0) < 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1} unit price cannot be negative.'})
+        return data
 
     def to_internal_value(self, data):
         if hasattr(data, '_mutable'):
@@ -276,6 +305,13 @@ class StockReceiptSerializer(serializers.ModelSerializer):
         }
 
     def validate(self, data):
+        items = data.get('items') or []
+        if not items:
+            raise serializers.ValidationError({'items': 'At least one receipt item is required.'})
+        for item in items:
+            qty_check = decimal.Decimal(str(item.get('quantity') or 0))
+            if qty_check <= 0:
+                raise serializers.ValidationError({'items': 'Receipt quantity must be greater than zero.'})
         po = data.get('po')
         if not po:
             return data
@@ -345,6 +381,27 @@ class StockReceiptSerializer(serializers.ModelSerializer):
                 reference=f"GRN: {receipt.receipt_number}",
                 vendor_name=manual_contact or (receipt.po.vendor.name if receipt.po else "")
             )
+
+        # ERP-127: Post Stock Receipt to General Ledger (Dr Stock in Hand / Cr Stock Received Not Billed)
+        try:
+            import datetime
+            from apps.accounting.models import Account, GLEntry
+            total_val = sum(
+                (decimal.Decimal(str(it.get('quantity') or 0)) * decimal.Decimal(str(
+                    (PurchaseOrderLine.objects.filter(po=receipt.po, material=it['material']).values_list('unit_price', flat=True).first() if receipt.po else it.get('unit_cost'))
+                    or getattr(it['material'], 'standard_price', 0) or 0
+                )) for it in items_data),
+                decimal.Decimal('0.00')
+            ).quantize(decimal.Decimal('0.01'))
+            if total_val > 0 and not GLEntry.objects.filter(opco=receipt.opco, voucher_type='StockReceipt', voucher_no=receipt.receipt_number).exists():
+                inv_acc = Account.objects.filter(opco=receipt.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=receipt.opco, account_type='STOCK', is_group=False).first()
+                srnb_acc = Account.objects.filter(opco=receipt.opco, account_number='2131', is_group=False).first() or Account.objects.filter(opco=receipt.opco, account_type='PAYABLE', is_group=False).first()
+                if inv_acc and srnb_acc:
+                    posting_date = datetime.date.today()
+                    GLEntry.objects.create(opco=receipt.opco, posting_date=posting_date, account=inv_acc, debit=total_val, credit=decimal.Decimal('0'), voucher_type='StockReceipt', voucher_no=receipt.receipt_number, remarks=f"Stock Receipt {receipt.receipt_number}")
+                    GLEntry.objects.create(opco=receipt.opco, posting_date=posting_date, account=srnb_acc, debit=decimal.Decimal('0'), credit=total_val, voucher_type='StockReceipt', voucher_no=receipt.receipt_number, remarks=f"Stock Received Not Billed {receipt.receipt_number}")
+        except Exception:
+            pass
             
         return receipt
 
@@ -372,16 +429,31 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         return obj.receipts.count()
 
     def validate(self, data):
+        # ERP-128: Cannot create a new PO directly as RECEIVED without a stock receipt
+        if self.instance is None and data.get('status') in ['RECEIVED', 'PARTIAL_RECEIVED']:
+            raise serializers.ValidationError({'status': 'A new Purchase Order cannot be created as RECEIVED without a stock receipt.'})
+        # ERP-120: Cannot revert a received PO back to DRAFT
+        if self.instance is not None:
+            if self.instance.status in ['RECEIVED', 'PARTIAL_RECEIVED'] and data.get('status') in ['DRAFT', 'draft']:
+                raise serializers.ValidationError({'status': 'Cannot revert a received Purchase Order back to DRAFT.'})
+        # ERP-134: Validate header tax_rate (0..100)
+        hdr_tax = data.get('tax_rate')
+        if hdr_tax is not None and (float(hdr_tax) < 0 or float(hdr_tax) > 100):
+            raise serializers.ValidationError({'tax_rate': 'VAT rate must be between 0% and 100%.'})
         lines = self.initial_data.get('lines', [])
         if self.instance is None and (not lines or len(lines) == 0):
-            raise serializers.ValidationError({"lines": "يجب إضافة صنف واحد على الأقل في أمر الشراء."})
+            raise serializers.ValidationError({"lines": "Purchase Order must have at least one line. / يجب إضافة صنف واحد على الأقل في أمر الشراء."})
         for idx, line in enumerate(lines):
             try:
                 qty = float(line.get('quantity') or 0)
             except (ValueError, TypeError):
                 qty = 0
             if qty <= 0:
-                raise serializers.ValidationError({"lines": f"الكمية في السطر #{idx+1} يجب أن تكون أكبر من الصفر."})
+                raise serializers.ValidationError({"lines": f"Line #{idx+1} quantity must be greater than zero."})
+            if line.get('tax_rate') is not None:
+                tr = float(line.get('tax_rate'))
+                if tr < 0 or tr > 100:
+                    raise serializers.ValidationError({"lines": f"Line #{idx+1} VAT rate must be between 0% and 100%."})
         return data
 
     def create(self, validated_data):

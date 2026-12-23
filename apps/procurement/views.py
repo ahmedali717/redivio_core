@@ -249,6 +249,16 @@ class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             ).distinct()
         return qs
 
+    def destroy(self, request, *args, **kwargs):
+        po = self.get_object()
+        # ERP-120: Block deleting POs that have receipts or received quantities
+        if po.status in ['PARTIAL_RECEIVED', 'RECEIVED'] or po.receipts.exists() or po.lines.filter(received_quantity__gt=0).exists():
+            return Response(
+                {'error': f"Cannot delete Purchase Order {po.po_number} because stock has already been received against it."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
         po = self.get_object()
@@ -325,6 +335,17 @@ class PurchaseReturnViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user if self.request.user.is_authenticated else None)
+
+    def perform_update(self, serializer):
+        old_status = self.get_object().status
+        new_status = serializer.validated_data.get('status', old_status)
+        if old_status != 'COMPLETED' and new_status == 'COMPLETED':
+            instance = serializer.save(status=old_status)
+            default_bin = StorageBin.objects.filter(plant__opco=instance.opco, is_active=True).first()
+            if default_bin:
+                instance.process_return(default_bin)
+        else:
+            serializer.save()
 
     @action(detail=True, methods=['post'])
     def process_return(self, request, pk=None):
