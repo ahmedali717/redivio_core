@@ -77,7 +77,18 @@ export const routerComputed = {
             return [home, { label: ar ? 'المقاولات والمشاريع' : 'Contracting', view: 'contracting_module', tab: 'dashboard' }, { label: cTabs[tabKey] || tabKey, view: 'contracting_module', tab: tabKey }];
         }
         if (this.view === 'restaurant_pos_module') {
-            return [home, { label: 'POS', view: 'restaurant_pos_module', tab: 'cashier' }];
+            const pTabs = {
+                cashier: ar ? 'شاشة الكاشير' : 'Cashier Terminal',
+                dashboard: ar ? 'لوحة المبيعات' : 'POS Dashboard',
+                orders: ar ? 'سجل الطلبات' : 'Orders History',
+                floor_layout: ar ? 'الصالات والطاولات' : 'Floors & Tables',
+                kitchen: ar ? 'شاشة المطبخ (KDS)' : 'Kitchen (KDS)',
+                settings: ar ? 'إعدادات نقاط البيع' : 'POS Settings',
+                items: ar ? 'الأصناف' : 'Items',
+                recipes: ar ? 'الوصفات' : 'Recipes'
+            };
+            const pKey = this.posTab || 'cashier';
+            return [home, { label: ar ? 'نقاط البيع · POS' : 'Point of Sale', view: 'restaurant_pos_module', tab: 'cashier' }, { label: pTabs[pKey] || pKey, view: 'restaurant_pos_module', tab: pKey }];
         }
         if (this.view === 'ecommerce_module') {
             const tabs = {
