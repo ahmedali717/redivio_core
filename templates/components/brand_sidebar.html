@@ -4,6 +4,7 @@
 <aside class="brand-sidebar flex flex-col select-none h-[calc(100vh-4rem)] sticky top-16 z-30 transition-[width] duration-200 ease-out overflow-hidden"
        @mouseenter="onBrandSidebarEnter()"
        @mouseleave="onBrandSidebarLeave()"
+       @mousedown="if (brandSidebarHoverTimer) { clearTimeout(brandSidebarHoverTimer); brandSidebarHoverTimer = null; }"
        :class="[
            isArabic ? 'border-l border-r-0' : 'border-r',
            isBrandSidebarOpen ? 'w-64' : 'w-[68px]'
@@ -51,7 +52,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'inventory_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'inventory_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('inventory_module', 'levels')" :class="inventoryTab === 'levels' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الأرصدة والنظرة العامة' : 'Stock Levels' ]]</button>
                 <button type="button" @click="navigateTo('inventory_module', 'items')" :class="inventoryTab === 'items' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'سجل الأصناف' : 'Item Master' ]]</button>
                 <button type="button" @click="navigateTo('inventory_module', 'categories')" :class="inventoryTab === 'categories' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المجموعات المخزنية' : 'Item Groups' ]]</button>
@@ -82,7 +83,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="['procurement_module', 'vendors_list', 'vendor_ledger'].includes(view) && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('procurement_module')" :class="view === 'procurement_module' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'أوامر الشراء والطلبات' : 'Purchase Orders' ]]</button>
                 <button type="button" @click="navigateTo('vendors_list')" :class="view === 'vendors_list' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'الموردين' : 'Vendors' ]]</button>
             </div>
@@ -108,7 +109,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'sales_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'sales_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('sales_module', 'dashboard')" :class="salesTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'نظرة عامة للمبيعات' : 'Sales Overview' ]]</button>
                 <button type="button" @click="navigateTo('sales_module', 'orders')" :class="salesTab === 'orders' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover transition-colors" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'أوامر البيع' : 'Sales Orders' ]]</button>
             </div>
@@ -134,7 +135,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'accounting_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'accounting_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('accounting_module', 'dashboard')" :class="accountingTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المالية' : 'Overview' ]]</button>
                 <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" :class="accountingTab === 'reports' && activeReportTab === 'retail_insights' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">
                     <span class="truncate">[[ isArabic ? 'مالية التجزئة والـ COD' : 'Retail & COD Finance' ]]</span>
@@ -171,7 +172,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'contracting_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'contracting_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('contracting_module', 'dashboard')" :class="contractingTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المشاريع' : 'Overview' ]]</button>
                 <button type="button" @click="navigateTo('contracting_module', 'projects')" :class="contractingTab === 'projects' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'المشاريع' : 'Projects' ]]</button>
                 <button type="button" @click="navigateTo('contracting_module', 'contracts')" :class="contractingTab === 'contracts' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'العقود' : 'Contracts' ]]</button>
@@ -202,7 +203,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'restaurant_pos_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'restaurant_pos_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('restaurant_pos_module', 'cashier')" :class="posTab === 'cashier' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'شاشة الكاشير' : 'Cashier Terminal' ]]</button>
                 <button type="button" @click="navigateTo('restaurant_pos_module', 'dashboard')" :class="posTab === 'dashboard' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'لوحة المبيعات' : 'POS Dashboard' ]]</button>
                 <button type="button" @click="navigateTo('restaurant_pos_module', 'orders')" :class="posTab === 'orders' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'سجل الطلبات' : 'Orders History' ]]</button>
@@ -232,7 +233,7 @@
                     <path d="m6 9 6 6 6-6"/>
                 </svg>
             </button>
-            <div v-if="view === 'ecommerce_module' && !brandSidebarCollapsed" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
+            <div v-if="view === 'ecommerce_module' && isBrandSidebarOpen" class="mt-1 space-y-0.5" :class="isArabic ? 'pr-7' : 'pl-7'">
                 <button type="button" @click="navigateTo('ecommerce_module', 'overview')" :class="ecommerceTab === 'overview' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'نظرة عامة' : 'Overview' ]]</button>
                 <button type="button" @click="navigateTo('ecommerce_module', 'channels')" :class="ecommerceTab === 'channels' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'القنوات والربط' : 'Channels' ]]</button>
                 <button type="button" @click="navigateTo('ecommerce_module', 'mappings')" :class="ecommerceTab === 'mappings' ? 'font-semibold text-[#3360BC]' : 'brand-muted'" class="w-full text-left px-2.5 py-1.5 rounded-md text-xs brand-hover" :style="isArabic ? 'text-align:right' : ''">[[ isArabic ? 'ربط المنتجات' : 'SKU Mapping' ]]</button>
