@@ -1409,9 +1409,11 @@ class POSTerminalViewSet(viewsets.ModelViewSet):
             from apps.core.models import OpCo
             opco = OpCo.objects.filter(id=opco_id).first()
             if opco:
-                mods = [str(m).lower() for m in (getattr(opco, 'purchased_modules', None) or [])]
+                # ERP-45: Check industry & company name (NOT purchased_modules, which always contains 'restaurant_pos_module')
+                ind_l = (getattr(opco, 'industry', '') or '').lower()
                 name_l = (opco.name or '').lower()
-                is_restaurant = any(k in m for m in mods for k in ('restaurant', 'cafe', 'kds', 'fnb')) or any(k in name_l for k in ('restaurant', 'cafe', 'kitchen', 'مطعم', 'كافيه'))
+                combined = f"{ind_l} {name_l}"
+                is_restaurant = any(k in combined for k in ('restaurant', 'cafe', 'coffee', 'kitchen', 'f&b', 'fnb', 'food', 'bakery', 'مطعم', 'كافيه', 'مقهى', 'مخبز'))
                 default_type = "RESTAURANT" if is_restaurant else "RETAIL"
                 POSTerminal.objects.create(
                     opco=opco,

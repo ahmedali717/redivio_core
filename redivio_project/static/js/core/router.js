@@ -66,7 +66,12 @@ export const routerComputed = {
                 loading_notes: ar ? 'إشعارات التحميل' : 'Loading Notes',
                 custody: ar ? 'العهد' : 'Custody',
                 payment_requests: ar ? 'طلبات الصرف' : 'Payment Requests',
-                ipc: ar ? 'المستخلصات' : 'IPCs'
+                ipc: ar ? 'المستخلصات' : 'IPCs',
+                abstracts: ar ? 'المستخلصات' : 'Abstracts',
+                checks: ar ? 'الشيكات' : 'Checks',
+                qs: ar ? 'حصر الكميات' : 'Quantity Survey',
+                boq: ar ? 'المقايسات' : 'BOQ',
+                manufacturing: ar ? 'أوامر الإنتاج' : 'Manufacturing Orders'
             };
             const tabKey = this.contractingTab || 'dashboard';
             return [home, { label: ar ? 'المقاولات والمشاريع' : 'Contracting', view: 'contracting_module', tab: 'dashboard' }, { label: cTabs[tabKey] || tabKey, view: 'contracting_module', tab: tabKey }];
@@ -138,6 +143,7 @@ export const routerMethods = {
             this.fetchMaterialsList();
             this.fetchFloorsAndTables();
             this.fetchPOSDashboard();
+            if (typeof this.fetchOrdersHistory === 'function') this.fetchOrdersHistory();
         } else if (targetView === 'ecommerce_module') {
             this.fetchEcommerceData();
             if (!this.materials_list || !this.materials_list.length) this.fetchMaterialsList();

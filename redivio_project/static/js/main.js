@@ -6262,6 +6262,7 @@ createApp({
                     }
                     if (forceAll || v === 'restaurant_pos_module') {
                         tasks.push(this.fetchPOSTerminals(), this.fetchCompanyUsers(), this.fetchFloorsAndTables(), this.fetchPOSDashboard(), this.fetchSaleGroups());
+                        if (typeof this.fetchOrdersHistory === 'function') tasks.push(this.fetchOrdersHistory());
                     }
                     if (forceAll || v === 'users') {
                         tasks.push(this.fetchCompanyUsers());

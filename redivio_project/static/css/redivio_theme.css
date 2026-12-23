@@ -110,6 +110,10 @@
         button, a, input, select {
             transition: all 0.15s ease-out !important;
         }
+        /* ERP-98: Ensure SweetAlert2 modals (e.g., Quick Add Vendor) always render above full-screen ERP modals */
+        .swal2-container {
+            z-index: 99999 !important;
+        }
         button:active, a:active {
             transform: scale(0.98);
         }

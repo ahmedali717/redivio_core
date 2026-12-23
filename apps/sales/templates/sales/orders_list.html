@@ -392,16 +392,16 @@
                         <span class="mr-1">[[ isArabic ? 'اعتماد' : 'Confirm' ]]</span>
                     </button>
 
-                    <!-- Warehouse Delivery (صرف مخزني) -->
-                    <button v-if="so.status === 'CONFIRMED' || so.status === 'SHIPPED'" @click="startDelivery(so)"
+                    <!-- Warehouse Delivery (صرف مخزني) - ERP-99: hide once SHIPPED -->
+                    <button v-if="so.status === 'CONFIRMED'" @click="startDelivery(so)"
                         :title="isArabic ? 'إنشاء إذن صرف مخزني في المستودع' : 'Dispatch / Delivery'"
                         class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
                         <i class="fas fa-truck-ramp-box text-xs text-blue-500"></i>
                         <span>[[ isArabic ? 'صرف مخزني' : 'Delivery' ]]</span>
                     </button>
 
-                    <!-- Create Invoice (إصدار فاتورة مبيعات) -->
-                    <button v-if="so.status === 'CONFIRMED' || so.status === 'SHIPPED'" @click="generateInvoice(so)"
+                    <!-- Create Invoice (إصدار فاتورة مبيعات) - ERP-99: hide when fully invoiced -->
+                    <button v-if="(so.status === 'CONFIRMED' || so.status === 'SHIPPED') && hasUnbilledLines(so)" @click="generateInvoice(so)"
                         :title="isArabic ? 'إصدار فاتورة مبيعات وترحيلها' : 'Create Sales Invoice'"
                         class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-blue-600/20">
                         <i class="fas fa-file-invoice-dollar text-xs"></i>

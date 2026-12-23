@@ -1029,6 +1029,19 @@ export const posMethods = {
             },
             preConfirm: () => {
                 const method = window._selectedPayMethod || 'cash';
+                // ERP-75: Reject cash payment if cash tendered is less than total due
+                if (method === 'cash') {
+                    const tenderedEl = document.getElementById('pos-cash-tendered');
+                    const tendered = tenderedEl ? parseFloat(tenderedEl.value) : total;
+                    if (isNaN(tendered) || tendered < (total - 0.01)) {
+                        Swal.showValidationMessage(
+                            isAr
+                                ? `المبلغ المستلم (${isNaN(tendered) ? 0 : tendered.toFixed(2)}) أقل من الإجمالي المطلوب (${total.toFixed(2)})!`
+                                : `Cash tendered (${isNaN(tendered) ? '0.00' : tendered.toFixed(2)}) cannot be less than total due (${total.toFixed(2)})!`
+                        );
+                        return false;
+                    }
+                }
                 if (orderType === 'DELIVERY') {
                     const name = document.getElementById('del-name')?.value?.trim();
                     const phone = document.getElementById('del-phone')?.value?.trim();
