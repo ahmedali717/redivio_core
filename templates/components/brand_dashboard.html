@@ -71,6 +71,229 @@
         </div>
     </div>
 
+    <!-- 📊 EXECUTIVE SALES & PERFORMANCE INSIGHTS (Zoho / Daftra Grade) -->
+    <div class="space-y-5">
+        <!-- Section Header + Period Filter -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.12); color: #3360BC;">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                </span>
+                <div>
+                    <h2 class="text-sm font-bold leading-tight">[[ isArabic ? 'تحليلات المبيعات والأداء التنفيذي' : 'Sales & Performance Insights' ]]</h2>
+                    <p class="text-[11px] brand-muted">[[ isArabic ? 'مبيعات موحدة عبر أوامر البيع ونقاط البيع والتجارة الإلكترونية والفروع' : 'Unified revenue across B2B, POS, E-Commerce & branches' ]]</p>
+                </div>
+            </div>
+            <div class="inline-flex items-center gap-1 p-1 rounded-lg border text-[11px] font-semibold"
+                 :class="theme === 'dark' ? 'border-white/10 bg-[#14171D]' : 'border-gray-200 bg-white'">
+                <button v-for="p in [
+                    { k: 'today', ar: 'اليوم', en: 'Today' },
+                    { k: 'this_month', ar: 'هذا الشهر', en: 'This month' },
+                    { k: 'last_30d', ar: 'آخر 30 يوم', en: '30 days' },
+                    { k: 'this_year', ar: 'هذا العام', en: 'This year' },
+                    { k: 'all', ar: 'الكل', en: 'All time' }
+                ]" :key="p.k" type="button" @click="fetchExecutiveInsights(p.k)"
+                        :class="insightsPeriod === p.k ? 'bg-[#3360BC] text-white shadow-xs' : 'brand-muted hover:text-[#3360BC]'"
+                        class="px-2.5 py-1 rounded-md transition-all whitespace-nowrap">
+                    [[ isArabic ? p.ar : p.en ]]
+                </button>
+            </div>
+        </div>
+
+        <!-- Unified Sales Summary Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="brand-surface rounded-xl p-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'إجمالي المبيعات (كل القنوات)' : 'Total unified sales' ]]</span>
+                    <span class="w-2 h-2 rounded-full bg-[#3360BC]"></span>
+                </div>
+                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.total_sales || 0) ]]</p>
+                <span class="text-[11px] brand-muted">[[ executiveInsights.summary?.total_orders || 0 ]] [[ isArabic ? 'عملية بيع' : 'orders' ]]</span>
+            </div>
+            <div class="brand-surface rounded-xl p-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'متوسط قيمة الطلب (AOV)' : 'Average order value' ]]</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </div>
+                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.avg_order_value || 0) ]]</p>
+                <span class="text-[11px] brand-muted">[[ isArabic ? 'لكل عملية بيع' : 'per order' ]]</span>
+            </div>
+            <div class="brand-surface rounded-xl p-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'نسبة التحصيل' : 'Collection rate' ]]</span>
+                    <span class="text-[11px] font-bold text-emerald-600 tabular-nums">[[ (executiveInsights.summary?.collection_rate_pct || 0).toFixed(1) ]]%</span>
+                </div>
+                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.collected_total || 0) ]]</p>
+                <div class="w-full h-1.5 rounded-full mt-2 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                    <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" :style="{ width: Math.min(100, executiveInsights.summary?.collection_rate_pct || 0) + '%' }"></div>
+                </div>
+            </div>
+            <div class="brand-surface rounded-xl p-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'مستحقات قيد التحصيل' : 'Outstanding receivables' ]]</span>
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                </div>
+                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.outstanding_total || 0) ]]</p>
+                <span class="text-[11px] brand-muted">[[ isArabic ? 'فواتير آجلة + COD معلق' : 'Unpaid invoices + pending COD' ]]</span>
+            </div>
+        </div>
+
+        <!-- 6-Month Revenue Trend + Sales by Channel Mix -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 6-Month Sales Trend Bar Chart (7 cols) -->
+            <div class="lg:col-span-7 brand-surface rounded-xl p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold">[[ isArabic ? 'اتجاه المبيعات (آخر 6 أشهر)' : 'Revenue trend (Last 6 months)' ]]</h3>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'إجمالي المبيعات الشهرية عبر كافة القنوات' : 'Monthly revenue across all active channels' ]]</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-[10px] font-semibold brand-muted">
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:#3360BC"></i> B2B</span>
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-emerald-500"></i> POS</span>
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-purple-500"></i> Web</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-6 gap-3 items-end h-40 pt-4">
+                    <div v-for="m in (executiveInsights.monthly_trend || [])" :key="m.key" class="flex flex-col items-center h-full justify-end group">
+                        <span class="text-[10px] font-bold tabular-nums mb-1 opacity-80 group-hover:opacity-100 transition-opacity truncate max-w-full" style="color:#3360BC;">
+                            [[ m.total > 0 ? formatNumber(m.total) : '0' ]]
+                        </span>
+                        <div class="w-full max-w-[38px] rounded-t-lg transition-all duration-500 relative overflow-hidden"
+                             :title="(isArabic ? m.label_ar : m.label_en) + ': ' + formatCurrency(m.total)"
+                             :style="{ height: Math.max(6, m.height_pct || 0) + '%', background: m.total > 0 ? 'linear-gradient(180deg, #3360BC 0%, #5A82D6 100%)' : (theme === 'dark' ? 'rgba(255,255,255,0.08)' : '#E5E7EB') }">
+                        </div>
+                        <span class="text-[11px] font-semibold brand-muted mt-2">[[ isArabic ? m.label_ar : m.label_en ]]</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales by Channel Mix (5 cols) -->
+            <div class="lg:col-span-5 brand-surface rounded-xl p-5 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-bold">[[ isArabic ? 'توزيع المبيعات حسب القناة' : 'Sales by channel' ]]</h3>
+                    <p class="text-[11px] brand-muted mb-4">[[ isArabic ? 'حصة كل قناة بيع من إجمالي الإيرادات' : 'Revenue share & order volume per sales channel' ]]</p>
+                </div>
+                <div class="space-y-4">
+                    <div v-for="ch in (executiveInsights.by_channel || [])" :key="ch.key">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-semibold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: ch.color }"></span>
+                                <span>[[ isArabic ? ch.label_ar : ch.label_en ]]</span>
+                            </span>
+                            <span class="font-bold tabular-nums">[[ formatCurrency(ch.amount) ]]</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                            <div class="h-full rounded-full transition-all duration-500" :style="{ width: Math.min(100, ch.share_pct || 0) + '%', backgroundColor: ch.color }"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] brand-muted mt-1">
+                            <span>[[ ch.orders ]] [[ isArabic ? 'طلب' : 'orders' ]]</span>
+                            <span class="font-bold tabular-nums">[[ (ch.share_pct || 0).toFixed(1) ]]%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🏆 3-Column Leaderboards: Top 5 Items | Top 5 Customers | Top 5 Branches -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 1. Top 5 Best-Selling Items -->
+            <div class="brand-surface rounded-xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold">[[ isArabic ? 'أفضل 5 أصناف مبيعاً' : 'Top 5 items' ]]</h3>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'ماذا بعت أكثر؟ (الكمية والإيراد)' : 'Best-selling products by revenue' ]]</p>
+                    </div>
+                    <button type="button" @click="navigateTo('inventory_module', 'items')" class="text-[11px] font-semibold hover:underline" style="color:#3360BC;">[[ isArabic ? 'الأصناف' : 'Items' ]]</button>
+                </div>
+                <div v-if="!executiveInsights.top_items || executiveInsights.top_items.length === 0" class="flex-1 flex items-center justify-center py-8 text-xs brand-muted">
+                    [[ isArabic ? 'لا توجد مبيعات أصناف في هذه الفترة' : 'No item sales in this period' ]]
+                </div>
+                <div v-else class="space-y-3.5">
+                    <div v-for="(it, idx) in executiveInsights.top_items" :key="idx">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
+                                      :style="idx === 0 ? 'background:#3360BC;color:#fff' : 'background:rgba(51,96,188,0.1);color:#3360BC'">[[ idx + 1 ]]</span>
+                                <div class="min-w-0">
+                                    <p class="font-semibold truncate">[[ it.name ]]</p>
+                                    <p class="text-[10px] brand-muted truncate">[[ it.sku ]] · [[ it.qty_sold ]] [[ it.uom ]]</p>
+                                </div>
+                            </div>
+                            <span class="font-bold tabular-nums whitespace-nowrap">[[ formatCurrency(it.revenue) ]]</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full mt-1.5 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                            <div class="h-full rounded-full transition-all duration-500" style="background:#3360BC;" :style="{ width: Math.max(4, it.bar_pct || 0) + '%' }"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Top 5 Customers -->
+            <div class="brand-surface rounded-xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold">[[ isArabic ? 'أفضل 5 عملاء' : 'Top 5 customers' ]]</h3>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'لمن بعت أكثر؟ (إجمالي المشتريات)' : 'Highest value customers by spend' ]]</p>
+                    </div>
+                    <button type="button" @click="navigateTo('sales_module', 'customers')" class="text-[11px] font-semibold hover:underline" style="color:#3360BC;">[[ isArabic ? 'العملاء' : 'Customers' ]]</button>
+                </div>
+                <div v-if="!executiveInsights.top_customers || executiveInsights.top_customers.length === 0" class="flex-1 flex items-center justify-center py-8 text-xs brand-muted">
+                    [[ isArabic ? 'لا توجد مبيعات عملاء في هذه الفترة' : 'No customer sales in this period' ]]
+                </div>
+                <div v-else class="space-y-3.5">
+                    <div v-for="(c, idx) in executiveInsights.top_customers" :key="idx">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
+                                      :style="idx === 0 ? 'background:#10B981;color:#fff' : 'background:rgba(16,185,129,0.12);color:#059669'">[[ idx + 1 ]]</span>
+                                <div class="min-w-0">
+                                    <p class="font-semibold truncate">[[ c.name ]]</p>
+                                    <p class="text-[10px] brand-muted truncate">[[ c.orders_count ]] [[ isArabic ? 'طلب' : (c.orders_count === 1 ? 'order' : 'orders') ]] · [[ (c.share_pct || 0).toFixed(1) ]]%</p>
+                                </div>
+                            </div>
+                            <span class="font-bold tabular-nums whitespace-nowrap">[[ formatCurrency(c.total_spent) ]]</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full mt-1.5 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                            <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" :style="{ width: Math.max(4, c.bar_pct || 0) + '%' }"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Top 5 Branches / POS Terminals -->
+            <div class="brand-surface rounded-xl p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold">[[ executiveInsights.has_multi_branches ? (isArabic ? 'أفضل 5 فروع' : 'Top 5 branches') : (isArabic ? 'أداء الفروع ونقاط البيع' : 'Top branches & registers') ]]</h3>
+                        <p class="text-[11px] brand-muted">[[ isArabic ? 'مبيعات كل فرع أو نقطة بيع' : 'Sales breakdown by branch or POS terminal' ]]</p>
+                    </div>
+                    <button type="button" @click="navigateTo('org_builder')" class="text-[11px] font-semibold hover:underline" style="color:#3360BC;">[[ isArabic ? 'الفروع' : 'Branches' ]]</button>
+                </div>
+                <div v-if="!executiveInsights.top_branches || executiveInsights.top_branches.length === 0" class="flex-1 flex items-center justify-center py-8 text-xs brand-muted">
+                    [[ isArabic ? 'لا توجد بيانات فروع في هذه الفترة' : 'No branch sales in this period' ]]
+                </div>
+                <div v-else class="space-y-3.5">
+                    <div v-for="(b, idx) in executiveInsights.top_branches" :key="idx">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
+                                      :style="idx === 0 ? 'background:#8B5CF6;color:#fff' : 'background:rgba(139,92,246,0.12);color:#7C3AED'">[[ idx + 1 ]]</span>
+                                <div class="min-w-0">
+                                    <p class="font-semibold truncate">[[ b.name ]]</p>
+                                    <p class="text-[10px] brand-muted truncate">[[ b.code ]] · [[ b.orders_count ]] [[ isArabic ? 'طلب' : 'orders' ]] · [[ (b.share_pct || 0).toFixed(1) ]]%</p>
+                                </div>
+                            </div>
+                            <span class="font-bold tabular-nums whitespace-nowrap">[[ formatCurrency(b.total_sales) ]]</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full mt-1.5 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                            <div class="h-full rounded-full bg-purple-500 transition-all duration-500" :style="{ width: Math.max(4, b.bar_pct || 0) + '%' }"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Middle 2-Column Area: Needs Attention + Recent Documents -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Needs Attention (5 cols) -->

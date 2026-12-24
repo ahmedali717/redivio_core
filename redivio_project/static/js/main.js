@@ -34,6 +34,18 @@ createApp({
             showUserMenu: false,
             globalSearchQuery: '',
             showGlobalSearchResults: false,
+            insightsPeriod: 'this_month',
+            executiveInsightsLoading: false,
+            executiveInsights: {
+                period: 'this_month',
+                has_multi_branches: false,
+                summary: { total_sales: 0, total_orders: 0, avg_order_value: 0, collected_total: 0, outstanding_total: 0, collection_rate_pct: 0 },
+                by_channel: [],
+                monthly_trend: [],
+                top_items: [],
+                top_customers: [],
+                top_branches: []
+            },
             brandSidebarCollapsed: (() => {
                 try {
                     const saved = localStorage.getItem('redivio_brand_sidebar_collapsed');
@@ -6663,6 +6675,24 @@ createApp({
                     this.kpis.vendors = data.kpis.vendors || 0;
                 }
             } catch (e) { console.log("KPI fetch error"); }
+            this.fetchExecutiveInsights();
+        },
+
+        async fetchExecutiveInsights(period = null) {
+            if (period) this.insightsPeriod = period;
+            this.executiveInsightsLoading = true;
+            try {
+                const opcoParam = this.activeOpcoId ? `&opco=${this.activeOpcoId}` : '';
+                const res = await fetch(`/api/dashboard-data/executive-insights/?period=${encodeURIComponent(this.insightsPeriod || 'this_month')}${opcoParam}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    this.executiveInsights = data;
+                }
+            } catch (e) {
+                console.error("Executive insights error:", e);
+            } finally {
+                this.executiveInsightsLoading = false;
+            }
         },
         // داخل methods في main.js
         async onMaterialSelect(item) {

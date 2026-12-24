@@ -580,6 +580,307 @@ class DashboardDataViewSet(viewsets.ViewSet):
             'stock_qty': stock_qty,
         }
         return Response({'kpis': kpis})
+
+    @action(detail=False, methods=['get'], url_path='executive-insights')
+    def executive_insights(self, request):
+        """
+        Unified Executive Sales & Performance Insights for Overview:
+        - Total sales across B2B, POS & E-Commerce
+        - Channel breakdown + 6-month revenue trend
+        - Top 5 Items, Top 5 Customers, Top 5 Branches / POS Terminals
+        """
+        import datetime
+        from collections import defaultdict
+        from django.utils import timezone
+
+        opco_param = request.query_params.get('opco')
+        active_id = None
+        if opco_param and opco_param not in ('null', 'undefined', ''):
+            try:
+                active_id = int(opco_param)
+            except (ValueError, TypeError):
+                active_id = None
+        if not active_id:
+            active_id = request.session.get('active_opco_id')
+
+        if active_id:
+            target_opcos = OpCo.all_objects.filter(Q(id=active_id) | Q(parent_id=active_id))
+        else:
+            target_opcos = OpCo.all_objects.filter(owner=request.user)
+
+        opco_ids = list(target_opcos.values_list('id', flat=True))
+        period = (request.query_params.get('period') or 'this_month').lower()
+        today = timezone.localdate()
+        start_date = None
+        if period == 'today':
+            start_date = today
+        elif period == 'this_month':
+            start_date = today.replace(day=1)
+        elif period == 'last_30d':
+            start_date = today - datetime.timedelta(days=30)
+        elif period == 'this_year':
+            start_date = today.replace(month=1, day=1)
+
+        from apps.sales.models import SalesOrder, SalesOrderLine, SalesInvoice
+        from apps.restaurant_pos.models import POSOrder, POSOrderLine, POSTerminal
+        from apps.ecommerce.models import EcommerceOrder, EcommerceOrderLine
+
+        # 1. Query B2B Sales Orders, POS Orders & E-Commerce Orders
+        so_qs = SalesOrder.objects.filter(opco_id__in=opco_ids).exclude(status__in=['DRAFT', 'CANCELLED']).select_related('customer', 'opco')
+        pos_qs = POSOrder.objects.filter(opco_id__in=opco_ids, status__in=['paid', 'inprogress', 'done']).select_related('session__terminal', 'opco')
+        ec_qs = EcommerceOrder.objects.filter(opco_id__in=opco_ids).exclude(fulfillment_status__in=['CANCELLED', 'RETURNED']).select_related('channel', 'opco')
+        inv_qs = SalesInvoice.objects.filter(opco_id__in=opco_ids).exclude(status='CANCELLED')
+
+        if start_date:
+            so_qs = so_qs.filter(date__gte=start_date)
+            pos_qs = pos_qs.filter(created_at__date__gte=start_date)
+            ec_qs = ec_qs.filter(created_at__date__gte=start_date)
+            inv_qs = inv_qs.filter(date__gte=start_date)
+
+        # Channel totals
+        b2b_sales = float(so_qs.aggregate(t=Sum('grand_total'))['t'] or 0)
+        b2b_orders = so_qs.count()
+        pos_sales = float(pos_qs.aggregate(t=Sum('total_amount'))['t'] or 0)
+        pos_orders = pos_qs.count()
+        ec_sales = float(ec_qs.aggregate(t=Sum('grand_total'))['t'] or 0)
+        ec_orders = ec_qs.count()
+
+        total_sales = round(b2b_sales + pos_sales + ec_sales, 2)
+        total_orders = b2b_orders + pos_orders + ec_orders
+        avg_order_value = round(total_sales / total_orders, 2) if total_orders > 0 else 0.0
+
+        # Collections & Receivables
+        b2b_collected = float(inv_qs.aggregate(t=Sum('paid_amount'))['t'] or 0)
+        b2b_invoiced = float(inv_qs.aggregate(t=Sum('total_amount'))['t'] or 0)
+        b2b_receivables = max(0.0, round(b2b_invoiced - b2b_collected, 2))
+        pos_collected = float(pos_qs.exclude(payment_method='credit').aggregate(t=Sum('total_amount'))['t'] or 0)
+        ec_collected = float(ec_qs.filter(is_paid=True).aggregate(t=Sum('grand_total'))['t'] or 0)
+        ec_cod_pending = float(ec_qs.filter(payment_method='COD', is_paid=False).aggregate(t=Sum('grand_total'))['t'] or 0)
+
+        collected_total = round(b2b_collected + pos_collected + ec_collected, 2)
+        outstanding_total = round(b2b_receivables + ec_cod_pending, 2)
+        collection_rate_pct = round((collected_total / total_sales * 100), 1) if total_sales > 0 else 0.0
+
+        def _pct(part, whole):
+            return round((part / whole * 100), 1) if whole > 0 else 0.0
+
+        by_channel = [
+            {'key': 'b2b', 'label_en': 'B2B Sales Orders', 'label_ar': 'مبيعات الجملة (B2B)', 'amount': round(b2b_sales, 2), 'orders': b2b_orders, 'share_pct': _pct(b2b_sales, total_sales), 'color': '#3360BC'},
+            {'key': 'pos', 'label_en': 'Point of Sale (POS)', 'label_ar': 'نقاط البيع (POS)', 'amount': round(pos_sales, 2), 'orders': pos_orders, 'share_pct': _pct(pos_sales, total_sales), 'color': '#10B981'},
+            {'key': 'ecommerce', 'label_en': 'E-Commerce Channels', 'label_ar': 'التجارة الإلكترونية', 'amount': round(ec_sales, 2), 'orders': ec_orders, 'share_pct': _pct(ec_sales, total_sales), 'color': '#8B5CF6'},
+        ]
+
+        # 2. Top 5 Best-Selling Items (unified across B2B + POS + E-Commerce)
+        item_agg = defaultdict(lambda: {'sku': '', 'name': '', 'uom': 'PCS', 'qty': 0.0, 'revenue': 0.0})
+        for ln in SalesOrderLine.objects.filter(so__in=so_qs).select_related('material'):
+            if not ln.material:
+                continue
+            rec = item_agg[ln.material_id]
+            rec['material_id'] = ln.material_id
+            rec['sku'] = ln.material.sku
+            rec['name'] = ln.material.name
+            rec['uom'] = ln.uom or ln.material.base_uom or 'PCS'
+            rec['qty'] += float(ln.quantity or 0)
+            rec['revenue'] += float(ln.total or (ln.quantity * ln.unit_price) or 0)
+
+        for ln in POSOrderLine.objects.filter(order__in=pos_qs).select_related('material'):
+            if not ln.material:
+                continue
+            rec = item_agg[ln.material_id]
+            rec['material_id'] = ln.material_id
+            rec['sku'] = ln.material.sku
+            rec['name'] = ln.material.name
+            rec['uom'] = ln.material.base_uom or 'PCS'
+            rec['qty'] += float(ln.qty or 0)
+            rec['revenue'] += float(ln.subtotal or 0)
+
+        for ln in EcommerceOrderLine.objects.filter(order__in=ec_qs).select_related('material'):
+            key = ln.material_id or f"ec:{ln.product_name}"
+            rec = item_agg[key]
+            rec['material_id'] = ln.material_id
+            rec['sku'] = (ln.material.sku if ln.material else ln.external_sku) or 'WEB'
+            rec['name'] = (ln.material.name if ln.material else ln.product_name) or 'Product'
+            rec['uom'] = (ln.material.base_uom if ln.material else 'PCS') or 'PCS'
+            rec['qty'] += float(ln.quantity or 0)
+            rec['revenue'] += float(ln.line_total or 0)
+
+        sorted_items = sorted(item_agg.values(), key=lambda x: x['revenue'], reverse=True)[:5]
+        max_item_rev = sorted_items[0]['revenue'] if sorted_items else 0.0
+        top_items = [{
+            'material_id': it.get('material_id'),
+            'sku': it['sku'],
+            'name': it['name'],
+            'uom': it['uom'],
+            'qty_sold': round(it['qty'], 2),
+            'revenue': round(it['revenue'], 2),
+            'share_pct': _pct(it['revenue'], total_sales),
+            'bar_pct': _pct(it['revenue'], max_item_rev),
+        } for it in sorted_items]
+
+        # 3. Top 5 Customers (unified across B2B + E-Commerce + named POS customers)
+        cust_agg = defaultdict(lambda: {'name': '', 'code': '', 'orders': 0, 'total_spent': 0.0})
+        for so in so_qs:
+            cname = so.customer.name if so.customer else 'Walk-in'
+            ccode = so.customer.code if so.customer else ''
+            key = f"c:{so.customer_id}" if so.customer_id else f"n:{cname.lower()}"
+            rec = cust_agg[key]
+            rec['name'] = cname
+            rec['code'] = ccode
+            rec['orders'] += 1
+            rec['total_spent'] += float(so.grand_total or 0)
+
+        for eo in ec_qs:
+            cname = (eo.customer_name or 'Online Shopper').strip()
+            key = f"n:{cname.lower()}"
+            rec = cust_agg[key]
+            rec['name'] = rec['name'] or cname
+            rec['code'] = rec['code'] or 'WEB'
+            rec['orders'] += 1
+            rec['total_spent'] += float(eo.grand_total or 0)
+
+        for po in pos_qs:
+            cname = (getattr(po, 'customer_name', '') or '').strip() or 'POS Walk-in'
+            key = f"n:{cname.lower()}"
+            rec = cust_agg[key]
+            rec['name'] = rec['name'] or cname
+            rec['code'] = rec['code'] or 'POS'
+            rec['orders'] += 1
+            rec['total_spent'] += float(po.total_amount or 0)
+
+        sorted_custs = sorted(cust_agg.values(), key=lambda x: x['total_spent'], reverse=True)[:5]
+        max_cust_val = sorted_custs[0]['total_spent'] if sorted_custs else 0.0
+        top_customers = [{
+            'name': c['name'],
+            'code': c['code'],
+            'orders_count': c['orders'],
+            'total_spent': round(c['total_spent'], 2),
+            'share_pct': _pct(c['total_spent'], total_sales),
+            'bar_pct': _pct(c['total_spent'], max_cust_val),
+        } for c in sorted_custs]
+
+        # 4. Top 5 Branches (Multi-OpCo Subsidiaries OR POS Terminals/Branches)
+        branch_agg = defaultdict(lambda: {'name': '', 'code': '', 'orders': 0, 'total_sales': 0.0, 'kind': 'BRANCH'})
+        multi_branch = len(opco_ids) > 1
+        if multi_branch:
+            for op in target_opcos:
+                branch_agg[op.id]['name'] = op.name
+                branch_agg[op.id]['code'] = op.code or ''
+                branch_agg[op.id]['kind'] = 'BRANCH'
+            for so in so_qs:
+                branch_agg[so.opco_id]['orders'] += 1
+                branch_agg[so.opco_id]['total_sales'] += float(so.grand_total or 0)
+            for po in pos_qs:
+                branch_agg[po.opco_id]['orders'] += 1
+                branch_agg[po.opco_id]['total_sales'] += float(po.total_amount or 0)
+            for eo in ec_qs:
+                branch_agg[eo.opco_id]['orders'] += 1
+                branch_agg[eo.opco_id]['total_sales'] += float(eo.grand_total or 0)
+        else:
+            # Single company: break down by POS Terminals + B2B HQ + E-Commerce Channels
+            for term in POSTerminal.objects.filter(opco_id__in=opco_ids):
+                branch_agg[f"term:{term.id}"]['name'] = term.name
+                branch_agg[f"term:{term.id}"]['code'] = term.code
+                branch_agg[f"term:{term.id}"]['kind'] = 'TERMINAL'
+            for po in pos_qs:
+                tid = po.session.terminal_id if (po.session and po.session.terminal_id) else 'main'
+                key = f"term:{tid}"
+                if not branch_agg[key]['name']:
+                    branch_agg[key]['name'] = po.session.terminal.name if (po.session and po.session.terminal) else 'Main POS'
+                    branch_agg[key]['code'] = po.session.terminal.code if (po.session and po.session.terminal) else 'POS-01'
+                    branch_agg[key]['kind'] = 'TERMINAL'
+                branch_agg[key]['orders'] += 1
+                branch_agg[key]['total_sales'] += float(po.total_amount or 0)
+            if b2b_orders > 0:
+                hq = target_opcos.first()
+                branch_agg['hq']['name'] = f"{hq.name} (HQ / B2B)" if hq else "Main Branch (B2B)"
+                branch_agg['hq']['code'] = (hq.code if hq else 'HQ') or 'HQ'
+                branch_agg['hq']['kind'] = 'BRANCH'
+                branch_agg['hq']['orders'] = b2b_orders
+                branch_agg['hq']['total_sales'] = b2b_sales
+            if ec_orders > 0:
+                branch_agg['web']['name'] = "Online Store / E-Commerce"
+                branch_agg['web']['code'] = "WEB"
+                branch_agg['web']['kind'] = 'CHANNEL'
+                branch_agg['web']['orders'] = ec_orders
+                branch_agg['web']['total_sales'] = ec_sales
+
+        sorted_branches = sorted(branch_agg.values(), key=lambda x: x['total_sales'], reverse=True)[:5]
+        max_br_val = sorted_branches[0]['total_sales'] if sorted_branches else 0.0
+        top_branches = [{
+            'name': b['name'],
+            'code': b['code'],
+            'kind': b['kind'],
+            'orders_count': b['orders'],
+            'total_sales': round(b['total_sales'], 2),
+            'share_pct': _pct(b['total_sales'], total_sales),
+            'bar_pct': _pct(b['total_sales'], max_br_val),
+        } for b in sorted_branches]
+
+        # 5. Last 6 Months Sales Trend
+        months_list = []
+        y, m = today.year, today.month
+        for _ in range(6):
+            months_list.append((y, m))
+            m -= 1
+            if m == 0:
+                m = 12
+                y -= 1
+        months_list.reverse()
+        trend_start = datetime.date(months_list[0][0], months_list[0][1], 1)
+
+        all_so_6m = SalesOrder.objects.filter(opco_id__in=opco_ids, date__gte=trend_start).exclude(status__in=['DRAFT', 'CANCELLED']).values_list('date', 'grand_total')
+        all_pos_6m = POSOrder.objects.filter(opco_id__in=opco_ids, status__in=['paid', 'inprogress', 'done'], created_at__date__gte=trend_start).values_list('created_at', 'total_amount')
+        all_ec_6m = EcommerceOrder.objects.filter(opco_id__in=opco_ids, created_at__date__gte=trend_start).exclude(fulfillment_status__in=['CANCELLED', 'RETURNED']).values_list('created_at', 'grand_total')
+
+        month_buckets = {(yy, mm): {'b2b': 0.0, 'pos': 0.0, 'ecommerce': 0.0} for yy, mm in months_list}
+        for dt, val in all_so_6m:
+            if dt and (dt.year, dt.month) in month_buckets:
+                month_buckets[(dt.year, dt.month)]['b2b'] += float(val or 0)
+        for dt, val in all_pos_6m:
+            if dt and (dt.year, dt.month) in month_buckets:
+                month_buckets[(dt.year, dt.month)]['pos'] += float(val or 0)
+        for dt, val in all_ec_6m:
+            if dt and (dt.year, dt.month) in month_buckets:
+                month_buckets[(dt.year, dt.month)]['ecommerce'] += float(val or 0)
+
+        month_names_en = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        month_names_ar = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+        monthly_trend = []
+        max_month_total = 0.0
+        for yy, mm in months_list:
+            bk = month_buckets[(yy, mm)]
+            tot = round(bk['b2b'] + bk['pos'] + bk['ecommerce'], 2)
+            if tot > max_month_total:
+                max_month_total = tot
+            monthly_trend.append({
+                'key': f"{yy}-{mm:02d}",
+                'label_en': month_names_en[mm],
+                'label_ar': month_names_ar[mm],
+                'b2b': round(bk['b2b'], 2),
+                'pos': round(bk['pos'], 2),
+                'ecommerce': round(bk['ecommerce'], 2),
+                'total': tot,
+            })
+        for row in monthly_trend:
+            row['height_pct'] = round((row['total'] / max_month_total * 100), 1) if max_month_total > 0 else 4.0
+
+        return Response({
+            'period': period,
+            'has_multi_branches': multi_branch,
+            'summary': {
+                'total_sales': total_sales,
+                'total_orders': total_orders,
+                'avg_order_value': avg_order_value,
+                'collected_total': collected_total,
+                'outstanding_total': outstanding_total,
+                'collection_rate_pct': collection_rate_pct,
+            },
+            'by_channel': by_channel,
+            'monthly_trend': monthly_trend,
+            'top_items': top_items,
+            'top_customers': top_customers,
+            'top_branches': top_branches,
+        })
     
 # =========================================================
 #  SECTION 3: VIEWSETS (Intelligent Hierarchy Filtering)
