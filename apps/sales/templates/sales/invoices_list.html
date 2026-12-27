@@ -1,4 +1,69 @@
-<div class="animate-in slide-in-from-bottom-4 duration-500 space-y-6">
+<div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
+    <!-- 🎨 BRAND UI CALMER DESIGN: Sales Invoices List -->
+    <template v-if="uiVersion === 'brand'">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'فواتير المبيعات' : 'Sales Invoices' ]]</h1>
+            <button type="button" @click="fetchSalesInvoices()" class="rv-btn rv-btn--quiet">
+                <i class="fas fa-rotate text-xs"></i>
+                <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
+            </button>
+        </div>
+
+        <div class="rv-card">
+            <div v-if="!salesInvoices || salesInvoices.length === 0" class="rv-empty">
+                <div class="rv-empty-title">[[ isArabic ? 'لا توجد فواتير مبيعات بعد' : 'No sales invoices yet' ]]</div>
+                <div class="rv-empty-desc">[[ isArabic ? 'أصدر فاتورة من أي أمر بيع مؤكد أو مسلّم لتظهر هنا.' : 'Create an invoice from any confirmed or delivered sales order to see it here.' ]]</div>
+            </div>
+            <div v-else class="overflow-x-auto">
+                <table class="rv-list">
+                    <thead>
+                        <tr>
+                            <th>[[ isArabic ? 'رقم الفاتورة' : 'Invoice' ]]</th>
+                            <th>[[ isArabic ? 'العميل' : 'Customer' ]]</th>
+                            <th>[[ isArabic ? 'الاستحقاق' : 'Due' ]]</th>
+                            <th class="rv-num">[[ isArabic ? ('الإجمالي (' + (activeOpcoCurrency || 'EGP') + ')') : ('Amount (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                            <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                            <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="inv in salesInvoices" :key="inv.id"
+                            tabindex="0"
+                            @click="printInvoice(inv.id)"
+                            @keydown.enter="printInvoice(inv.id)">
+                            <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ inv.invoice_number ]]</bdi></span></td>
+                            <td class="rv-col-who">
+                                <div class="rv-who" :title="inv.customer_name || (isArabic ? 'بدون عميل' : 'No customer')">
+                                    <span :class="['rv-avatar', rvTint(inv.customer_name)]">[[ rvInitials(inv.customer_name) ]]</span>
+                                    <span class="rv-who-name"><bdi>[[ inv.customer_name || (isArabic ? 'بدون عميل' : 'No customer') ]]</bdi></span>
+                                </div>
+                            </td>
+                            <td class="rv-col-hide-sm rv-date">[[ rvDate(inv.due_date || inv.date) ]]</td>
+                            <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(inv.total_amount) ]]</bdi></td>
+                            <td class="rv-col-status">
+                                <span :class="rvStatus(inv.status, 'invoice', inv).pillClass">
+                                    [[ rvStatus(inv.status, 'invoice', inv).label ]]
+                                </span>
+                            </td>
+                            <td class="rv-col-action rv-num" @click.stop>
+                                <button v-if="inv.status !== 'PAID' && inv.status !== 'CANCELLED'"
+                                        type="button" class="rv-link"
+                                        @click="openPaymentModal(inv)">
+                                    [[ isArabic ? 'تسجيل سداد' : 'Record payment' ]]
+                                </button>
+                                <button v-else type="button" class="rv-link" @click="openInvoiceGL(inv)">
+                                    [[ isArabic ? 'القيد' : 'Ledger' ]]
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- CLASSIC UI SALES INVOICES (Untouched) -->
+    <template v-else>
     <!-- Header -->
     <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -191,6 +256,7 @@
             </table>
         </div>
     </div>
+    </template>
 
     <!-- 💳 Record Payment Modal (Liquid Glass, Dark/Light Mode Adaptive) -->
     <div v-if="modalType === 'payment' && showModal" 

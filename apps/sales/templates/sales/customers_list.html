@@ -1,4 +1,81 @@
-<div class="animate-in slide-in-from-bottom-4 duration-500 space-y-6">
+<div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
+    <!-- 🎨 BRAND UI CALMER DESIGN: Customers List -->
+    <template v-if="uiVersion === 'brand'">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'العملاء' : 'Customers' ]]</h1>
+            <button type="button" @click="openModal('customer')" class="rv-btn">
+                <i class="fas fa-plus text-xs"></i>
+                <span>[[ isArabic ? 'عميل جديد' : 'New customer' ]]</span>
+            </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="rv-tabs">
+                <span class="rv-tab is-active">
+                    <span>[[ isArabic ? 'كل العملاء' : 'All customers' ]]</span>
+                    <span class="rv-tab-count">([[ (filteredCustomers || []).length ]])</span>
+                </span>
+            </div>
+            <div class="rv-search">
+                <span class="rv-search-icon" aria-hidden="true">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="text" v-model="customerSearch"
+                       :aria-label="isArabic ? 'بحث في العملاء' : 'Search customers'"
+                       :placeholder="isArabic ? 'ابحث باسم العميل أو الكود أو الرقم الضريبي...' : 'Search customer name, code, or Tax ID...'">
+            </div>
+        </div>
+
+        <div class="rv-card">
+            <div v-if="!filteredCustomers || filteredCustomers.length === 0" class="rv-empty">
+                <div class="rv-empty-title">[[ isArabic ? 'لا يوجد عملاء هنا' : 'No customers yet' ]]</div>
+                <div class="rv-empty-desc">[[ isArabic ? 'أضف أول عميل لتبدأ إنشاء أوامر البيع والفواتير.' : 'Add your first customer to start creating sales orders and invoices.' ]]</div>
+                <button type="button" @click="openModal('customer')" class="rv-btn mt-2">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'عميل جديد' : 'New customer' ]]</span>
+                </button>
+            </div>
+            <div v-else class="overflow-x-auto">
+                <table class="rv-list">
+                    <thead>
+                        <tr>
+                            <th>[[ isArabic ? 'الكود' : 'Code' ]]</th>
+                            <th>[[ isArabic ? 'العميل' : 'Customer' ]]</th>
+                            <th>[[ isArabic ? 'الهاتف' : 'Phone' ]]</th>
+                            <th class="rv-num">[[ isArabic ? ('الرصيد (' + (activeOpcoCurrency || 'EGP') + ')') : ('Balance (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                            <th>[[ isArabic ? 'الرقم الضريبي' : 'Tax ID' ]]</th>
+                            <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="c in filteredCustomers" :key="c.id"
+                            tabindex="0"
+                            @click="editItem('customer', c)"
+                            @keydown.enter="editItem('customer', c)">
+                            <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ c.code ]]</bdi></span></td>
+                            <td class="rv-col-who">
+                                <div class="rv-who" :title="c.name">
+                                    <span :class="['rv-avatar', rvTint(c.name)]">[[ rvInitials(c.name) ]]</span>
+                                    <span class="rv-who-name"><bdi>[[ c.name ]]</bdi></span>
+                                </div>
+                            </td>
+                            <td class="rv-col-hide-sm rv-date"><bdi>[[ c.phone || '—' ]]</bdi></td>
+                            <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(c.balance) ]]</bdi></td>
+                            <td class="rv-col-status rv-date"><bdi>[[ c.tax_id || '—' ]]</bdi></td>
+                            <td class="rv-col-action rv-num" @click.stop>
+                                <button type="button" class="rv-link" @click="openCustomerLedger(c)">
+                                    [[ isArabic ? 'كشف الحساب' : 'Statement' ]]
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- CLASSIC UI CUSTOMERS LIST (Untouched) -->
+    <template v-else>
     <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
@@ -86,4 +163,5 @@
             </table>
         </div>
     </div>
+    </template>
 </div>

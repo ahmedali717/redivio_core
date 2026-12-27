@@ -25,7 +25,8 @@
                 </div>
             </div>
 
-            <div v-if="modalType === 'salesorder'" class="space-y-6 animate-in zoom-in-95 duration-300">
+            <div v-if="modalType === 'salesorder'" :class="forms.salesorder.id ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] gap-6 items-start animate-in zoom-in-95 duration-200' : 'space-y-6 animate-in zoom-in-95 duration-200'">
+                <div class="space-y-5 min-w-0">
                 
                 <!-- Odoo-Style Control & Smart Buttons Bar -->
                 <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
@@ -209,43 +210,43 @@
                 <!-- Tab 1: Items & Pricing -->
                 <div v-show="!forms.salesorder.activeTab || forms.salesorder.activeTab === 'items'" class="space-y-4">
                     <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
-                        <table class="w-full text-right text-xs">
+                        <table class="w-full text-start text-sm">
                             <thead class="bg-slate-50 text-slate-600 text-xs font-medium border-b border-slate-200">
                                 <tr>
-                                    <th class="p-3.5">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                                    <th class="p-3.5 text-start">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
                                     <th class="p-3.5 text-center w-24">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
                                     <th class="p-3.5 text-center w-24">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
                                     <th class="p-3.5 text-center w-28">[[ isArabic ? 'سعر الوحدة' : 'Rate' ]]</th>
                                     <th class="p-3.5 text-center w-24">[[ isArabic ? 'خصم %' : 'Disc %' ]]</th>
                                     <th class="p-3.5 text-center w-24">[[ isArabic ? 'ضريبة %' : 'Tax %' ]]</th>
-                                    <th class="p-3.5 text-left w-32">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
+                                    <th class="p-3.5 text-end w-32">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
                                     <th class="p-3.5 w-10"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="(line, index) in forms.salesorder.lines" :key="index" class="hover:bg-slate-50/70 transition-colors">
                                     <td class="p-3">
-                                        <select v-model="line.material" @change="onMaterialChange(line)" class="w-full bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-300 rounded-xl p-2 text-xs font-bold transition-all" required>
+                                        <select v-model="line.material" @change="onMaterialChange(line)" class="w-full bg-slate-50 border border-slate-200 focus:bg-white rounded-xl p-2 text-sm font-medium transition-all" required>
                                             <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
                                             <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
                                         </select>
                                     </td>
                                     <td class="p-3">
-                                        <input type="text" v-model="line.uom" placeholder="Unit" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold">
+                                        <input type="text" v-model="line.uom" placeholder="Unit" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-sm font-medium">
                                     </td>
                                     <td class="p-3">
-                                        <input type="number" step="any" v-model="line.quantity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-800" required>
+                                        <input type="number" step="any" v-model="line.quantity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-sm font-medium text-slate-800 rv-num" required>
                                     </td>
                                     <td class="p-3">
-                                        <input type="number" step="any" v-model="line.unit_price" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-800" required>
+                                        <input type="number" step="any" v-model="line.unit_price" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-sm font-medium text-slate-800 rv-num" required>
                                     </td>
                                     <td class="p-3">
-                                        <input type="number" step="any" v-model="line.discount_rate" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-500">
+                                        <input type="number" step="any" v-model="line.discount_rate" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-sm font-medium text-slate-600 rv-num">
                                     </td>
                                     <td class="p-3">
-                                        <input type="number" step="any" v-model="line.tax_rate" placeholder="15" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-xs font-bold text-slate-500">
+                                        <input type="number" step="any" v-model="line.tax_rate" placeholder="14" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-center text-sm font-medium text-slate-600 rv-num">
                                     </td>
-                                    <td class="p-3 text-left font-black text-slate-800">
+                                    <td class="p-3 text-end font-semibold text-slate-800 rv-num">
                                         [[ calculateLineTotal(line).toFixed(2) ]]
                                     </td>
                                     <td class="p-3 text-center">
@@ -277,7 +278,7 @@
                         <div class="w-full md:w-80 bg-white p-5 rounded-3xl border border-slate-200 shadow-xs space-y-2.5 text-xs">
                             <div class="flex justify-between text-slate-500">
                                 <span>[[ isArabic ? 'المجموع الفرعي (Subtotal)' : 'Subtotal' ]]</span>
-                                <span class="font-bold text-slate-700">[[ calculateOrderSubtotal().toFixed(2) ]] [[ forms.salesorder.currency || 'SAR' ]]</span>
+                                <span class="font-medium text-slate-700 rv-num">[[ calculateOrderSubtotal().toFixed(2) ]] [[ forms.salesorder.currency || 'EGP' ]]</span>
                             </div>
                             <div class="flex justify-between text-slate-500">
                                 <span>[[ isArabic ? 'إجمالي الخصومات (Discounts)' : 'Discounts' ]]</span>
@@ -299,12 +300,12 @@
                 <div v-show="forms.salesorder.activeTab === 'shipping'" class="space-y-4">
                     <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'عنوان تسليم البضاعة (Shipping Address)' : 'Shipping Address' ]]</label>
-                            <textarea v-model="forms.salesorder.shipping_address" rows="4" :placeholder="isArabic ? 'العنوان الوطني أو موقع المستودع للتسليم...' : 'Enter delivery address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-rose-500"></textarea>
+                            <label class="block text-xs font-medium text-slate-500 mb-1.5">[[ isArabic ? 'عنوان تسليم البضاعة' : 'Shipping Address' ]]</label>
+                            <textarea v-model="forms.salesorder.shipping_address" rows="4" :placeholder="isArabic ? 'العنوان الوطني أو موقع المستودع للتسليم...' : 'Enter delivery address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm text-slate-700 outline-none focus:bg-white"></textarea>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">[[ isArabic ? 'عنوان الفوترة (Billing Address)' : 'Billing Address' ]]</label>
-                            <textarea v-model="forms.salesorder.billing_address" rows="4" :placeholder="isArabic ? 'عنوان إرسال الفواتير الضريبية...' : 'Enter billing address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold text-slate-700 outline-none focus:bg-white focus:ring-2 focus:ring-rose-500"></textarea>
+                            <label class="block text-xs font-medium text-slate-500 mb-1.5">[[ isArabic ? 'عنوان الفوترة' : 'Billing Address' ]]</label>
+                            <textarea v-model="forms.salesorder.billing_address" rows="4" :placeholder="isArabic ? 'عنوان إرسال الفواتير الضريبية...' : 'Enter billing address...'" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-sm text-slate-700 outline-none focus:bg-white"></textarea>
                         </div>
                     </div>
                 </div>
@@ -356,10 +357,12 @@
                     </div>
                 </div>
 
-                <!-- Odoo-Style Chatter & Collaboration Feed -->
-                <template v-if="forms.salesorder.id">
+                </div>
+
+                <!-- Side-by-Side Conversation Panel (348px on xl+, stacked below on smaller screens) -->
+                <aside v-if="forms.salesorder.id" class="xl:sticky xl:top-4 min-w-0">
                     {% include "components/odoo_chatter.html" %}
-                </template>
+                </aside>
 
             </div>
 

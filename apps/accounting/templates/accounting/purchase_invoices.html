@@ -1,4 +1,102 @@
-<div class="space-y-6 animate-in slide-in-from-bottom-4 duration-500 pb-10">
+<div class="space-y-5 animate-in slide-in-from-bottom-4 duration-300 pb-10">
+    <!-- 🎨 BRAND UI CALMER DESIGN: Purchase Bills List -->
+    <template v-if="uiVersion === 'brand'">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'فواتير المشتريات' : 'Purchase Bills' ]]</h1>
+            <button type="button" @click="openModal('purchase_invoice')" class="rv-btn">
+                <i class="fas fa-plus text-xs"></i>
+                <span>[[ isArabic ? 'فاتورة شراء جديدة' : 'New purchase bill' ]]</span>
+            </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="rv-tabs" role="tablist">
+                <button type="button" role="tab" @click="piStatusFilter = 'UNPAID'"
+                        :aria-selected="piStatusFilter === 'UNPAID'"
+                        :class="piStatusFilter === 'UNPAID' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'غير مدفوعة' : 'Unpaid' ]]</span>
+                </button>
+                <button type="button" role="tab" @click="piStatusFilter = 'PAID'"
+                        :aria-selected="piStatusFilter === 'PAID'"
+                        :class="piStatusFilter === 'PAID' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'مدفوعة' : 'Paid' ]]</span>
+                </button>
+                <button type="button" role="tab" @click="piStatusFilter = 'ALL'"
+                        :aria-selected="piStatusFilter === 'ALL'"
+                        :class="piStatusFilter === 'ALL' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'الكل' : 'All' ]]</span>
+                </button>
+            </div>
+
+            <div class="rv-search">
+                <span class="rv-search-icon" aria-hidden="true">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="text" v-model="piSearch"
+                       :aria-label="isArabic ? 'بحث في فواتير المشتريات' : 'Search purchase bills'"
+                       :placeholder="isArabic ? 'ابحث برقم الفاتورة أو اسم المورد...' : 'Search bill # or vendor...'">
+            </div>
+        </div>
+
+        <div class="rv-card">
+            <div v-if="filteredPurchaseInvoices.length === 0" class="rv-empty">
+                <div class="rv-empty-title">[[ isArabic ? 'لا توجد فواتير مشتريات هنا' : 'No purchase bills yet' ]]</div>
+                <div class="rv-empty-desc">[[ isArabic ? 'سجّل أول فاتورة مورد لمتابعة المستحقات والضرائب.' : 'Record your first supplier bill to track payables and input VAT.' ]]</div>
+                <button type="button" @click="openModal('purchase_invoice')" class="rv-btn mt-2">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'فاتورة شراء جديدة' : 'New purchase bill' ]]</span>
+                </button>
+            </div>
+            <div v-else class="overflow-x-auto">
+                <table class="rv-list">
+                    <thead>
+                        <tr>
+                            <th>[[ isArabic ? 'رقم الفاتورة' : 'Bill' ]]</th>
+                            <th>[[ isArabic ? 'المورد' : 'Vendor' ]]</th>
+                            <th>[[ isArabic ? 'الاستحقاق' : 'Due' ]]</th>
+                            <th class="rv-num">[[ isArabic ? ('الإجمالي (' + (activeOpcoCurrency || 'EGP') + ')') : ('Amount (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                            <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                            <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="pi in filteredPurchaseInvoices" :key="pi.id"
+                            tabindex="0"
+                            @click="openPurchaseInvoiceDetails(pi)"
+                            @keydown.enter="openPurchaseInvoiceDetails(pi)">
+                            <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ pi.invoice_number ]]</bdi></span></td>
+                            <td class="rv-col-who">
+                                <div class="rv-who" :title="pi.vendor_name">
+                                    <span :class="['rv-avatar', rvTint(pi.vendor_name)]">[[ rvInitials(pi.vendor_name) ]]</span>
+                                    <span class="rv-who-name"><bdi>[[ pi.vendor_name || (isArabic ? 'بدون مورد' : 'No vendor') ]]</bdi></span>
+                                </div>
+                            </td>
+                            <td class="rv-col-hide-sm rv-date">[[ rvDate(pi.due_date || pi.posting_date) ]]</td>
+                            <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(pi.grand_total) ]]</bdi></td>
+                            <td class="rv-col-status">
+                                <span :class="rvStatus(pi.status, 'bill', pi).pillClass">
+                                    [[ rvStatus(pi.status, 'bill', pi).label ]]
+                                </span>
+                            </td>
+                            <td class="rv-col-action rv-num" @click.stop>
+                                <button v-if="pi.status !== 'PAID' && pi.status !== 'CANCELLED'"
+                                        type="button" class="rv-link"
+                                        @click="openPaymentForInvoice('purchase', pi)">
+                                    [[ isArabic ? 'سداد' : 'Pay' ]]
+                                </button>
+                                <button v-else type="button" class="rv-link" @click="openPurchaseInvoiceGL(pi)">
+                                    [[ isArabic ? 'القيد' : 'Ledger' ]]
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- CLASSIC UI PURCHASE BILLS (Untouched) -->
+    <template v-else>
     <!-- Header -->
     <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -117,6 +215,7 @@
             </table>
         </div>
     </div>
+    </template>
 
     <!-- ===================================================================== -->
     <!-- 🌟 نافذة استعراض الفاتورة الشاملة كـ FULL SCREEN (أصناف + قيم + قيود) -->

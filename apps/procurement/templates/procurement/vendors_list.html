@@ -1,4 +1,99 @@
-<div class="liquid-glass-card rounded-[2.5rem] border border-[var(--card-border)] shadow-sm flex flex-col min-h-[600px] p-6 md:p-8 animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
+<div :dir="isArabic ? 'rtl' : 'ltr'">
+<!-- 🎨 BRAND UI CALMER DESIGN: Vendors List -->
+<div v-if="uiVersion === 'brand'" class="space-y-5 animate-in fade-in duration-200">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'الموردون' : 'Vendors' ]]</h1>
+        <button type="button" @click="openVendorModal()" class="rv-btn">
+            <i class="fas fa-plus text-xs"></i>
+            <span>[[ isArabic ? 'مورد جديد' : 'New vendor' ]]</span>
+        </button>
+    </div>
+
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="rv-tabs" role="tablist">
+            <button type="button" role="tab" @click="vendorTypeFilter = 'PAYABLE_ONLY'"
+                    :aria-selected="vendorTypeFilter === 'PAYABLE_ONLY'"
+                    :class="vendorTypeFilter === 'PAYABLE_ONLY' ? 'rv-tab is-active' : 'rv-tab'">
+                <span>[[ isArabic ? 'مستحقات معلقة' : 'Payables due' ]]</span>
+                <span class="rv-tab-count">([[ vendorStats.vendorsWithDebt ]])</span>
+            </button>
+            <button type="button" role="tab" @click="vendorTypeFilter = 'COMPANY'"
+                    :aria-selected="vendorTypeFilter === 'COMPANY'"
+                    :class="vendorTypeFilter === 'COMPANY' ? 'rv-tab is-active' : 'rv-tab'">
+                <span>[[ isArabic ? 'شركات' : 'Companies' ]]</span>
+                <span class="rv-tab-count">([[ vendorStats.companiesCount ]])</span>
+            </button>
+            <button type="button" role="tab" @click="vendorTypeFilter = 'ALL'"
+                    :aria-selected="vendorTypeFilter === 'ALL'"
+                    :class="vendorTypeFilter === 'ALL' ? 'rv-tab is-active' : 'rv-tab'">
+                <span>[[ isArabic ? 'الكل' : 'All' ]]</span>
+                <span class="rv-tab-count">([[ vendorStats.totalCount ]])</span>
+            </button>
+        </div>
+
+        <div class="rv-search">
+            <span class="rv-search-icon" aria-hidden="true">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" v-model="vendorSearch"
+                   :aria-label="isArabic ? 'بحث في الموردين' : 'Search vendors'"
+                   :placeholder="isArabic ? 'ابحث باسم المورد أو الكود أو الرقم الضريبي...' : 'Search vendor name, code, or Tax ID...'">
+        </div>
+    </div>
+
+    <div class="rv-card">
+        <div v-if="filteredVendors.length === 0" class="rv-empty">
+            <div class="rv-empty-title">[[ isArabic ? 'لا يوجد موردون هنا' : 'No vendors yet' ]]</div>
+            <div class="rv-empty-desc">[[ isArabic ? 'أضف أول مورد لبدء أوامر الشراء وفواتير المشتريات.' : 'Add your first supplier to start creating purchase orders and bills.' ]]</div>
+            <button type="button" @click="openVendorModal()" class="rv-btn mt-2">
+                <i class="fas fa-plus text-xs"></i>
+                <span>[[ isArabic ? 'مورد جديد' : 'New vendor' ]]</span>
+            </button>
+        </div>
+
+        <div v-else class="overflow-x-auto">
+            <table class="rv-list">
+                <thead>
+                    <tr>
+                        <th>[[ isArabic ? 'الكود' : 'Code' ]]</th>
+                        <th>[[ isArabic ? 'المورد' : 'Vendor' ]]</th>
+                        <th>[[ isArabic ? 'الهاتف' : 'Phone' ]]</th>
+                        <th class="rv-num">[[ isArabic ? ('الرصيد (' + (activeOpcoCurrency || 'EGP') + ')') : ('Balance (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                        <th>[[ isArabic ? 'شروط الدفع' : 'Terms' ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="v in filteredVendors" :key="v.id"
+                        tabindex="0"
+                        @click="openVendorLedger(v)"
+                        @keydown.enter="openVendorLedger(v)">
+                        <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ v.code ]]</bdi></span></td>
+                        <td class="rv-col-who">
+                            <div class="rv-who" :title="v.name">
+                                <span :class="['rv-avatar', rvTint(v.name)]">[[ rvInitials(v.name) ]]</span>
+                                <span class="rv-who-name"><bdi>[[ v.name ]]</bdi></span>
+                            </div>
+                        </td>
+                        <td class="rv-col-hide-sm rv-date"><bdi>[[ v.phone || '—' ]]</bdi></td>
+                        <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(v.balance) ]]</bdi></td>
+                        <td class="rv-col-status">
+                            <span class="rv-pill rv-gray">[[ v.payment_terms || 'NET 30' ]]</span>
+                        </td>
+                        <td class="rv-col-action rv-num" @click.stop>
+                            <button type="button" class="rv-link" @click="openVendorLedger(v)">
+                                [[ isArabic ? 'كشف الحساب' : 'Ledger' ]]
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- CLASSIC UI VENDORS LIST (Untouched) -->
+<div v-else class="liquid-glass-card rounded-[2.5rem] border border-[var(--card-border)] shadow-sm flex flex-col min-h-[600px] p-6 md:p-8 animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & NAVIGATION BAR -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-5 border-b border-gray-200 dark:border-white/10">
@@ -436,4 +531,5 @@
         </button>
     </div>
 
+</div>
 </div>
