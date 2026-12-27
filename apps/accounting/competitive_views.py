@@ -303,13 +303,51 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
 
         return doc, warnings
 
+    @staticmethod
+    def _get_eta_storage_account(opco):
+        """Use the company's VAT Output account (2121) or any leaf account's extra_data JSONField to store ETA config cleanly without schema changes."""
+        acc = (
+            Account.objects.filter(opco=opco, account_number='2121').first()
+            or Account.objects.filter(opco=opco, account_type='TAX').first()
+            or Account.objects.filter(opco=opco).first()
+        )
+        if not acc:
+            acc = Account.objects.create(
+                opco=opco,
+                account_number='2121',
+                account_name='VAT Output Tax',
+                root_type='LIABILITY',
+                account_type='TAX',
+                is_group=False,
+            )
+        return acc
+
+    @classmethod
+    def _load_eta_config(cls, opco):
+        acc = cls._get_eta_storage_account(opco)
+        extra = acc.extra_data if isinstance(acc.extra_data, dict) else {}
+        cfg = dict(extra.get('eta_config') or {})
+        if not cfg.get('tax_reg_no') and getattr(opco, 'tax_id', None):
+            cfg['tax_reg_no'] = str(opco.tax_id).strip()
+        return cfg
+
+    @classmethod
+    def _save_eta_config(cls, opco, cfg):
+        acc = cls._get_eta_storage_account(opco)
+        extra = dict(acc.extra_data or {}) if isinstance(acc.extra_data, dict) else {}
+        extra['eta_config'] = cfg
+        acc.extra_data = extra
+        acc.save(update_fields=['extra_data'])
+        if cfg.get('tax_reg_no') and hasattr(opco, 'tax_id'):
+            opco.tax_id = cfg['tax_reg_no']
+            opco.save(update_fields=['tax_id'])
+
     @action(detail=False, methods=['get', 'post'], url_path='config')
     def config(self, request):
         opco = self._get_opco(request)
         if not opco:
             return Response({'error': 'Active company not found.'}, status=400)
-        extra = dict(opco.extra_data or {}) if isinstance(opco.extra_data, dict) else {}
-        cfg = dict(extra.get('eta_config') or {})
+        cfg = self._load_eta_config(opco)
 
         if request.method == 'POST':
             for key in ('environment', 'tax_reg_no', 'activity_code', 'branch_id', 'client_id', 'governate', 'city', 'street', 'building_no'):
@@ -319,9 +357,7 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
                 cfg['client_secret'] = str(request.data.get('client_secret')).strip()
             if cfg.get('environment') not in ('PREPROD', 'PROD'):
                 cfg['environment'] = 'PREPROD'
-            extra['eta_config'] = cfg
-            opco.extra_data = extra
-            opco.save(update_fields=['extra_data'])
+            self._save_eta_config(opco, cfg)
 
         safe_cfg = dict(cfg)
         has_secret = bool(safe_cfg.pop('client_secret', ''))
@@ -372,8 +408,7 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
         if not invoice:
             return Response({'error': 'Sales invoice not found.'}, status=404)
 
-        extra_opco = opco.extra_data if isinstance(opco.extra_data, dict) else {}
-        cfg = extra_opco.get('eta_config') or {}
+        cfg = self._load_eta_config(opco)
         doc, warnings = self._build_eta_v1_document(opco, invoice, cfg)
 
         if dry_run or not (cfg.get('client_id') and cfg.get('client_secret')):
