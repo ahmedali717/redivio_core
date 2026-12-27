@@ -453,5 +453,58 @@ class RedivioCriticalPathTests(TestCase):
             'lines': [{'material': mat.id, 'qty': 1, 'unit_price': 100, 'subtotal': 100}]
         }, format='json').status_code, 400)
 
+    def test_phase3_competitive_features(self):
+        """Regression test for Phase 3: AR Aging, ETA E-Invoice v1.0 JSON, Bank Reconciliation & Quotations."""
+        import datetime
+        from apps.sales.models import SalesInvoice
+
+        cust = Customer.objects.create(opco=self.opco, code='C-P3', name='Delta Trading', tax_id='123456789', currency='EGP')
+        mat = Material.objects.create(opco=self.opco, sku='P3-SKU', name='Industrial Pump', base_uom='PCS', sales_price=Decimal('1000.00'), tax_rate=Decimal('14.00'))
+
+        # 1. Customer Quotation -> Convert to Sales Order
+        quote = SalesOrder.objects.create(opco=self.opco, customer=cust, status='DRAFT')
+        SalesOrderLine.objects.create(so=quote, material=mat, quantity=Decimal('1'), unit_price=Decimal('1000.00'))
+        conv = self.client.post(f'/api/sales-orders/{quote.id}/convert_to_order/')
+        self.assertEqual(conv.status_code, 200)
+        self.assertEqual(conv.data['status'], 'CONFIRMED')
+
+        # 2. AR Aging Report (45 days overdue lands in days_31_60)
+        inv = SalesInvoice.objects.create(
+            opco=self.opco, customer=cust, sales_order=quote,
+            date=datetime.date.today() - datetime.timedelta(days=45),
+            due_date=datetime.date.today() - datetime.timedelta(days=45),
+            total_amount=Decimal('1140.00'), tax_amount=Decimal('140.00'), status='UNPAID'
+        )
+        aging = self.client.get(f'/api/accounting/ar-aging/?opco={self.opco.id}').json()
+        self.assertEqual(aging['summary']['days_31_60'], 1140.0)
+        self.assertEqual(len(aging['customers']), 1)
+
+        # 3. ETA E-Invoice Config + v1.0 Document JSON Validation
+        cfg_res = self.client.post(f'/api/accounting/eta/config/?opco={self.opco.id}', {
+            'environment': 'PREPROD', 'tax_reg_no': '987654321', 'activity_code': '4610'
+        }, format='json')
+        self.assertEqual(cfg_res.status_code, 200)
+        eta_res = self.client.post(f'/api/accounting/eta/submit-invoice/?opco={self.opco.id}', {
+            'invoice_id': inv.id, 'dry_run': True
+        }, format='json')
+        self.assertEqual(eta_res.status_code, 200)
+        self.assertTrue(eta_res.data['valid_structure'])
+        self.assertEqual(eta_res.data['document_v1']['documentTypeVersion'], '1.0')
+        self.assertEqual(eta_res.data['document_v1']['totalAmount'], 1140.0)
+
+        # 4. Bank Reconciliation Summary & Toggle Match
+        bank = Account.objects.get(opco=self.opco, account_number='1111')
+        gl = GLEntry.objects.create(
+            opco=self.opco, posting_date=datetime.date.today(), account=bank,
+            debit=Decimal('500.00'), credit=Decimal('0.00'), voucher_type='Payment Entry', voucher_no='REC-TEST-1'
+        )
+        t_res = self.client.post(f'/api/accounting/bank-reconciliation/toggle-match/?opco={self.opco.id}', {
+            'account_id': bank.id, 'gl_ids': [gl.id], 'reconciled': True
+        }, format='json')
+        self.assertEqual(t_res.status_code, 200)
+        rec_sum = self.client.get(f'/api/accounting/bank-reconciliation/summary/?opco={self.opco.id}&account_id={bank.id}').json()
+        self.assertEqual(rec_sum['reconciled_balance'], 500.0)
+
+
 
 

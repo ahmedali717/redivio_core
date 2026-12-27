@@ -120,6 +120,9 @@
                     <div v-if="accountingTab === 'reports' || accountingTab === 'financial_reports'" class="absolute inset-0 overflow-y-auto">
                         {% include "accounting/financial_reports.html" %}
                     </div>
+                    <div v-if="['ar_aging', 'eta_einvoice', 'bank_reconciliation'].includes(accountingTab)" class="absolute inset-0 overflow-y-auto">
+                        {% include "accounting/enterprise_hub.html" %}
+                    </div>
                 </div>
             </div>
 
@@ -588,5 +591,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'js/main.js' %}?v=20261227c"></script>
+<script type="module" src="{% static 'js/main.js' %}?v=20261227d"></script>
 {% endblock %}

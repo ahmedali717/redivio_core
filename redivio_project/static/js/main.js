@@ -93,6 +93,14 @@ createApp({
             systemMode: 'modular',
             purchasedModules: [],
 
+            // Phase 3 Competitive Enterprise State (AR Aging, ETA E-Invoice, Bank Reconciliation)
+            arAgingData: { as_of: '', summary: { current: 0, days_1_30: 0, days_31_60: 0, days_61_90: 0, days_90_plus: 0, total_due: 0 }, customers: [], invoices: [] },
+            showETAConfig: false,
+            etaConfig: { environment: 'PREPROD', tax_reg_no: '', activity_code: '4610', branch_id: '0', client_id: '', client_secret: '', has_client_secret: false },
+            etaDocuments: [],
+            bankRecSelectedId: null,
+            bankRecData: { accounts: [], selected_account: null, book_balance: 0, reconciled_balance: 0, unreconciled_balance: 0, unreconciled_count: 0, gl_entries: [] },
+
             // 🚀 التعديل الأول: ضيف السطرين دول هنا بالظبط
             showQtyModal: false,
             scannedItemData: {
@@ -5032,6 +5040,142 @@ createApp({
                     }
                 });
             } catch (e) {}
+        },
+
+        // =====================================================================
+        // 🚀 Phase 3 Competitive Methods: AR Aging, ETA E-Invoice, Bank Matching
+        // =====================================================================
+        async fetchARAging() {
+            if (!this.activeOpcoId) return;
+            try {
+                const res = await fetch(`/api/accounting/ar-aging/?opco=${this.activeOpcoId}`);
+                if (res.ok) this.arAgingData = await res.json();
+            } catch (e) { console.error('AR Aging fetch error:', e); }
+        },
+
+        sendAgingReminder(customer, channel = 'whatsapp') {
+            const cur = this.activeOpcoCurrency || 'EGP';
+            const amt = this.rvAmount(customer.total_due);
+            const msg = this.isArabic
+                ? `مرحباً ${customer.customer_name}، تذكير ودي بوجود رصيد مستحق بقيمة ${amt} ${cur} (${customer.invoice_count} فاتورة). نرجو التكرم بالسداد.`
+                : `Hello ${customer.customer_name}, friendly reminder that your account has an overdue balance of ${amt} ${cur} across ${customer.invoice_count} invoice(s).`;
+            if (channel === 'whatsapp') {
+                const phone = String(customer.phone || '').replace(/[^0-9]/g, '');
+                const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                window.open(url, '_blank');
+            } else if (customer.email) {
+                window.location.href = `mailto:${customer.email}?subject=${encodeURIComponent('Payment Reminder')}&body=${encodeURIComponent(msg)}`;
+            }
+            this.showToast(this.isArabic ? 'تم تجهيز رسالة التذكير للعميل' : 'Payment reminder prepared', 'success');
+        },
+
+        async fetchETAData() {
+            if (!this.activeOpcoId) return;
+            try {
+                const [cfgRes, docsRes] = await Promise.all([
+                    fetch(`/api/accounting/eta/config/?opco=${this.activeOpcoId}`),
+                    fetch(`/api/accounting/eta/documents/?opco=${this.activeOpcoId}`)
+                ]);
+                if (cfgRes.ok) this.etaConfig = { ...(await cfgRes.json()), client_secret: '' };
+                if (docsRes.ok) this.etaDocuments = await docsRes.json();
+            } catch (e) { console.error('ETA fetch error:', e); }
+        },
+
+        async saveETAConfig() {
+            if (!this.activeOpcoId) return;
+            try {
+                const res = await fetch(`/api/accounting/eta/config/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify(this.etaConfig)
+                });
+                if (res.ok) {
+                    this.etaConfig = { ...(await res.json()), client_secret: '' };
+                    this.showETAConfig = false;
+                    this.showToast(this.isArabic ? 'تم حفظ إعدادات الفاتورة الإلكترونية (ETA)' : 'ETA settings saved', 'success');
+                } else {
+                    const err = await res.json();
+                    this.showToast(err.error || 'Failed to save ETA config', 'error');
+                }
+            } catch (e) { this.showToast('Network error saving ETA config', 'error'); }
+        },
+
+        async submitETAInvoice(invoiceId, dryRun = false) {
+            if (!this.activeOpcoId) return;
+            try {
+                const res = await fetch(`/api/accounting/eta/submit-invoice/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify({ invoice_id: invoiceId, dry_run: dryRun })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    if (data.mode === 'DRY_RUN') {
+                        const warnText = (data.warnings || []).length ? ` (${data.warnings[0]})` : '';
+                        this.showToast((this.isArabic ? 'تم بناء وفحص JSON الفاتورة الإلكترونية v1.0 بنجاح' : 'ETA v1.0 JSON validated cleanly') + warnText, (data.warnings || []).length ? 'warning' : 'success');
+                    } else {
+                        this.showToast(this.isArabic ? 'تم إرسال الفاتورة إلى بوابة الضرائب (ETA)' : 'Invoice submitted to ETA', 'success');
+                        await this.fetchETAData();
+                    }
+                } else {
+                    this.showToast(data.error || 'ETA submission failed', 'error');
+                }
+            } catch (e) { this.showToast('Network error contacting ETA', 'error'); }
+        },
+
+        async fetchBankReconciliation() {
+            if (!this.activeOpcoId) return;
+            try {
+                const q = this.bankRecSelectedId ? `&account_id=${this.bankRecSelectedId}` : '';
+                const res = await fetch(`/api/accounting/bank-reconciliation/summary/?opco=${this.activeOpcoId}${q}`);
+                if (res.ok) {
+                    this.bankRecData = await res.json();
+                    if (!this.bankRecSelectedId && this.bankRecData.selected_account) {
+                        this.bankRecSelectedId = this.bankRecData.selected_account.id;
+                    }
+                }
+            } catch (e) { console.error('Bank reconciliation fetch error:', e); }
+        },
+
+        async toggleBankGLMatch(glRow) {
+            if (!this.bankRecSelectedId) return;
+            const nextState = !glRow.reconciled;
+            try {
+                const res = await fetch(`/api/accounting/bank-reconciliation/toggle-match/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify({ account_id: this.bankRecSelectedId, gl_ids: [glRow.id], reconciled: nextState })
+                });
+                if (res.ok) await this.fetchBankReconciliation();
+            } catch (e) { this.showToast('Error updating bank match', 'error'); }
+        },
+
+        async uploadBankStatementCSV(event) {
+            const file = event?.target?.files?.[0];
+            if (!file || !this.bankRecSelectedId) return;
+            const fd = new FormData();
+            fd.append('account_id', this.bankRecSelectedId);
+            fd.append('file', file);
+            try {
+                const res = await fetch(`/api/accounting/bank-reconciliation/import-csv/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: fd
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    this.showToast(
+                        this.isArabic
+                            ? `تمت مطابقة ${data.matched_count} حركة من إجمالي ${data.total_lines} سطر في كشف الحساب`
+                            : `Auto-matched ${data.matched_count} of ${data.total_lines} bank statement lines`,
+                        'success'
+                    );
+                    await this.fetchBankReconciliation();
+                } else {
+                    this.showToast(data.error || 'CSV import failed', 'error');
+                }
+            } catch (e) { this.showToast('Network error uploading CSV', 'error'); }
+            if (event?.target) event.target.value = '';
         },
 
         async switchCompany(companyId) {

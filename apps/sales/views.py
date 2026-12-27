@@ -258,6 +258,32 @@ class SalesOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             return Response({'error': str(e)}, status=400)
 
     @action(detail=True, methods=['post'])
+    def convert_to_order(self, request, pk=None):
+        """Phase 3: Convert a Draft Customer Quotation into a Confirmed Sales Order in 1 click."""
+        so = self.get_object()
+        if so.status not in ('DRAFT', 'draft'):
+            return Response(
+                {'error': f"Only Draft quotations can be converted (current status: '{so.status}')."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if not so.lines.exists():
+            return Response(
+                {'error': 'Cannot convert an empty quotation with no items.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        so.status = 'CONFIRMED'
+        extra = dict(so.extra_data or {}) if isinstance(so.extra_data, dict) else {}
+        extra['converted_from_quotation'] = True
+        so.extra_data = extra
+        so.save(update_fields=['status', 'extra_data'])
+        return Response({
+            'status': 'CONFIRMED',
+            'so_number': so.so_number,
+            'id': so.id,
+            'message': f'Quotation {so.so_number} converted to a confirmed Sales Order.'
+        })
+
+    @action(detail=True, methods=['post'])
     def generate_invoice(self, request, pk=None):
         """ إصدار فاتورة يدوياً بناءً على ما تم صرفه مخزنياً أو بناءً على الكميات المطلوبة (طريقة Odoo) """
         so = self.get_object()

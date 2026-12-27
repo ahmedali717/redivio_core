@@ -1,0 +1,276 @@
+<!-- =========================================================================
+     Phase 3 Competitive Enterprise Panels (Calmer Design System):
+     1. AR Aging & Late-Payment Follow-up (accountingTab === 'ar_aging')
+     2. Egyptian Tax Authority ETA E-Invoice Hub (accountingTab === 'eta_einvoice')
+     3. Bank Reconciliation & Statement Matching (accountingTab === 'bank_reconciliation')
+     ========================================================================= -->
+
+<!-- 1. AR AGING & LATE-PAYMENT FOLLOW-UP -->
+<div v-if="accountingTab === 'ar_aging'" class="space-y-5 animate-in fade-in duration-200 pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'تقادم الديون ومتابعة المتأخرات' : 'AR Aging & Follow-up' ]]</h1>
+        <button type="button" @click="fetchARAging()" class="rv-btn rv-btn--quiet">
+            <i class="fas fa-rotate text-xs"></i>
+            <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
+        </button>
+    </div>
+
+    <!-- Aging Buckets Summary -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'إجمالي المستحق' : 'Total due' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-ink);">[[ rvAmount(arAgingData.summary.total_due) ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'غير مستحق بعد' : 'Current' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-green-text);">[[ rvAmount(arAgingData.summary.current) ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? '1 – 30 يوم' : '1–30 days' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-amber-text);">[[ rvAmount(arAgingData.summary.days_1_30) ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? '31 – 60 يوم' : '31–60 days' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-orange-text);">[[ rvAmount(arAgingData.summary.days_31_60) ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? '61 – 90 يوم' : '61–90 days' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-red-text);">[[ rvAmount(arAgingData.summary.days_61_90) ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'أكثر من 90 يوم' : '90+ days' ]]</div>
+            <div class="text-lg font-semibold rv-num" style="color: var(--rv-red-text);">[[ rvAmount(arAgingData.summary.days_90_plus) ]]</div>
+        </div>
+    </div>
+
+    <!-- Customer Aging Table -->
+    <div class="rv-card">
+        <div v-if="!arAgingData.customers || arAgingData.customers.length === 0" class="rv-empty">
+            <div class="rv-empty-title">[[ isArabic ? 'لا توجد مديونيات متأخرة' : 'No unpaid receivables' ]]</div>
+            <div class="rv-empty-desc">[[ isArabic ? 'جميع فواتير العملاء مسددة بالكامل حالياً.' : 'All customer invoices are currently paid in full.' ]]</div>
+        </div>
+        <div v-else class="overflow-x-auto">
+            <table class="rv-list">
+                <thead>
+                    <tr>
+                        <th>[[ isArabic ? 'العميل' : 'Customer' ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'حالي' : 'Current' ]]</th>
+                        <th class="rv-num">1–30</th>
+                        <th class="rv-num">31–60</th>
+                        <th class="rv-num">61–90</th>
+                        <th class="rv-num">90+</th>
+                        <th class="rv-num">[[ isArabic ? ('الإجمالي (' + (activeOpcoCurrency || 'EGP') + ')') : ('Total (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'متابعة' : 'Follow-up' ]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="c in arAgingData.customers" :key="c.customer_id">
+                        <td class="rv-col-who">
+                            <div class="rv-who" :title="c.customer_name">
+                                <span :class="['rv-avatar', rvTint(c.customer_name)]">[[ rvInitials(c.customer_name) ]]</span>
+                                <span class="rv-who-name"><bdi>[[ c.customer_name ]]</bdi></span>
+                            </div>
+                        </td>
+                        <td class="rv-col-hide-sm rv-num">[[ rvAmount(c.current) ]]</td>
+                        <td class="rv-col-hide-sm rv-num">[[ rvAmount(c.days_1_30) ]]</td>
+                        <td class="rv-col-hide-sm rv-num">[[ rvAmount(c.days_31_60) ]]</td>
+                        <td class="rv-col-hide-sm rv-num">[[ rvAmount(c.days_61_90) ]]</td>
+                        <td class="rv-col-hide-sm rv-num" :style="c.days_90_plus > 0 ? 'color: var(--rv-red-text); font-weight: 600;' : ''">[[ rvAmount(c.days_90_plus) ]]</td>
+                        <td class="rv-col-amount rv-num font-semibold"><bdi>[[ rvAmount(c.total_due) ]]</bdi></td>
+                        <td class="rv-col-action rv-num">
+                            <button type="button" class="rv-link" @click="sendAgingReminder(c, 'whatsapp')">
+                                <i class="fab fa-whatsapp"></i> [[ isArabic ? 'تذكير' : 'Remind' ]]
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 2. EGYPTIAN TAX AUTHORITY (ETA) E-INVOICE HUB -->
+<div v-if="accountingTab === 'eta_einvoice'" class="space-y-5 animate-in fade-in duration-200 pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'الفاتورة الإلكترونية المصرية (ETA)' : 'Egyptian Tax E-Invoice (ETA)' ]]</h1>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="showETAConfig = !showETAConfig" class="rv-btn rv-btn--quiet">
+                <i class="fas fa-gear text-xs"></i>
+                <span>[[ isArabic ? 'إعدادات الربط' : 'ETA Settings' ]]</span>
+            </button>
+            <button type="button" @click="fetchETAData()" class="rv-btn rv-btn--quiet">
+                <i class="fas fa-rotate text-xs"></i>
+                <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ETA Credentials & Environment Panel -->
+    <div v-if="showETAConfig" class="rv-card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'إعدادات بوابة مصلحة الضرائب المصرية (Document v1.0)' : 'ETA Portal Credentials (Document v1.0)' ]]</h2>
+            <span class="rv-pill rv-blue">[[ etaConfig.environment || 'PREPROD' ]]</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'البيئة' : 'Environment' ]]</label>
+                <select v-model="etaConfig.environment" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+                    <option value="PREPROD">Pre-Production (Testing)</option>
+                    <option value="PROD">Production (Live ETA)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'رقم التسجيل الضريبي (9 أرقام)' : 'Tax Registration No (9 digits)' ]]</label>
+                <input type="text" v-model="etaConfig.tax_reg_no" placeholder="123456789" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'كود النشاط الضريبي' : 'Taxpayer Activity Code' ]]</label>
+                <input type="text" v-model="etaConfig.activity_code" placeholder="4610" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">Client ID</label>
+                <input type="text" v-model="etaConfig.client_id" autocomplete="off" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">Client Secret</label>
+                <input type="password" v-model="etaConfig.client_secret" autocomplete="new-password" :placeholder="etaConfig.has_client_secret ? '•••••••• (Saved)' : ''" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'رقم الفرع' : 'Branch ID' ]]</label>
+                <input type="text" v-model="etaConfig.branch_id" placeholder="0" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+        </div>
+        <div class="flex justify-end">
+            <button type="button" @click="saveETAConfig()" class="rv-btn">
+                [[ isArabic ? 'حفظ إعدادات ETA' : 'Save ETA settings' ]]
+            </button>
+        </div>
+    </div>
+
+    <!-- ETA Documents Table -->
+    <div class="rv-card">
+        <div v-if="!etaDocuments || etaDocuments.length === 0" class="rv-empty">
+            <div class="rv-empty-title">[[ isArabic ? 'لا توجد فواتير جاهزة للإرسال' : 'No invoices available for ETA' ]]</div>
+            <div class="rv-empty-desc">[[ isArabic ? 'أنشئ فاتورة مبيعات أولاً لتتمكن من معاينة JSON v1.0 وإرسالها للضرائب.' : 'Create a sales invoice first to validate its v1.0 JSON or submit it to ETA.' ]]</div>
+        </div>
+        <div v-else class="overflow-x-auto">
+            <table class="rv-list">
+                <thead>
+                    <tr>
+                        <th>[[ isArabic ? 'الفاتورة' : 'Invoice' ]]</th>
+                        <th>[[ isArabic ? 'العميل' : 'Customer' ]]</th>
+                        <th>[[ isArabic ? 'التاريخ' : 'Date' ]]</th>
+                        <th class="rv-num">[[ isArabic ? ('الإجمالي (' + (activeOpcoCurrency || 'EGP') + ')') : ('Total (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                        <th>[[ isArabic ? 'حالة ETA' : 'ETA Status' ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'إجراء' : 'Action' ]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="doc in etaDocuments" :key="doc.id">
+                        <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ doc.invoice_number ]]</bdi></span></td>
+                        <td class="rv-col-who">
+                            <div class="rv-who">
+                                <span :class="['rv-avatar', rvTint(doc.customer_name)]">[[ rvInitials(doc.customer_name) ]]</span>
+                                <span class="rv-who-name"><bdi>[[ doc.customer_name || '—' ]]</bdi></span>
+                            </div>
+                        </td>
+                        <td class="rv-col-hide-sm rv-date">[[ rvDate(doc.date) ]]</td>
+                        <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(doc.total_amount) ]]</bdi></td>
+                        <td class="rv-col-status">
+                            <span :class="doc.eta_status === 'SUBMITTED' ? 'rv-pill rv-green' : (doc.eta_status === 'REJECTED' ? 'rv-pill rv-red' : 'rv-pill rv-amber')">
+                                [[ doc.eta_status === 'SUBMITTED' ? (isArabic ? 'مرسلة لـ ETA' : 'Submitted') : (doc.eta_status === 'REJECTED' ? (isArabic ? 'مرفوضة' : 'Rejected') : (isArabic ? 'لم تُرسل' : 'Not sent')) ]]
+                            </span>
+                        </td>
+                        <td class="rv-col-action rv-num">
+                            <button type="button" class="rv-link" @click="submitETAInvoice(doc.id, true)">
+                                [[ isArabic ? 'معاينة JSON' : 'Validate JSON' ]]
+                            </button>
+                            <button v-if="doc.eta_status !== 'SUBMITTED'" type="button" class="rv-link" @click="submitETAInvoice(doc.id, false)">
+                                [[ isArabic ? 'إرسال لـ ETA' : 'Submit' ]]
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 3. BANK RECONCILIATION & STATEMENT MATCHING -->
+<div v-if="accountingTab === 'bank_reconciliation'" class="space-y-5 animate-in fade-in duration-200 pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'التسوية البنكية ومطابقة كشف الحساب' : 'Bank Reconciliation' ]]</h1>
+        <div class="flex items-center gap-2 flex-wrap">
+            <select v-model="bankRecSelectedId" @change="fetchBankReconciliation()" class="h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm">
+                <option v-for="acc in bankRecData.accounts" :key="acc.id" :value="acc.id">
+                    [[ acc.account_number ]] — [[ acc.account_name ]]
+                </option>
+            </select>
+            <input type="file" ref="bankCsvInput" accept=".csv" @change="uploadBankStatementCSV" class="hidden">
+            <button type="button" @click="$refs.bankCsvInput && $refs.bankCsvInput.click()" class="rv-btn">
+                <i class="fas fa-file-csv text-xs"></i>
+                <span>[[ isArabic ? 'رفع كشف حساب CSV' : 'Import bank CSV' ]]</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Balance Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'الرصيد الدفتري (Book Balance)' : 'Book balance' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-ink);">[[ rvAmount(bankRecData.book_balance) ]] [[ activeOpcoCurrency || 'EGP' ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'الرصيد المطابق (Reconciled)' : 'Reconciled balance' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-green-text);">[[ rvAmount(bankRecData.reconciled_balance) ]] [[ activeOpcoCurrency || 'EGP' ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'حركات غير مطابقة' : 'Unreconciled difference' ]]</div>
+            <div class="text-2xl font-semibold rv-num" :style="Math.abs(bankRecData.unreconciled_balance || 0) > 0.01 ? 'color: var(--rv-amber-text);' : 'color: var(--rv-green-text);'">
+                [[ rvAmount(bankRecData.unreconciled_balance) ]] [[ activeOpcoCurrency || 'EGP' ]]
+            </div>
+        </div>
+    </div>
+
+    <!-- GL Entries Matching Table -->
+    <div class="rv-card">
+        <div v-if="!bankRecData.gl_entries || bankRecData.gl_entries.length === 0" class="rv-empty">
+            <div class="rv-empty-title">[[ isArabic ? 'لا توجد حركات بنكية لهذا الحساب' : 'No transactions on this account yet' ]]</div>
+            <div class="rv-empty-desc">[[ isArabic ? 'اختر حساباً بنكياً آخر أو سجّل سند قبض/صرف أولاً.' : 'Select another bank/cash account or record a payment first.' ]]</div>
+        </div>
+        <div v-else class="overflow-x-auto">
+            <table class="rv-list">
+                <thead>
+                    <tr>
+                        <th style="width: 48px;">[[ isArabic ? 'مطابق' : 'Match' ]]</th>
+                        <th>[[ isArabic ? 'المستند' : 'Voucher' ]]</th>
+                        <th>[[ isArabic ? 'البيان' : 'Description' ]]</th>
+                        <th>[[ isArabic ? 'التاريخ' : 'Date' ]]</th>
+                        <th class="rv-num">[[ isArabic ? ('المبلغ (' + (activeOpcoCurrency || 'EGP') + ')') : ('Amount (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                        <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="g in bankRecData.gl_entries" :key="g.id" @click="toggleBankGLMatch(g)">
+                        <td>
+                            <input type="checkbox" :checked="g.reconciled" @click.stop="toggleBankGLMatch(g)" class="w-4 h-4 rounded cursor-pointer">
+                        </td>
+                        <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ g.voucher_no ]]</bdi></span></td>
+                        <td class="rv-col-who">
+                            <span class="rv-who-name" :title="g.remarks || g.party_name"><bdi>[[ g.remarks || g.party_name || g.voucher_type ]]</bdi></span>
+                        </td>
+                        <td class="rv-col-hide-sm rv-date">[[ rvDate(g.posting_date) ]]</td>
+                        <td class="rv-col-amount rv-num" :style="g.net < 0 ? 'color: var(--rv-red-text);' : 'color: var(--rv-green-text);'">
+                            <bdi>[[ g.net >= 0 ? '+' : '' ]][[ rvAmount(g.net) ]]</bdi>
+                        </td>
+                        <td class="rv-col-status">
+                            <span :class="g.reconciled ? 'rv-pill rv-green' : 'rv-pill rv-amber'">
+                                [[ g.reconciled ? (isArabic ? 'مطابق' : 'Matched') : (isArabic ? 'غير مطابق' : 'Unmatched') ]]
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
