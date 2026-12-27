@@ -221,9 +221,17 @@
                         <p class="text-[9px] text-slate-400 font-bold uppercase">[[ (isArabic ? 'تذكرة #' : 'Ticket #') + String(((posOrdersHistory && posOrdersHistory.length) || 0) + 1).padStart(4, '0') ]]</p>
                     </div>
                 </div>
-                <button @click="clearCart()" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors shadow-sm">
-                    <i class="fas fa-trash-alt text-xs"></i>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button v-if="posOfflineQueueCount > 0" type="button" @click="syncOfflinePOSOrders()"
+                            class="px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-800 text-xs font-semibold flex items-center gap-1.5 hover:bg-amber-200 transition-colors"
+                            :title="isArabic ? 'مزامنة الطلبات المسجلة بدون إنترنت' : 'Sync offline queued orders'">
+                        <i class="fas fa-cloud-arrow-up text-xs"></i>
+                        <span>[[ posOfflineQueueCount ]] [[ isArabic ? 'معلق' : 'Offline' ]]</span>
+                    </button>
+                    <button @click="clearCart()" class="w-8 h-8 rounded-lg bg-red-50 text-red-500 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors shadow-sm">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Order Type (ERP-78: wrap cleanly so Delivery is never cut off when sidebar is open) -->

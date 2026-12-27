@@ -543,6 +543,9 @@
                     <div v-if="inventoryTab === 'item_ledger'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] p-6 overflow-y-auto z-[999]">
                         {% include "wms/inventory_moves.html" %}
                     </div>
+                    <div v-if="inventoryTab === 'batches'" class="absolute inset-0 overflow-y-auto p-2">
+                        {% include "wms/batches_list.html" %}
+                    </div>
                 </div>
             </div>
         </div>
@@ -591,5 +594,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'js/main.js' %}?v=20261227d"></script>
+<script type="module" src="{% static 'js/main.js' %}?v=20261227e"></script>
 {% endblock %}

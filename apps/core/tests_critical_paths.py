@@ -505,6 +505,43 @@ class RedivioCriticalPathTests(TestCase):
         rec_sum = self.client.get(f'/api/accounting/bank-reconciliation/summary/?opco={self.opco.id}&account_id={bank.id}').json()
         self.assertEqual(rec_sum['reconciled_balance'], 500.0)
 
+        # 5. Batch / Serial / Expiry Tracking (FEFO)
+        from apps.wms.models import Plant, StorageBin
+        plant = Plant.objects.create(opco=self.opco, code='B1', name='Batch WH')
+        b_bin = StorageBin.objects.create(plant=plant, code='LOT-BIN')
+        r_res = self.client.post(f'/api/wms/batches/receive/?opco={self.opco.id}', {
+            'material_id': mat.id, 'lot_number': 'LOT-EXP-1', 'quantity': 10,
+            'expiry_date': (datetime.date.today() + datetime.timedelta(days=15)).isoformat(),
+            'bin_id': b_bin.id
+        }, format='json')
+        self.assertEqual(r_res.status_code, 201)
+        b_list = self.client.get(f'/api/wms/batches/?opco={self.opco.id}').json()
+        self.assertEqual(b_list['summary']['expiring_soon_count'], 1)
+        d_res = self.client.post(f'/api/wms/batches/dispatch/?opco={self.opco.id}', {
+            'material_id': mat.id, 'lot_number': 'LOT-EXP-1', 'quantity': 4, 'bin_id': b_bin.id
+        }, format='json')
+        self.assertEqual(d_res.status_code, 201)
+        b_after = self.client.get(f'/api/wms/batches/?opco={self.opco.id}').json()
+        self.assertEqual(b_after['batches'][0]['quantity'], 6.0)
+
+        # 6. POS Split Payment GL (Cash 1113 + Bank 1121)
+        from apps.restaurant_pos.models import POSTerminal, POSSession, POSOrder, POSOrderLine
+        Account.objects.get_or_create(opco=self.opco, account_number='1113', defaults={'account_name': 'POS Till', 'root_type': 'ASSET', 'account_type': 'CASH', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='1121', defaults={'account_name': 'Main Bank', 'root_type': 'ASSET', 'account_type': 'BANK', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='4130', defaults={'account_name': 'POS Sales', 'root_type': 'INCOME', 'account_type': 'INCOME', 'is_group': False})
+        term = POSTerminal.objects.create(opco=self.opco, name='Split POS', code='SP1', terminal_type='DIRECT')
+        sess = POSSession.objects.create(opco=self.opco, terminal=term, cashier_name=self.user.username, opening_balance=Decimal('0'), is_closed=False)
+        order = POSOrder.objects.create(opco=self.opco, session=sess, order_type='TAKEAWAY', total_amount=Decimal('114.00'), payment_method='cash', status='draft')
+        POSOrderLine.objects.create(order=order, material=mat, qty=1, unit_price=Decimal('100.00'), subtotal=Decimal('100.00'))
+        sp_res = self.client.post(f'/api/pos/orders/{order.id}/process_payment/', {
+            'payment_method': 'split',
+            'split_payments': [{'method': 'cash', 'amount': 50}, {'method': 'instapay', 'amount': 64}]
+        }, format='json')
+        self.assertEqual(sp_res.status_code, 200)
+        v_no = order.order_ref or f'POS-{order.id}'
+        self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=v_no, account__account_number='1113', debit=Decimal('50.00')).exists())
+        self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=v_no, account__account_number='1121', debit=Decimal('64.00')).exists())
+
 
 
 

@@ -893,28 +893,36 @@ export const posMethods = {
             </style>
         `;
 
-        // HTML طرق الدفع كـ cards + حقل المبلغ المدفوع والباقي (ERP-75)
+        // HTML طرق الدفع كـ cards (Cash, InstaPay, Credit, Split) + حقل المبلغ المدفوع والباقي (ERP-75 + Phase 3 Split)
+        const halfSplit = Math.round((total / 2) * 100) / 100;
+        const restSplit = Math.round((total - halfSplit) * 100) / 100;
         const methodsHtml = `
             <div style="margin-bottom:14px;${isAr?'direction:rtl;text-align:right':''}">
                 <div style="font-size:11px;color:#64748b;font-weight:700;margin-bottom:10px;">${isAr?'اختر طريقة الدفع:':'Select payment method:'}</div>
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="pay-method-grid">
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;" id="pay-method-grid">
                     <button type="button" data-method="cash"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='cash';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='block';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='cash';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='block';var s=document.getElementById('pos-split-box');if(s)s.style.display='none';"
                         class="pay-method-btn active">
-                        <span style="font-size:20px;">💵</span>
+                        <span style="font-size:18px;">💵</span>
                         <span>${isAr?'نقداً':'Cash'}</span>
                     </button>
                     <button type="button" data-method="instapay"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='instapay';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='instapay';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';var s=document.getElementById('pos-split-box');if(s)s.style.display='none';"
                         class="pay-method-btn">
-                        <span style="font-size:20px;">📱</span>
+                        <span style="font-size:18px;">📱</span>
                         <span>InstaPay</span>
                     </button>
                     <button type="button" data-method="credit"
-                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='credit';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='credit';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';var s=document.getElementById('pos-split-box');if(s)s.style.display='none';"
                         class="pay-method-btn">
-                        <span style="font-size:20px;">📋</span>
+                        <span style="font-size:18px;">📋</span>
                         <span>${isAr?'آجل':'Credit'}</span>
+                    </button>
+                    <button type="button" data-method="split"
+                        onclick="document.querySelectorAll('.pay-method-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active');window._selectedPayMethod='split';var c=document.getElementById('pos-cash-tendered-box');if(c)c.style.display='none';var s=document.getElementById('pos-split-box');if(s)s.style.display='block';"
+                        class="pay-method-btn">
+                        <span style="font-size:18px;">🔀</span>
+                        <span>${isAr?'مقسّم':'Split'}</span>
                     </button>
                 </div>
             </div>
@@ -928,6 +936,20 @@ export const posMethods = {
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:#0f172a;">
                     <span>${isAr?'الباقي للعميل:':'Change Due:'}</span>
                     <span id="pos-change-due" style="font-size:16px;font-weight:900;color:#059669;">0.00 ${currency}</span>
+                </div>
+            </div>
+            <div id="pos-split-box" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px;${isAr?'direction:rtl;text-align:right':''}">
+                <div style="font-size:12px;font-weight:800;color:#1d4ed8;margin-bottom:8px;">${isAr?'توزيع الدفع المقسّم:':'Split Payment Breakdown:'}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;">
+                    <label for="pos-split-cash" style="font-size:12px;font-weight:700;color:#334155;">${isAr?'نقداً (Cash):':'Cash:'}</label>
+                    <input id="pos-split-cash" type="number" step="0.01" min="0" value="${halfSplit.toFixed(2)}"
+                        oninput="(function(el){var c=parseFloat(el.value)||0;var rem=Math.max(0,${total.toFixed(2)}-c);var cardEl=document.getElementById('pos-split-card');if(cardEl)cardEl.value=rem.toFixed(2);})(this)"
+                        style="width:140px;padding:6px 10px;border:1.5px solid #93c5fd;border-radius:8px;font-size:14px;font-weight:800;text-align:center;background:#fff;color:#0f172a;">
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                    <label for="pos-split-card" style="font-size:12px;font-weight:700;color:#334155;">${isAr?'بطاقة / InstaPay:':'Card / InstaPay:'}</label>
+                    <input id="pos-split-card" type="number" step="0.01" min="0" value="${restSplit.toFixed(2)}"
+                        style="width:140px;padding:6px 10px;border:1.5px solid #93c5fd;border-radius:8px;font-size:14px;font-weight:800;text-align:center;background:#fff;color:#0f172a;">
                 </div>
             </div>`;
 
@@ -1045,6 +1067,23 @@ export const posMethods = {
                         return false;
                     }
                 }
+                let splitPayments = null;
+                if (method === 'split') {
+                    const cAmt = parseFloat(document.getElementById('pos-split-cash')?.value || 0);
+                    const kAmt = parseFloat(document.getElementById('pos-split-card')?.value || 0);
+                    if (isNaN(cAmt) || isNaN(kAmt) || cAmt < 0 || kAmt < 0 || Math.abs((cAmt + kAmt) - total) > 0.05) {
+                        Swal.showValidationMessage(
+                            isAr
+                                ? `مجموع الدفع المقسّم (${(cAmt + kAmt).toFixed(2)}) يجب أن يساوي الإجمالي (${total.toFixed(2)})!`
+                                : `Split amounts (${(cAmt + kAmt).toFixed(2)}) must equal total due (${total.toFixed(2)})!`
+                        );
+                        return false;
+                    }
+                    splitPayments = [
+                        { method: 'cash', amount: Math.round(cAmt * 100) / 100 },
+                        { method: 'instapay', amount: Math.round(kAmt * 100) / 100 }
+                    ];
+                }
                 if (orderType === 'DELIVERY') {
                     const name = document.getElementById('del-name')?.value?.trim();
                     const phone = document.getElementById('del-phone')?.value?.trim();
@@ -1053,9 +1092,9 @@ export const posMethods = {
                     if (!name) { Swal.showValidationMessage(isAr ? 'اسم العميل مطلوب' : 'Customer name is required'); return false; }
                     if (!phone) { Swal.showValidationMessage(isAr ? 'رقم التليفون مطلوب' : 'Phone number is required'); return false; }
                     if (!address) { Swal.showValidationMessage(isAr ? 'العنوان مطلوب' : 'Address is required'); return false; }
-                    return { method, deliveryInfo: { name, phone, address, notes } };
+                    return { method, splitPayments, deliveryInfo: { name, phone, address, notes } };
                 }
-                return { method };
+                return { method, splitPayments };
             }
         });
 
@@ -1238,37 +1277,52 @@ export const posMethods = {
         if (!payResult) return;
         this.posPaymentMethod = payResult.method;
 
+        const orderPayload = {
+            opco: this.activeOpcoId,
+            session: this.activePOSSession.id,
+            order_type: this.posOrderType,
+            payment_method: this.posPaymentMethod === 'split' ? 'cash' : this.posPaymentMethod,
+            table_number: this.posTableNumber,
+            guest_count: this.posGuestCount,
+            total_amount: parseFloat(this.cartTotal.toFixed(2)),
+            discount_type: this.posDiscount.type,
+            discount_value: this.posDiscount.value,
+            discount_amount: parseFloat(this.cartDiscountAmount.toFixed(2)),
+            promo_code_text: this.posDiscount.promoCodeText || '',
+            discount_approved_by: this.posDiscount.approvedBy || '',
+            customer_name: payResult.deliveryInfo?.name || '',
+            customer_phone: payResult.deliveryInfo?.phone || '',
+            customer_address: payResult.deliveryInfo?.address || '',
+            delivery_notes: payResult.deliveryInfo?.notes || '',
+            lines: this.posCart.map(i => ({
+                material: i.id,
+                qty: i.qty,
+                unit_price: parseFloat(i.price.toFixed(2)),
+                subtotal: parseFloat((i.price * i.qty).toFixed(2)),
+                kitchen_notes: i.kitchen_notes || ''
+            }))
+        };
+        const paymentPayload = {
+            payment_method: payResult.method,
+            split_payments: payResult.splitPayments || null,
+            customer_name: payResult.deliveryInfo?.name || '',
+            customer_phone: payResult.deliveryInfo?.phone || '',
+            customer_address: payResult.deliveryInfo?.address || '',
+            delivery_notes: payResult.deliveryInfo?.notes || ''
+        };
+
+        // 📶 Offline POS Queue fallback when browser is offline
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            this.queueOfflinePOSOrder(orderPayload, paymentPayload);
+            return;
+        }
+
         try {
             this.loading = true;
             const res = await fetch('/api/pos/orders/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
-                body: JSON.stringify({
-                    opco: this.activeOpcoId,
-                    session: this.activePOSSession.id,
-                    order_type: this.posOrderType,
-                    payment_method: this.posPaymentMethod,
-                    table_number: this.posTableNumber,
-                    guest_count: this.posGuestCount,
-                    total_amount: parseFloat(this.cartTotal.toFixed(2)),
-                    discount_type: this.posDiscount.type,
-                    discount_value: this.posDiscount.value,
-                    discount_amount: parseFloat(this.cartDiscountAmount.toFixed(2)),
-                    promo_code_text: this.posDiscount.promoCodeText || '',
-                    discount_approved_by: this.posDiscount.approvedBy || '',
-                    // بيانات عميل التوصيل
-                    customer_name: payResult.deliveryInfo?.name || '',
-                    customer_phone: payResult.deliveryInfo?.phone || '',
-                    customer_address: payResult.deliveryInfo?.address || '',
-                    delivery_notes: payResult.deliveryInfo?.notes || '',
-                    lines: this.posCart.map(i => ({
-                        material: i.id,
-                        qty: i.qty,
-                        unit_price: parseFloat(i.price.toFixed(2)),
-                        subtotal: parseFloat((i.price * i.qty).toFixed(2)),
-                        kitchen_notes: i.kitchen_notes || ''
-                    }))
-                })
+                body: JSON.stringify(orderPayload)
             });
 
             if (res.ok) {
@@ -1290,16 +1344,8 @@ export const posMethods = {
                     }
                 }
 
-                // Process Payment & register delivery customer if needed
-                const payBody = {
-                    payment_method: this.posPaymentMethod,
-                };
-                if (payResult.deliveryInfo) {
-                    payBody.customer_name    = payResult.deliveryInfo.name;
-                    payBody.customer_phone   = payResult.deliveryInfo.phone;
-                    payBody.customer_address = payResult.deliveryInfo.address;
-                    payBody.delivery_notes   = payResult.deliveryInfo.notes || '';
-                }
+                // Process Payment & register delivery customer if needed (supports Split Payment)
+                const payBody = { ...paymentPayload };
 
                 const payRes = await fetch(`/api/pos/orders/${order.id}/process_payment/`, {
                     method: 'POST',
@@ -1341,10 +1387,69 @@ export const posMethods = {
                 this.showToast(this.formatApiError(err, "Order Failed"), "error");
             }
         } catch (e) {
-            console.error("POS Checkout Error:", e);
-            this.showToast("Network Error", "error");
+            console.error("POS Checkout Error (queuing offline):", e);
+            this.queueOfflinePOSOrder(orderPayload, paymentPayload);
         } finally {
             this.loading = false;
+        }
+    },
+
+    queueOfflinePOSOrder(orderPayload, paymentPayload) {
+        try {
+            const key = 'redivio_pos_offline_queue';
+            const queue = JSON.parse(localStorage.getItem(key) || '[]');
+            const localRef = `OFFLINE-${Date.now().toString().slice(-6)}`;
+            queue.push({ localRef, createdAt: new Date().toISOString(), orderPayload, paymentPayload });
+            localStorage.setItem(key, JSON.stringify(queue));
+            this.posOfflineQueueCount = queue.length;
+            this.printReceipt({ order_ref: localRef, total_amount: orderPayload.total_amount, payment_method: paymentPayload.payment_method }, this.posCart);
+            this.posCart = [];
+            this.clearDiscount();
+            this.showToast(
+                this.isArabic
+                    ? `لا يوجد اتصال — تم حفظ الطلب (${localRef}) محلياً وسيتم رفعه تلقائياً عند عودة الإنترنت.`
+                    : `Offline mode: order ${localRef} queued locally and will sync automatically when back online.`,
+                'warning'
+            );
+        } catch (err) {
+            this.showToast(this.isArabic ? 'تعذر حفظ الطلب محلياً' : 'Could not queue offline order', 'error');
+        }
+    },
+
+    async syncOfflinePOSOrders() {
+        const key = 'redivio_pos_offline_queue';
+        let queue = [];
+        try { queue = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { queue = []; }
+        if (!queue.length) { this.posOfflineQueueCount = 0; return; }
+        const remaining = [];
+        let synced = 0;
+        for (const item of queue) {
+            try {
+                const res = await fetch('/api/pos/orders/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify(item.orderPayload)
+                });
+                if (!res.ok) { remaining.push(item); continue; }
+                const order = await res.json();
+                await fetch(`/api/pos/orders/${order.id}/process_payment/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify(item.paymentPayload)
+                });
+                synced++;
+            } catch (e) {
+                remaining.push(item);
+            }
+        }
+        localStorage.setItem(key, JSON.stringify(remaining));
+        this.posOfflineQueueCount = remaining.length;
+        if (synced > 0) {
+            this.showToast(
+                this.isArabic ? `تمت مزامنة ${synced} طلب معلق بنجاح!` : `Synced ${synced} offline POS order(s) successfully!`,
+                'success'
+            );
+            this.refreshAllData();
         }
     },
     printReceipt(order, cart) {

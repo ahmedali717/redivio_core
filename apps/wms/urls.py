@@ -1,6 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
+from .batch_views import BatchTrackingViewSet
 
 router = DefaultRouter()
 router.register(r'plants', views.PlantViewSet, basename='plant')
@@ -10,6 +11,7 @@ router.register(r'inventory', views.StockQuantViewSet, basename='inventory')
 router.register(r'moves', views.StockMoveViewSet, basename='move')
 router.register(r'transfers', views.WarehouseTransferViewSet, basename='warehousetransfer')
 router.register(r'scraps', views.StockScrapViewSet, basename='stockscrap')
+router.register(r'batches', BatchTrackingViewSet, basename='batches')
 
 
 urlpatterns = [

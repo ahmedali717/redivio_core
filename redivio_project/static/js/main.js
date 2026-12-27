@@ -100,6 +100,13 @@ createApp({
             etaDocuments: [],
             bankRecSelectedId: null,
             bankRecData: { accounts: [], selected_account: null, book_balance: 0, reconciled_balance: 0, unreconciled_balance: 0, unreconciled_count: 0, gl_entries: [] },
+            // Phase 3b: Batch/Serial/Expiry + POS Offline Queue
+            showBatchReceiveForm: false,
+            batchData: { summary: { total_lots: 0, active_count: 0, expiring_soon_count: 0, expired_count: 0 }, batches: [] },
+            batchForm: { material_id: '', lot_number: '', serial_number: '', quantity: 1, expiry_date: '', bin_id: '' },
+            posOfflineQueueCount: (() => {
+                try { return JSON.parse(localStorage.getItem('redivio_pos_offline_queue') || '[]').length; } catch(e) { return 0; }
+            })(),
 
             // 🚀 التعديل الأول: ضيف السطرين دول هنا بالظبط
             showQtyModal: false,
@@ -3250,6 +3257,11 @@ createApp({
         window.addEventListener('hashchange', () => {
             this.parseHashRoute();
         });
+        window.addEventListener('online', () => {
+            if (typeof this.syncOfflinePOSOrders === 'function' && this.posOfflineQueueCount > 0) {
+                this.syncOfflinePOSOrders();
+            }
+        });
 
         if (window.location.hash) {
             this.parseHashRoute();
@@ -5176,6 +5188,73 @@ createApp({
                 }
             } catch (e) { this.showToast('Network error uploading CSV', 'error'); }
             if (event?.target) event.target.value = '';
+        },
+
+        // =====================================================================
+        // 📦 Phase 3b: Batch, Serial & Expiry Tracking (FEFO)
+        // =====================================================================
+        async fetchBatches() {
+            if (!this.activeOpcoId) return;
+            try {
+                const res = await fetch(`/api/wms/batches/?opco=${this.activeOpcoId}`);
+                if (res.ok) this.batchData = await res.json();
+            } catch (e) { console.error('Fetch batches error:', e); }
+        },
+
+        async submitReceiveBatch() {
+            if (!this.activeOpcoId) return;
+            try {
+                const res = await fetch(`/api/wms/batches/receive/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify({ ...this.batchForm, opco: this.activeOpcoId })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    this.showBatchReceiveForm = false;
+                    this.batchForm = { material_id: '', lot_number: '', serial_number: '', quantity: 1, expiry_date: '', bin_id: '' };
+                    this.showToast(this.isArabic ? 'تم استلام التشغيلة بنجاح' : 'Batch received successfully', 'success');
+                    await this.fetchBatches();
+                } else {
+                    this.showToast(data.error || 'Failed to receive batch', 'error');
+                }
+            } catch (e) { this.showToast('Network error receiving batch', 'error'); }
+        },
+
+        async dispatchFromBatch(batch) {
+            const qtyStr = window.prompt(
+                this.isArabic
+                    ? `الكمية المراد صرفها من الدفعة ${batch.lot_number || batch.serial_number} (المتاح: ${batch.quantity}):`
+                    : `Quantity to dispatch from ${batch.lot_number || batch.serial_number} (available: ${batch.quantity}):`,
+                '1'
+            );
+            if (!qtyStr) return;
+            const qty = parseFloat(qtyStr);
+            if (isNaN(qty) || qty <= 0) {
+                this.showToast(this.isArabic ? 'الرجاء إدخال كمية صحيحة' : 'Please enter a valid quantity', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(`/api/wms/batches/dispatch/?opco=${this.activeOpcoId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                    body: JSON.stringify({
+                        opco: this.activeOpcoId,
+                        material_id: batch.material_id,
+                        lot_number: batch.lot_number,
+                        serial_number: batch.serial_number,
+                        bin_id: batch.bin_id,
+                        quantity: qty
+                    })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    this.showToast(this.isArabic ? 'تم صرف الكمية من الدفعة بنجاح' : 'Batch dispatched successfully', 'success');
+                    await this.fetchBatches();
+                } else {
+                    this.showToast(data.error || 'Dispatch failed', 'error');
+                }
+            } catch (e) { this.showToast('Network error dispatching batch', 'error'); }
         },
 
         async switchCompany(companyId) {

@@ -1,0 +1,128 @@
+<!-- 🎨 Calmer Design: Batch, Serial & Expiry Tracking (FEFO) -->
+<div class="space-y-5 animate-in fade-in duration-200 pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'الدفعات والسيريال والصلاحية (FEFO)' : 'Batches, Serials & Expiry' ]]</h1>
+        <div class="flex items-center gap-2">
+            <button type="button" @click="fetchBatches()" class="rv-btn rv-btn--quiet">
+                <i class="fas fa-rotate text-xs"></i>
+                <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
+            </button>
+            <button type="button" @click="showBatchReceiveForm = !showBatchReceiveForm" class="rv-btn">
+                <i class="fas fa-plus text-xs"></i>
+                <span>[[ isArabic ? 'استلام تشغيلة جديدة' : 'Receive batch' ]]</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'إجمالي التشغيلات' : 'Total lots' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-ink);">[[ batchData.summary.total_lots ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'سارية الصلاحية' : 'Active' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-green-text);">[[ batchData.summary.active_count ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'تنتهي خلال 30 يوم' : 'Expiring ≤ 30d' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-amber-text);">[[ batchData.summary.expiring_soon_count ]]</div>
+        </div>
+        <div class="rv-card p-4">
+            <div class="text-xs brand-muted mb-1">[[ isArabic ? 'منتهية الصلاحية' : 'Expired' ]]</div>
+            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-red-text);">[[ batchData.summary.expired_count ]]</div>
+        </div>
+    </div>
+
+    <!-- Receive Batch Form -->
+    <div v-if="showBatchReceiveForm" class="rv-card p-5 space-y-4">
+        <h2 class="text-base font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'تسجيل استلام دفعة / سيريال جديد' : 'Receive new batch / serial' ]]</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'الصنف *' : 'Item *' ]]</label>
+                <select v-model="batchForm.material_id" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+                    <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
+                    <option v-for="m in materials_list" :key="m.id" :value="m.id">[[ m.name ]] ([[ m.sku ]])</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'رقم الدفعة (Lot / Batch)' : 'Lot / Batch No' ]]</label>
+                <input type="text" v-model="batchForm.lot_number" placeholder="LOT-2026-001" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'الرقم التسلسلي (Serial)' : 'Serial No (optional)' ]]</label>
+                <input type="text" v-model="batchForm.serial_number" placeholder="SN-0001" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'الكمية *' : 'Quantity *' ]]</label>
+                <input type="number" step="0.01" min="0.01" v-model="batchForm.quantity" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'تاريخ الصلاحية (Expiry)' : 'Expiry Date' ]]</label>
+                <input type="date" v-model="batchForm.expiry_date" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+            </div>
+            <div>
+                <label class="block text-xs brand-muted mb-1">[[ isArabic ? 'الرف / الموقع' : 'Storage Bin' ]]</label>
+                <select v-model="batchForm.bin_id" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white">
+                    <option value="">[[ isArabic ? 'الرف الافتراضي' : 'Default Bin' ]]</option>
+                    <option v-for="b in bins" :key="b.id" :value="b.id">[[ b.code ]] ([[ b.plant_name ]])</option>
+                </select>
+            </div>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" @click="showBatchReceiveForm = false" class="rv-btn rv-btn--quiet">[[ isArabic ? 'إلغاء' : 'Cancel' ]]</button>
+            <button type="button" @click="submitReceiveBatch()" class="rv-btn">[[ isArabic ? 'حفظ الاستلام' : 'Receive stock' ]]</button>
+        </div>
+    </div>
+
+    <!-- Batches FEFO Table -->
+    <div class="rv-card">
+        <div v-if="!batchData.batches || batchData.batches.length === 0" class="rv-empty">
+            <div class="rv-empty-title">[[ isArabic ? 'لا توجد دفعات مسجلة بعد' : 'No tracked batches yet' ]]</div>
+            <div class="rv-empty-desc">[[ isArabic ? 'سجّل أول دفعة أو رقم تسلسلي لمتابعة الصلاحية والصرف بنظام FEFO.' : 'Receive your first lot or serial number to track expiry and FEFO dispatch.' ]]</div>
+            <button type="button" @click="showBatchReceiveForm = true" class="rv-btn mt-2">
+                <i class="fas fa-plus text-xs"></i>
+                <span>[[ isArabic ? 'استلام تشغيلة جديدة' : 'Receive batch' ]]</span>
+            </button>
+        </div>
+        <div v-else class="overflow-x-auto">
+            <table class="rv-list">
+                <thead>
+                    <tr>
+                        <th>[[ isArabic ? 'الدفعة / السيريال' : 'Lot / Serial' ]]</th>
+                        <th>[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                        <th>[[ isArabic ? 'الرف' : 'Bin' ]]</th>
+                        <th>[[ isArabic ? 'الصلاحية' : 'Expiry' ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'الرصيد' : 'On hand' ]]</th>
+                        <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                        <th class="rv-num">[[ isArabic ? 'إجراء' : 'Action' ]]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(b, i) in batchData.batches" :key="i">
+                        <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ b.lot_number || b.serial_number ]]</bdi></span></td>
+                        <td class="rv-col-who">
+                            <div class="rv-who" :title="b.material_name">
+                                <span :class="['rv-avatar', rvTint(b.material_name)]">[[ rvInitials(b.material_name) ]]</span>
+                                <span class="rv-who-name"><bdi>[[ b.material_name ]]</bdi></span>
+                            </div>
+                        </td>
+                        <td class="rv-col-hide-sm rv-date">[[ b.bin_code || '—' ]]</td>
+                        <td class="rv-col-hide-sm rv-date">[[ b.expiry_date ? rvDate(b.expiry_date) : '—' ]]</td>
+                        <td class="rv-col-amount rv-num"><bdi>[[ b.quantity ]]</bdi></td>
+                        <td class="rv-col-status">
+                            <span :class="b.status === 'EXPIRED' ? 'rv-pill rv-red' : (b.status === 'EXPIRING_SOON' ? 'rv-pill rv-amber' : 'rv-pill rv-green')">
+                                [[ b.status === 'EXPIRED' ? (isArabic ? 'منتهي' : 'Expired') : (b.status === 'EXPIRING_SOON' ? (isArabic ? 'قارب الانتهاء' : 'Expiring soon') : (isArabic ? 'ساري' : 'Active')) ]]
+                            </span>
+                        </td>
+                        <td class="rv-col-action rv-num">
+                            <button type="button" class="rv-link" @click="dispatchFromBatch(b)">
+                                [[ isArabic ? 'صرف FEFO' : 'Dispatch' ]]
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

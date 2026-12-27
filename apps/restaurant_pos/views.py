@@ -465,13 +465,38 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                         lines_vat = Decimal('0')
                     net_sales = (total_amt - lines_vat).quantize(Decimal('0.01'))
                     posting_date = timezone.now().date()
+                    split_payments = request.data.get('split_payments')
                     if debit_acc and sales_acc:
-                        GLEntry.objects.create(
-                            opco=order.opco, posting_date=posting_date, account=debit_acc,
-                            debit=total_amt, credit=Decimal('0'),
-                            voucher_type='POSOrder', voucher_no=voucher_no,
-                            remarks=f"POS Sale {voucher_no} ({order.payment_method})"
-                        )
+                        if pm == 'split' and isinstance(split_payments, list) and len(split_payments) > 0:
+                            cash_acc = (
+                                Account.objects.filter(opco=order.opco, account_number='1113', is_group=False).first()
+                                or Account.objects.filter(opco=order.opco, account_number='1111', is_group=False).first()
+                                or debit_acc
+                            )
+                            bank_acc = (
+                                Account.objects.filter(opco=order.opco, account_number='1121', is_group=False).first()
+                                or Account.objects.filter(opco=order.opco, account_type='BANK', is_group=False).first()
+                                or cash_acc
+                            )
+                            for sp in split_payments:
+                                sp_amt = Decimal(str(sp.get('amount') or 0)).quantize(Decimal('0.01'))
+                                if sp_amt <= 0:
+                                    continue
+                                sp_method = str(sp.get('method') or 'cash').lower()
+                                target_acc = cash_acc if sp_method == 'cash' else bank_acc
+                                GLEntry.objects.create(
+                                    opco=order.opco, posting_date=posting_date, account=target_acc,
+                                    debit=sp_amt, credit=Decimal('0'),
+                                    voucher_type='POSOrder', voucher_no=voucher_no,
+                                    remarks=f"POS Split Sale {voucher_no} ({sp_method})"
+                                )
+                        else:
+                            GLEntry.objects.create(
+                                opco=order.opco, posting_date=posting_date, account=debit_acc,
+                                debit=total_amt, credit=Decimal('0'),
+                                voucher_type='POSOrder', voucher_no=voucher_no,
+                                remarks=f"POS Sale {voucher_no} ({order.payment_method})"
+                            )
                         if vat_acc and lines_vat > 0:
                             GLEntry.objects.create(
                                 opco=order.opco, posting_date=posting_date, account=sales_acc,
