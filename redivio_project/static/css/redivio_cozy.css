@@ -188,6 +188,34 @@ html.ui-brand[dir="ltr"] form table th.text-left {
     text-align: right !important;
 }
 
+/* Global Light Mode Brand UI Safety: prevent invisible white-on-white KPI numbers & normalize neon cyan/emerald */
+html.ui-brand.theme-light .liquid-glass-card > div > div.text-white,
+html.ui-brand.theme-light .liquid-glass-card h1.text-white,
+html.ui-brand.theme-light .liquid-glass-card h2.text-white,
+html.ui-brand.theme-light .liquid-glass-card h3.text-white,
+html.ui-brand.theme-light .liquid-glass-card h4.text-white,
+html.ui-brand.theme-light .liquid-glass-card p.text-white,
+html.ui-brand.theme-light .liquid-glass-card .text-2xl.text-white,
+html.ui-brand.theme-light .liquid-glass-card .text-3xl.text-white {
+    color: var(--rv-ink) !important;
+}
+html.ui-brand.theme-light .liquid-glass-card .text-cyan-400,
+html.ui-brand.theme-light .brand-card .text-cyan-400 {
+    color: var(--rv-blue-text) !important;
+}
+html.ui-brand.theme-light .liquid-glass-card .text-emerald-400,
+html.ui-brand.theme-light .brand-card .text-emerald-400 {
+    color: var(--rv-green-text) !important;
+}
+html.ui-brand.theme-light .liquid-glass-card .text-amber-400,
+html.ui-brand.theme-light .brand-card .text-amber-400 {
+    color: var(--rv-amber-text) !important;
+}
+html.ui-brand.theme-light .liquid-glass-card .text-rose-400,
+html.ui-brand.theme-light .brand-card .text-rose-400 {
+    color: var(--rv-red-text) !important;
+}
+
 /* Stop distracting motion & lift */
 html.ui-brand .animate-pulse {
     animation: none !important;

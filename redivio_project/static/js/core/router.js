@@ -19,7 +19,8 @@ export const routerComputed = {
         if (this.view === 'inventory_module') {
             const tabs = {
                 levels: ar ? 'الأرصدة' : 'Stock Levels',
-                items: ar ? 'سجل الأصناف' : 'Item Master',
+                items: ar ? 'الأصناف' : 'Items',
+                batches: ar ? 'الدفعات والصلاحية' : 'Batches & Expiry',
                 categories: ar ? 'المجموعات المخزنية' : 'Item Groups',
                 item_ledger: ar ? 'العمليات المخزنية' : 'Inventory Moves',
                 direct_move: ar ? 'الحركة المباشرة' : 'Direct Stock Move',
@@ -49,10 +50,13 @@ export const routerComputed = {
                 purchase_invoices: ar ? 'فواتير المشتريات' : 'Purchase Bills',
                 payments: ar ? 'المدفوعات' : 'Payments',
                 customers: ar ? 'العملاء' : 'Customers',
-                chart_of_accounts: ar ? 'دليل الحسابات' : 'Chart of Accounts',
+                chart_of_accounts: ar ? 'الحسابات' : 'Accounts',
                 journal_entries: ar ? 'قيود اليومية' : 'Journal Entries',
                 general_ledger: ar ? 'الأستاذ العام' : 'General Ledger',
-                reports: ar ? 'التقارير المالية' : 'Financial Reports'
+                reports: ar ? 'التقارير المالية' : 'Financial Reports',
+                ar_aging: ar ? 'تقادم الديون (AR Aging)' : 'AR Aging',
+                eta_einvoice: ar ? 'الفاتورة الإلكترونية (ETA)' : 'ETA E-Invoice',
+                bank_reconciliation: ar ? 'التسوية البنكية' : 'Bank Matching'
             };
             return [home, { label: ar ? 'RAMS · المالية' : 'RAMS · Finance', view: 'accounting_module', tab: 'dashboard' }, { label: tabs[this.accountingTab] || this.accountingTab, view: 'accounting_module', tab: this.accountingTab }];
         }
