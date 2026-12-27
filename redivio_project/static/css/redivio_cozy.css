@@ -1,0 +1,600 @@
+/* ==========================================================================
+   Redivio ERP — Calmer Design System (redivio_cozy.css)
+   Scoped strictly to Brand UI (html.ui-brand). Classic UI is never touched.
+   ========================================================================== */
+
+:root {
+    --rv-blue: #3360BC;
+}
+
+/* 1. Semantic Color Tokens — Light Mode (WCAG >= 4.5:1) */
+html.ui-brand,
+html.ui-brand.theme-light {
+    --rv-canvas: #F7F6F3;
+    --rv-surface: #FFFFFF;
+    --rv-subtle: #FAF9F7;
+    --rv-line: #EAE8E3;
+    --rv-field: #CFCBC2;
+    --rv-ink: #1D1F24;
+    --rv-soft: #5B5F68;
+    --rv-hint: #666A73;
+
+    --rv-blue: #3360BC;
+    --rv-blue-hover: #284F9E;
+    --rv-blue-text: #284F9E;
+    --rv-blue-tint: #E8EFFC;
+
+    --rv-amber-text: #8A5C00;
+    --rv-amber-tint: #FFF1CC;
+    --rv-green-text: #17703A;
+    --rv-green-tint: #E0F2E6;
+    --rv-orange-text: #B03F08;
+    --rv-orange-tint: #FDE8DA;
+    --rv-purple-text: #5F1F9C;
+    --rv-purple-tint: #EFE5FA;
+    --rv-red-text: #B3261E;
+    --rv-red-tint: #FCE8E6;
+    --rv-gray-tint: #EFEEEA;
+
+    --rv-green-fill: #17703A;
+    --rv-red-fill: #B3261E;
+    --rv-purple-fill: #5F1F9C;
+    --rv-shadow: 0 8px 24px rgba(29, 31, 36, 0.10), 0 1px 3px rgba(29, 31, 36, 0.06);
+}
+
+/* 1b. Semantic Color Tokens — Dark Mode (WCAG >= 4.5:1) */
+html.ui-brand.theme-dark {
+    --rv-canvas: #161615;
+    --rv-surface: #1F1E1D;
+    --rv-subtle: #262523;
+    --rv-line: #34322F;
+    --rv-field: #4A4742;
+    --rv-ink: #F2F0EC;
+    --rv-soft: #B5B1A9;
+    --rv-hint: #97938B;
+
+    --rv-blue: #3F6FD1;
+    --rv-blue-hover: #3360BC;
+    --rv-blue-text: #9DB8F2;
+    --rv-blue-tint: #1E2A45;
+
+    --rv-amber-text: #F2C864;
+    --rv-amber-tint: #3A2E12;
+    --rv-green-text: #7FD39C;
+    --rv-green-tint: #16301F;
+    --rv-orange-text: #F5A67A;
+    --rv-orange-tint: #3D2417;
+    --rv-purple-text: #C9A6F2;
+    --rv-purple-tint: #2E2140;
+    --rv-red-text: #F5A29B;
+    --rv-red-tint: #3F1D1B;
+    --rv-gray-tint: #2D2B28;
+
+    --rv-green-fill: #1C7D43;
+    --rv-red-fill: #C0362D;
+    --rv-purple-fill: #7A3DBB;
+    --rv-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30);
+}
+
+/* 2. Base Canvas, Surface & Calm Typography Normalization */
+html.ui-brand body {
+    background: var(--rv-canvas) !important;
+    color: var(--rv-ink) !important;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+html.ui-brand .ambient-neon-orbs {
+    display: none !important;
+}
+
+html.ui-brand header.brand-header {
+    background: var(--rv-surface) !important;
+    border-bottom: 1px solid var(--rv-line) !important;
+    color: var(--rv-ink) !important;
+    height: 56px;
+    min-height: 56px;
+}
+
+html.ui-brand aside.brand-sidebar {
+    background: var(--rv-surface) !important;
+    border-color: var(--rv-line) !important;
+}
+
+html.ui-brand .brand-card,
+html.ui-brand .liquid-glass-card {
+    background: var(--rv-surface) !important;
+    border: 1px solid var(--rv-line) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    color: var(--rv-ink);
+}
+
+html.ui-brand .brand-muted {
+    color: var(--rv-soft) !important;
+}
+
+html.ui-brand .brand-hover:hover {
+    background: var(--rv-subtle) !important;
+}
+
+html.ui-brand .brand-nav-active {
+    background: var(--rv-blue-tint) !important;
+    color: var(--rv-blue-text) !important;
+    font-weight: 600 !important;
+}
+
+/* Calm Typography: minimum 12px, no aggressive uppercase/tracking, tabular numbers */
+html.ui-brand .uppercase {
+    text-transform: none !important;
+}
+html.ui-brand [class*="tracking-widest"],
+html.ui-brand [class*="tracking-wider"] {
+    letter-spacing: normal !important;
+}
+html.ui-brand .text-\[9px\],
+html.ui-brand .text-\[10px\],
+html.ui-brand .text-\[11px\] {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+}
+html.ui-brand .font-black {
+    font-weight: 600 !important;
+}
+html.ui-brand .font-extrabold {
+    font-weight: 600 !important;
+}
+html.ui-brand .tech-font,
+html.ui-brand .tabular-nums,
+html.ui-brand .rv-num {
+    font-variant-numeric: tabular-nums;
+    font-family: inherit;
+}
+
+/* Stop distracting motion & lift */
+html.ui-brand .animate-pulse {
+    animation: none !important;
+}
+html.ui-brand button:active,
+html.ui-brand a:active {
+    transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    html.ui-brand *,
+    html.ui-brand *::before,
+    html.ui-brand *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
+/* Unified Keyboard Focus Ring */
+html.ui-brand button:focus-visible,
+html.ui-brand a:focus-visible,
+html.ui-brand [tabindex]:focus-visible {
+    outline: 2px solid var(--rv-blue) !important;
+    outline-offset: 2px !important;
+}
+html.ui-brand input:focus,
+html.ui-brand select:focus,
+html.ui-brand textarea:focus {
+    border-color: var(--rv-blue) !important;
+    box-shadow: 0 0 0 3px var(--rv-blue-tint) !important;
+    outline: none !important;
+}
+
+/* 3. Module Icon Colors in Sidebar (data-module + .rv-mod-icon) */
+html.ui-brand [data-module="rims"] .rv-mod-icon { color: var(--rv-amber-text); }
+html.ui-brand [data-module="rpms"] .rv-mod-icon { color: var(--rv-green-text); }
+html.ui-brand [data-module="rcms"] .rv-mod-icon { color: var(--rv-orange-text); }
+html.ui-brand [data-module="rams"] .rv-mod-icon { color: var(--rv-purple-text); }
+
+html.ui-brand [data-module="rims"].brand-nav-active {
+    background: var(--rv-amber-tint) !important;
+    color: var(--rv-amber-text) !important;
+}
+html.ui-brand [data-module="rpms"].brand-nav-active {
+    background: var(--rv-green-tint) !important;
+    color: var(--rv-green-text) !important;
+}
+html.ui-brand [data-module="rcms"].brand-nav-active {
+    background: var(--rv-orange-tint) !important;
+    color: var(--rv-orange-text) !important;
+}
+html.ui-brand [data-module="rams"].brand-nav-active {
+    background: var(--rv-purple-tint) !important;
+    color: var(--rv-purple-text) !important;
+}
+
+/* 4. Shared Calmer Components */
+
+/* Buttons */
+html.ui-brand .rv-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--rv-blue);
+    color: #FFFFFF !important;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+    white-space: nowrap;
+}
+html.ui-brand .rv-btn:hover:not(:disabled) {
+    background: var(--rv-blue-hover);
+}
+html.ui-brand .rv-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+html.ui-brand .rv-btn--quiet {
+    background: var(--rv-surface);
+    color: var(--rv-ink) !important;
+    border: 1px solid var(--rv-field);
+}
+html.ui-brand .rv-btn--quiet:hover:not(:disabled) {
+    background: var(--rv-gray-tint);
+}
+html.ui-brand .rv-btn--danger {
+    background: var(--rv-red-fill);
+    color: #FFFFFF !important;
+}
+html.ui-brand .rv-btn--green {
+    background: var(--rv-green-fill);
+    color: #FFFFFF !important;
+}
+
+/* Text Action Link / Row Next-Step Button */
+html.ui-brand .rv-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rv-blue-text);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 120ms ease;
+    white-space: nowrap;
+}
+html.ui-brand .rv-link:hover {
+    background: var(--rv-blue-tint);
+}
+
+/* Status Pills */
+html.ui-brand .rv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+html.ui-brand .rv-amber  { background: var(--rv-amber-tint);  color: var(--rv-amber-text); }
+html.ui-brand .rv-orange { background: var(--rv-orange-tint); color: var(--rv-orange-text); }
+html.ui-brand .rv-green  { background: var(--rv-green-tint);  color: var(--rv-green-text); }
+html.ui-brand .rv-blue   { background: var(--rv-blue-tint);   color: var(--rv-blue-text); }
+html.ui-brand .rv-purple { background: var(--rv-purple-tint); color: var(--rv-purple-text); }
+html.ui-brand .rv-red    { background: var(--rv-red-tint);    color: var(--rv-red-text); }
+html.ui-brand .rv-gray   { background: var(--rv-gray-tint);   color: var(--rv-soft); }
+
+/* Initials Avatar */
+html.ui-brand .rv-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+html.ui-brand .rv-avatar--lg {
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
+}
+
+/* Filter Tabs with Counts */
+html.ui-brand .rv-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+}
+html.ui-brand .rv-tabs::-webkit-scrollbar { display: none; }
+
+html.ui-brand .rv-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--rv-soft);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+html.ui-brand .rv-tab:hover {
+    background: var(--rv-gray-tint);
+    color: var(--rv-ink);
+}
+html.ui-brand .rv-tab.is-active,
+html.ui-brand .rv-tab[aria-selected="true"] {
+    background: var(--rv-blue-tint);
+    color: var(--rv-blue-text);
+    font-weight: 600;
+}
+html.ui-brand .rv-tab-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+}
+
+/* Search Field */
+html.ui-brand .rv-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 240px;
+}
+html.ui-brand .rv-search-icon {
+    position: absolute;
+    inset-inline-start: 12px;
+    color: var(--rv-hint);
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+}
+html.ui-brand .rv-search input {
+    width: 100%;
+    height: 38px;
+    padding-inline-start: 36px;
+    padding-inline-end: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--rv-field);
+    background: var(--rv-surface) !important;
+    color: var(--rv-ink) !important;
+    font-size: 14px;
+}
+html.ui-brand .rv-search input::placeholder {
+    color: var(--rv-hint) !important;
+}
+
+/* Calmer List Table (46px rows, 38px header, single card) */
+html.ui-brand .rv-card {
+    background: var(--rv-surface);
+    border: 1px solid var(--rv-line);
+    border-radius: 14px;
+    overflow: hidden;
+}
+html.ui-brand .rv-list {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+html.ui-brand .rv-list thead th {
+    height: 38px;
+    padding: 0 16px;
+    background: var(--rv-subtle) !important;
+    color: var(--rv-soft) !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    border-bottom: 1px solid var(--rv-line) !important;
+    text-align: start;
+    white-space: nowrap;
+}
+html.ui-brand .rv-list tbody tr {
+    height: 46px;
+    border-bottom: 1px solid var(--rv-line);
+    cursor: pointer;
+    transition: background-color 120ms ease;
+}
+html.ui-brand .rv-list tbody tr:last-child {
+    border-bottom: none;
+}
+html.ui-brand .rv-list tbody tr:hover {
+    background: var(--rv-subtle) !important;
+}
+html.ui-brand .rv-list tbody td {
+    padding: 6px 16px;
+    color: var(--rv-ink);
+    vertical-align: middle;
+}
+html.ui-brand .rv-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 260px;
+}
+html.ui-brand .rv-who-name {
+    font-weight: 500;
+    color: var(--rv-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+html.ui-brand .rv-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+html.ui-brand .rv-date {
+    color: var(--rv-soft);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+html.ui-brand .rv-doc-no {
+    font-weight: 500;
+    color: var(--rv-blue-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Empty State */
+html.ui-brand .rv-empty {
+    padding: 48px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+html.ui-brand .rv-empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--rv-ink);
+}
+html.ui-brand .rv-empty-desc {
+    font-size: 14px;
+    color: var(--rv-soft);
+    max-width: 400px;
+}
+
+/* Skeleton Loading Lines */
+html.ui-brand .rv-skel {
+    height: 14px;
+    border-radius: 6px;
+    background: var(--rv-gray-tint);
+    width: 100%;
+}
+
+/* 5. Corner Safe Toast Stack (replaces center-screen Swal toasts) */
+.rv-toast-stack {
+    position: fixed;
+    bottom: 20px;
+    inset-inline-end: 20px;
+    z-index: 99999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 380px;
+    width: calc(100vw - 32px);
+    pointer-events: none;
+}
+.rv-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--rv-surface, #FFFFFF);
+    color: var(--rv-ink, #1D1F24);
+    border: 1px solid var(--rv-line, #EAE8E3);
+    border-inline-start: 4px solid var(--rv-blue, #3360BC);
+    box-shadow: var(--rv-shadow, 0 8px 24px rgba(0, 0, 0, 0.12));
+    font-size: 13px;
+    line-height: 1.45;
+    animation: rvFadeIn 150ms ease;
+}
+.rv-toast--success { border-inline-start-color: var(--rv-green-fill, #17703A); }
+.rv-toast--error   { border-inline-start-color: var(--rv-red-fill, #B3261E); }
+.rv-toast--warning { border-inline-start-color: var(--rv-amber-text, #8A5C00); }
+.rv-toast--info    { border-inline-start-color: var(--rv-blue, #3360BC); }
+.rv-toast-close {
+    background: transparent;
+    border: none;
+    color: var(--rv-soft, #5B5F68);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+.rv-toast-close:hover {
+    background: var(--rv-gray-tint, #EFEEEA);
+    color: var(--rv-ink, #1D1F24);
+}
+@keyframes rvFadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* 6. SweetAlert2 Calmer Theme (Light & Dark) */
+html.ui-brand .swal2-popup {
+    background: var(--rv-surface) !important;
+    color: var(--rv-ink) !important;
+    border: 1px solid var(--rv-line) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--rv-shadow) !important;
+}
+html.ui-brand .swal2-title {
+    color: var(--rv-ink) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+}
+html.ui-brand .swal2-html-container {
+    color: var(--rv-soft) !important;
+    font-size: 14px !important;
+}
+html.ui-brand .swal2-confirm {
+    background-color: var(--rv-blue) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    min-height: 38px !important;
+}
+html.ui-brand .swal2-cancel {
+    background-color: var(--rv-gray-tint) !important;
+    color: var(--rv-ink) !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    min-height: 38px !important;
+}
+
+/* 7. Mobile Responsive List (< 768px): 2-line row cards, full-width search */
+@media (max-width: 767px) {
+    html.ui-brand .rv-search {
+        width: 100%;
+        min-width: 0;
+    }
+    html.ui-brand .rv-list thead {
+        display: none;
+    }
+    html.ui-brand .rv-list tbody tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+            "who amount"
+            "status action";
+        gap: 6px 12px;
+        height: auto;
+        padding: 12px 14px;
+    }
+    html.ui-brand .rv-list tbody td {
+        padding: 0;
+        border: none;
+    }
+    html.ui-brand .rv-list tbody td.rv-col-hide-sm {
+        display: none;
+    }
+    html.ui-brand .rv-list tbody td.rv-col-who    { grid-area: who; }
+    html.ui-brand .rv-list tbody td.rv-col-amount { grid-area: amount; text-align: end; font-weight: 600; }
+    html.ui-brand .rv-list tbody td.rv-col-status { grid-area: status; }
+    html.ui-brand .rv-list tbody td.rv-col-action { grid-area: action; text-align: end; }
+}

@@ -1,4 +1,131 @@
-<div class="animate-in slide-in-from-bottom-4 duration-500 space-y-6">
+<div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
+
+    <!-- 🎨 BRAND UI CALMER DESIGN: Sales Orders List (Spec Page 6) -->
+    <template v-if="uiVersion === 'brand'">
+        <!-- 1. Title left, one blue button right. No subtitle. -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'أوامر البيع' : 'Sales Orders' ]]</h1>
+            <div class="flex items-center gap-2">
+                <button type="button" @click="soViewMode = (soViewMode === 'kanban' ? 'list' : 'kanban')" class="rv-btn rv-btn--quiet">
+                    <i :class="soViewMode === 'kanban' ? 'fas fa-list' : 'fas fa-columns'" class="text-xs"></i>
+                    <span>[[ soViewMode === 'kanban' ? (isArabic ? 'القائمة' : 'List') : (isArabic ? 'كانبان' : 'Kanban') ]]</span>
+                </button>
+                <button type="button" @click="openModal('salesorder')" class="rv-btn">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'أمر بيع جديد' : 'New sales order' ]]</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. Tabs with counts ("what needs doing" first, "done" last), then search -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="rv-tabs" role="tablist">
+                <button type="button" role="tab" @click="soStatusFilter = 'CONFIRMED'"
+                        :aria-selected="soStatusFilter === 'CONFIRMED'"
+                        :class="soStatusFilter === 'CONFIRMED' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'بانتظار التسليم' : 'To deliver' ]]</span>
+                    <span class="rv-tab-count">([[ soStats.confirmedCount ]])</span>
+                </button>
+                <button type="button" role="tab" @click="soStatusFilter = 'DRAFT'"
+                        :aria-selected="soStatusFilter === 'DRAFT'"
+                        :class="soStatusFilter === 'DRAFT' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'بانتظار التأكيد' : 'To confirm' ]]</span>
+                    <span class="rv-tab-count">([[ soStats.draftCount ]])</span>
+                </button>
+                <button type="button" role="tab" @click="soStatusFilter = 'SHIPPED'"
+                        :aria-selected="soStatusFilter === 'SHIPPED'"
+                        :class="soStatusFilter === 'SHIPPED' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'تم التسليم' : 'Delivered' ]]</span>
+                    <span class="rv-tab-count">([[ soStats.shippedCount ]])</span>
+                </button>
+                <button type="button" role="tab" @click="soStatusFilter = 'ALL'"
+                        :aria-selected="soStatusFilter === 'ALL'"
+                        :class="soStatusFilter === 'ALL' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'الكل' : 'All' ]]</span>
+                    <span class="rv-tab-count">([[ soStats.totalCount ]])</span>
+                </button>
+            </div>
+
+            <div class="rv-search">
+                <span class="rv-search-icon" aria-hidden="true">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="text" v-model="soSearch"
+                       :aria-label="isArabic ? 'بحث في أوامر البيع' : 'Search sales orders'"
+                       :placeholder="isArabic ? 'ابحث برقم الأمر أو اسم العميل...' : 'Search order # or customer...'">
+            </div>
+        </div>
+
+        <!-- 3. Single Card, Single Table (46px rows, whole row opens order, 1 Next Step link) -->
+        <div v-if="soViewMode === 'list'" class="rv-card">
+            <div v-if="filteredSalesOrders.length === 0" class="rv-empty">
+                <div class="rv-empty-title">[[ isArabic ? 'لا توجد أوامر بيع هنا' : 'No sales orders yet' ]]</div>
+                <div class="rv-empty-desc">[[ isArabic ? 'أنشئ أول أمر بيع لتبدأ دورة التسليم والفوترة.' : 'Create your first sales order to start delivering and invoicing customers.' ]]</div>
+                <button type="button" @click="openModal('salesorder')" class="rv-btn mt-2">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'أمر بيع جديد' : 'New sales order' ]]</span>
+                </button>
+            </div>
+
+            <div v-else class="overflow-x-auto">
+                <table class="rv-list">
+                    <thead>
+                        <tr>
+                            <th>[[ isArabic ? 'الرقم' : 'Order' ]]</th>
+                            <th>[[ isArabic ? 'العميل' : 'Customer' ]]</th>
+                            <th>[[ isArabic ? 'التاريخ' : 'Date' ]]</th>
+                            <th class="rv-num">[[ isArabic ? ('الإجمالي (' + (activeOpcoCurrency || 'EGP') + ')') : ('Amount (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                            <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                            <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="so in filteredSalesOrders" :key="so.id"
+                            tabindex="0"
+                            @click="editItem('salesorder', so)"
+                            @keydown.enter="editItem('salesorder', so)">
+                            <td class="rv-col-hide-sm">
+                                <span class="rv-doc-no"><bdi>[[ so.so_number ]]</bdi></span>
+                            </td>
+                            <td class="rv-col-who">
+                                <div class="rv-who" :title="so.customer_name || (isArabic ? 'بدون عميل' : 'No customer')">
+                                    <span :class="['rv-avatar', rvTint(so.customer_name)]">[[ rvInitials(so.customer_name) ]]</span>
+                                    <span class="rv-who-name"><bdi>[[ so.customer_name || (isArabic ? 'بدون عميل' : 'No customer') ]]</bdi></span>
+                                </div>
+                            </td>
+                            <td class="rv-col-hide-sm rv-date">[[ rvDate(so.date) ]]</td>
+                            <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(so.grand_total || so.total_amount) ]]</bdi></td>
+                            <td class="rv-col-status">
+                                <span :class="rvStatus(so.status, 'salesorder', so).pillClass">
+                                    [[ rvStatus(so.status, 'salesorder', so).label ]]
+                                </span>
+                            </td>
+                            <td class="rv-col-action rv-num" @click.stop>
+                                <button v-if="rvStatus(so.status, 'salesorder', so).nextAction === 'confirm'"
+                                        type="button" class="rv-link"
+                                        @click="updateSOStatus(so.id, 'CONFIRMED')">
+                                    [[ rvStatus(so.status, 'salesorder', so).nextLabel ]]
+                                </button>
+                                <button v-else-if="rvStatus(so.status, 'salesorder', so).nextAction === 'deliver'"
+                                        type="button" class="rv-link"
+                                        @click="startDelivery(so)">
+                                    [[ rvStatus(so.status, 'salesorder', so).nextLabel ]]
+                                </button>
+                                <button v-else-if="rvStatus(so.status, 'salesorder', so).nextAction === 'invoice' && hasUnbilledLines(so)"
+                                        type="button" class="rv-link"
+                                        @click="generateInvoice(so)">
+                                    [[ rvStatus(so.status, 'salesorder', so).nextLabel ]]
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- CLASSIC UI HEADER & STATS (Untouched) -->
+    <template v-if="uiVersion !== 'brand'">
     <!-- Top Header -->
     <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -151,6 +278,7 @@
             </button>
         </div>
     </div>
+    </template>
 
     <!-- 📋 VIEW 1: KANBAN PIPELINE (ODOO STYLE) -->
     <div v-if="soViewMode === 'kanban'" class="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-300">
@@ -333,8 +461,8 @@
 
     </div>
 
-    <!-- 📋 VIEW 2: CLASSIC EXPANDABLE LIST VIEW -->
-    <div v-if="soViewMode === 'list'" class="space-y-3 animate-in fade-in duration-300">
+    <!-- 📋 VIEW 2: CLASSIC EXPANDABLE LIST VIEW (Classic UI only) -->
+    <div v-if="uiVersion !== 'brand' && soViewMode === 'list'" class="space-y-3 animate-in fade-in duration-300">
         <div v-if="filteredSalesOrders.length === 0" class="liquid-glass-card rounded-[2rem] p-12 text-center text-slate-400">
             <i class="fas fa-cart-arrow-down text-4xl mb-3 text-slate-500"></i>
             <p class="font-bold text-sm">[[ isArabic ? "لا توجد أوامر بيع مطابقة للبحث" : "No sales orders found matching your search" ]]</p>

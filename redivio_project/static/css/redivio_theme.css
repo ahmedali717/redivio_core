@@ -123,48 +123,48 @@
            Success: Emerald | Warning: Amber | Danger: Rose | Info: Blue
            ========================================================= */
 
-        /* Light Mode Badges */
-        .theme-light .badge-success, .theme-light [class*="bg-emerald-50"] {
+        /* Light Mode Badges (exact classes only — never match bg-blue-500 / solid buttons) */
+        .theme-light .badge-success, .theme-light .bg-emerald-50, .theme-light [class*="bg-emerald-50/"] {
             background-color: #ECFDF5 !important;
             color: #047857 !important;
             border: 1px solid #A7F3D0 !important;
         }
-        .theme-light .badge-warning, .theme-light [class*="bg-amber-50"] {
+        .theme-light .badge-warning, .theme-light .bg-amber-50, .theme-light [class*="bg-amber-50/"] {
             background-color: #FFFBEB !important;
             color: #B45309 !important;
             border: 1px solid #FDE68A !important;
         }
-        .theme-light .badge-danger, .theme-light [class*="bg-rose-50"], .theme-light [class*="bg-red-50"] {
+        .theme-light .badge-danger, .theme-light .bg-rose-50, .theme-light [class*="bg-rose-50/"], .theme-light .bg-red-50, .theme-light [class*="bg-red-50/"] {
             background-color: #FFF1F2 !important;
             color: #BE123C !important;
             border: 1px solid #FECDD3 !important;
         }
-        .theme-light .badge-info, .theme-light [class*="bg-sky-50"], .theme-light [class*="bg-blue-50"] {
+        .theme-light .badge-info, .theme-light .bg-sky-50, .theme-light [class*="bg-sky-50/"], .theme-light .bg-blue-50, .theme-light [class*="bg-blue-50/"] {
             background-color: #EFF6FF !important;
             color: #1D4ED8 !important;
             border: 1px solid #BFDBFE !important;
         }
 
         /* Dark Mode Badges */
-        .theme-dark .badge-success, .theme-dark [class*="bg-emerald-50"] {
+        .theme-dark .badge-success, .theme-dark .bg-emerald-50, .theme-dark [class*="bg-emerald-50/"] {
             background-color: rgba(16, 185, 129, 0.12) !important;
             color: #34D399 !important;
             border: 1px solid rgba(16, 185, 129, 0.25) !important;
         }
-        .theme-dark .badge-warning, .theme-dark [class*="bg-amber-50"] {
+        .theme-dark .badge-warning, .theme-dark .bg-amber-50, .theme-dark [class*="bg-amber-50/"] {
             background-color: rgba(245, 158, 11, 0.12) !important;
             color: #FBBF24 !important;
             border: 1px solid rgba(245, 158, 11, 0.25) !important;
         }
-        .theme-dark .badge-danger, .theme-dark [class*="bg-rose-50"], .theme-dark [class*="bg-red-50"] {
+        .theme-dark .badge-danger, .theme-dark .bg-rose-50, .theme-dark [class*="bg-rose-50/"], .theme-dark .bg-red-50, .theme-dark [class*="bg-red-50/"] {
             background-color: rgba(244, 63, 94, 0.12) !important;
             color: #FB7185 !important;
             border: 1px solid rgba(244, 63, 94, 0.25) !important;
         }
-        .theme-dark .badge-info, .theme-dark [class*="bg-sky-50"], .theme-dark [class*="bg-blue-50"] {
-            background-color: rgba(0, 102, 255, 0.12) !important;
-            color: #38BDF8 !important;
-            border: 1px solid rgba(0, 102, 255, 0.25) !important;
+        .theme-dark .badge-info, .theme-dark .bg-sky-50, .theme-dark [class*="bg-sky-50/"], .theme-dark .bg-blue-50, .theme-dark [class*="bg-blue-50/"] {
+            background-color: rgba(51, 96, 188, 0.14) !important;
+            color: #9DB8F2 !important;
+            border: 1px solid rgba(51, 96, 188, 0.28) !important;
         }
 
         /* Prevent Leaking White Background Gradients in Dark Mode */
@@ -243,7 +243,7 @@
         .theme-light .bg-indigo-50 {
             background-color: rgba(0, 102, 255, 0.08) !important;
             border: 1px solid rgba(0, 102, 255, 0.25) !important;
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
 
         /* ☀️ Light Mode Refinements */
@@ -257,8 +257,7 @@
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03) !important;
             color: #0F172A !important;
         }
-        .theme-light header h2,
-        .theme-light header .text-white {
+        .theme-light header h2 {
             color: #0F172A !important;
         }
         .theme-light header .text-slate-400 {
@@ -280,16 +279,16 @@
             border-color: rgba(0, 102, 255, 0.15) !important;
         }
         .theme-light .sidebar-item-premium:hover .text-title {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .theme-light .sidebar-item-premium.active {
-            background: #0066FF !important;
+            background: var(--rv-blue, #3360BC) !important;
             border: 1px solid #0052cc !important;
             box-shadow: 0 8px 20px rgba(0, 102, 255, 0.35) !important;
         }
         .theme-light .sidebar-item-premium.active .icon-wrapper {
             background: #FFFFFF !important;
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
             border-color: transparent !important;
         }
         .theme-light .sidebar-item-premium.active .text-title {
@@ -306,9 +305,6 @@
         .theme-light .liquid-glass-card h4 {
             color: #0F172A !important;
             font-weight: 800 !important;
-        }
-        .theme-light .liquid-glass-card .text-white {
-            color: #0F172A !important;
         }
         .theme-light .liquid-glass-card .text-slate-800,
         .theme-light .liquid-glass-card .text-slate-700 {
@@ -350,8 +346,8 @@
 
         .theme-light .liquid-glass-btn:hover {
             background: #F1F5F9 !important;
-            border-color: #0066FF !important;
-            color: #0066FF !important;
+            border-color: var(--rv-blue, #3360BC) !important;
+            color: var(--rv-blue, #3360BC) !important;
             box-shadow: 0 4px 14px rgba(0, 102, 255, 0.12) !important;
             transform: translateY(-1px);
         }
@@ -366,7 +362,7 @@
             color: #1E293B !important;
         }
         .theme-light .glass-kpi-pill i {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
 
         /* Inactive Sidebar Icon in Light Mode */
@@ -377,8 +373,8 @@
         }
         .theme-light .sidebar-item-premium:hover .icon-wrapper {
             background: #EFF6FF !important;
-            border-color: #0066FF !important;
-            color: #0066FF !important;
+            border-color: var(--rv-blue, #3360BC) !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .theme-light .sidebar-item-premium .icon-wrapper img {
             filter: grayscale(1) opacity(0.65) !important;
@@ -627,7 +623,7 @@
         }
         .liquid-glass-btn:hover {
             transform: translateY(-2px);
-            background: linear-gradient(135deg, #0066FF 0%, #0052cc 100%) !important;
+            background: linear-gradient(135deg, var(--rv-blue, #3360BC) 0%, #0052cc 100%) !important;
             border-color: #00D2FF !important;
             box-shadow: 0 0 25px rgba(0, 210, 255, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4) !important;
             color: #ffffff !important;
@@ -852,7 +848,7 @@
         }
 
         .sidebar-item-premium.active .icon-wrapper {
-            background: #0066FF !important;
+            background: var(--rv-blue, #3360BC) !important;
             border-color: #00D2FF !important;
             color: #ffffff !important;
             box-shadow: 0 0 16px rgba(0, 210, 255, 0.55) !important;
@@ -1055,10 +1051,10 @@
         }
         .brand-dropdown-premium button:hover {
             background: #eff6ff !important;
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .brand-dropdown-premium button:hover i {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
 
         /* Dark Mode Override */
@@ -1187,7 +1183,7 @@
 
         /* ==========================================================================
            🌟 FINAL HIGH-CONTRAST THEME NORMALIZATION (LIGHT & DARK MODES)
-           Strict 3-Color Brand Identity: Royal Blue (#0066FF), Slate-Gray (#64748B), Pure White (#FFFFFF)
+           Strict 3-Color Brand Identity: Royal Blue (var(--rv-blue, #3360BC)), Slate-Gray (#64748B), Pure White (#FFFFFF)
            ========================================================================== */
 
         /* ☀️ 1. LIGHT MODE CONTRAST OVERHAUL */
@@ -1215,7 +1211,7 @@
             color: #64748B !important;
         }
         .theme-light .sidebar-premium-container nav span.font-black {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
             font-weight: 900 !important;
             letter-spacing: 0.15em !important;
             text-shadow: none !important;
@@ -1248,24 +1244,24 @@
             border-color: rgba(0, 102, 255, 0.15) !important;
         }
         .theme-light .sidebar-item-premium:not(.active):hover .text-title {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .theme-light .sidebar-item-premium:not(.active):hover .icon-wrapper {
             background: #EFF6FF !important;
-            border-color: #0066FF !important;
-            color: #0066FF !important;
+            border-color: var(--rv-blue, #3360BC) !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
 
         /* Active Sidebar Item in Light Mode */
         .theme-light .sidebar-item-premium.active {
-            background: #0066FF !important;
+            background: var(--rv-blue, #3360BC) !important;
             border: 1px solid #0052cc !important;
             box-shadow: 0 8px 24px rgba(0, 102, 255, 0.35) !important;
         }
         .theme-light .sidebar-item-premium.active .icon-wrapper {
             background: #FFFFFF !important;
             border-color: transparent !important;
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .theme-light .sidebar-item-premium.active .text-title {
             color: #FFFFFF !important;
@@ -1300,7 +1296,7 @@
             color: #475569 !important;
         }
         .theme-light .lang-btn-premium:hover {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
             background: #F1F5F9 !important;
         }
 
@@ -1367,9 +1363,9 @@
             color: #CBD5E1 !important;
         }
 
-        /* 👑 3. BRAND ICONS: Strictly Royal Blue (#0066FF), Slate-Gray (#64748B), White (#FFFFFF) */
+        /* 👑 3. BRAND ICONS: Strictly Royal Blue (var(--rv-blue, #3360BC)), Slate-Gray (#64748B), White (#FFFFFF) */
         .brand-icon-primary {
-            color: #0066FF !important;
+            color: var(--rv-blue, #3360BC) !important;
         }
         .brand-icon-neutral {
             color: #64748B !important;
@@ -1552,12 +1548,14 @@
         }
         html.theme-dark .bg-slate-100:not(.keep-light),
         html.theme-dark .bg-gray-100:not(.keep-light),
-        html.theme-dark [class*="bg-slate-50"]:not(.keep-light),
-        html.theme-dark [class*="bg-gray-50"]:not(.keep-light),
-        html.theme-dark [class*="bg-slate-100"]:not(.keep-light),
-        html.theme-dark [class*="bg-gray-100"]:not(.keep-light),
-        html.theme-dark [class*="bg-slate-200"]:not(.keep-light),
-        html.theme-dark [class*="bg-gray-200"]:not(.keep-light) {
+        html.theme-dark .bg-slate-200:not(.keep-light),
+        html.theme-dark .bg-gray-200:not(.keep-light),
+        html.theme-dark [class*="bg-slate-50/"]:not(.keep-light),
+        html.theme-dark [class*="bg-gray-50/"]:not(.keep-light),
+        html.theme-dark [class*="bg-slate-100/"]:not(.keep-light),
+        html.theme-dark [class*="bg-gray-100/"]:not(.keep-light),
+        html.theme-dark [class*="bg-slate-200/"]:not(.keep-light),
+        html.theme-dark [class*="bg-gray-200/"]:not(.keep-light) {
             background-color: #1E2430 !important;
             border-color: #2E3646 !important;
             color: #F3F4F6 !important;

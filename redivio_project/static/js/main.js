@@ -4870,40 +4870,126 @@ createApp({
             }
         },
 
-        // 🚀 نظام التنبيهات الاحترافي (Item 15: رسائل الخطأ والتحذيرات لا تختفي إلا بعد الإقرار Acknowledgment)
+        // 🎨 Calmer Design Helpers: Safe corner toast (plain text, zero innerHTML XSS), rvStatus, rvTint, rvInitials, rvDate, rvAmount
         showToast(message, type = 'success') {
-            console.log("Toast Triggered:", message, type);
-            document.querySelectorAll('.custom-toast').forEach(el => el.remove());
-            const isPersistent = (type === 'error' || type === 'warning');
+            const safeType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+            const isPersistent = (safeType === 'error' || safeType === 'warning');
+            let stack = document.getElementById('rv-toast-stack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'rv-toast-stack';
+                stack.className = 'rv-toast-stack';
+                stack.setAttribute('role', 'status');
+                stack.setAttribute('aria-live', isPersistent ? 'assertive' : 'polite');
+                document.body.appendChild(stack);
+            }
+
             const toast = document.createElement('div');
-            toast.className = `custom-toast ${type}`;
-            toast.style.cssText = "position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:99999; padding:22px 28px; color:white; border-radius:16px; text-align:center; min-width:280px; max-width:480px; box-shadow: 0 20px 45px rgba(0,0,0,0.35); font-family:inherit;";
-            toast.style.backgroundColor = type === 'success' ? '#059669' : (type === 'warning' ? '#d97706' : '#dc2626');
+            toast.className = `rv-toast rv-toast--${safeType}`;
 
-            const ackButtonHtml = isPersistent ? `
-                <div style="margin-top:16px;">
-                    <button onclick="this.closest('.custom-toast').remove()" style="background:rgba(255,255,255,0.25); border:1px solid rgba(255,255,255,0.6); color:white; padding:7px 20px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 6px rgba(0,0,0,0.15);" onmouseover="this.style.background='rgba(255,255,255,0.4)'" onmouseout="this.style.background='rgba(255,255,255,0.25)'">
-                        <i class="fas fa-check" style="margin-left:5px;"></i> ${this.isArabic ? 'إقرار / إغلاق' : 'Acknowledge'}
-                    </button>
-                </div>
-            ` : '';
+            const body = document.createElement('div');
+            body.style.cssText = 'flex:1; min-width:0; word-break:break-word;';
+            body.textContent = String(message ?? '');
 
-            toast.innerHTML = `
-                <div class="toast-content">
-                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'}" style="font-size: 2.5rem; margin-bottom:8px; display:inline-block;"></i>
-                    <div style="margin-top:6px; font-weight:700; font-size:13px; line-height:1.6; word-break:break-word;">${message}</div>
-                    ${ackButtonHtml}
-                </div>
-            `;
-            document.body.appendChild(toast);
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'rv-toast-close';
+            closeBtn.setAttribute('aria-label', this.isArabic ? 'إغلاق' : 'Close');
+            closeBtn.textContent = '×';
+            closeBtn.addEventListener('click', () => toast.remove());
+
+            toast.appendChild(body);
+            toast.appendChild(closeBtn);
+            stack.appendChild(toast);
+
+            // Keep at most 4 stacked toasts
+            while (stack.children.length > 4) {
+                stack.firstElementChild.remove();
+            }
 
             if (!isPersistent) {
                 setTimeout(() => {
+                    if (!toast.parentNode) return;
                     toast.style.opacity = '0';
-                    toast.style.transition = 'opacity 0.4s ease';
-                    setTimeout(() => toast.remove(), 400);
-                }, 3000);
+                    toast.style.transition = 'opacity 150ms ease';
+                    setTimeout(() => toast.remove(), 160);
+                }, 4000);
             }
+        },
+
+        rvStatus(rawStatus, docType = 'salesorder', doc = null) {
+            const key = String(rawStatus || 'DRAFT').trim().toUpperCase();
+            const ar = this.isArabic;
+            const hasInvoice = doc && ((doc.invoices_count && doc.invoices_count > 0) || (Array.isArray(doc.invoices) && doc.invoices.length > 0));
+            const map = {
+                DRAFT:            { en: docType === 'salesorder' ? 'To confirm' : 'Draft', ar: docType === 'salesorder' ? 'بانتظار التأكيد' : 'مسودة', pill: 'rv-amber',  next: docType === 'salesorder' ? 'confirm' : null, nextEn: 'Confirm', nextAr: 'تأكيد' },
+                CONFIRMED:        { en: docType === 'salesorder' ? 'To deliver' : 'Confirmed', ar: docType === 'salesorder' ? 'بانتظار التسليم' : 'مؤكد', pill: 'rv-orange', next: docType === 'salesorder' ? 'deliver' : null, nextEn: 'Deliver', nextAr: 'تسليم' },
+                APPROVED:         { en: 'Approved',          ar: 'معتمد',            pill: 'rv-blue',   next: null, nextEn: '', nextAr: '' },
+                PARTIAL_RECEIVED: { en: 'Partly received',   ar: 'استلام جزئي',      pill: 'rv-amber',  next: null, nextEn: '', nextAr: '' },
+                RECEIVED:         { en: 'Received',          ar: 'تم الاستلام',      pill: 'rv-green',  next: null, nextEn: '', nextAr: '' },
+                SHIPPED:          { en: 'Delivered',         ar: 'تم التسليم',       pill: 'rv-green',  next: hasInvoice ? null : 'invoice', nextEn: 'Invoice', nextAr: 'إصدار فاتورة' },
+                DELIVERED:        { en: 'Delivered',         ar: 'تم التسليم',       pill: 'rv-green',  next: hasInvoice ? null : 'invoice', nextEn: 'Invoice', nextAr: 'إصدار فاتورة' },
+                PAID:             { en: 'Paid',              ar: 'مدفوعة',           pill: 'rv-green',  next: null, nextEn: '', nextAr: '' },
+                UNPAID:           { en: 'Unpaid',            ar: 'غير مدفوعة',       pill: 'rv-amber',  next: null, nextEn: '', nextAr: '' },
+                PARTIAL:          { en: 'Partly paid',       ar: 'مدفوعة جزئياً',    pill: 'rv-amber',  next: null, nextEn: '', nextAr: '' },
+                OVERDUE:          { en: 'Overdue',           ar: 'متأخرة',           pill: 'rv-red',    next: null, nextEn: '', nextAr: '' },
+                SUBMITTED:        { en: 'Submitted',         ar: 'مرحل',             pill: 'rv-blue',   next: null, nextEn: '', nextAr: '' },
+                COMPLETED:        { en: 'Completed',         ar: 'مكتمل',            pill: 'rv-green',  next: null, nextEn: '', nextAr: '' },
+                IN_PROGRESS:      { en: 'In progress',       ar: 'قيد التنفيذ',      pill: 'rv-blue',   next: null, nextEn: '', nextAr: '' },
+                CANCELLED:        { en: 'Cancelled',         ar: 'ملغي',             pill: 'rv-gray',   next: null, nextEn: '', nextAr: '' },
+            };
+            const found = map[key];
+            if (found) {
+                return {
+                    label: ar ? found.ar : found.en,
+                    pillClass: `rv-pill ${found.pill}`,
+                    nextAction: found.next,
+                    nextLabel: found.next ? (ar ? found.nextAr : found.nextEn) : ''
+                };
+            }
+            const pretty = key.toLowerCase().replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+            return { label: pretty, pillClass: 'rv-pill rv-gray', nextAction: null, nextLabel: '' };
+        },
+
+        rvTint(name) {
+            const palette = ['rv-blue', 'rv-amber', 'rv-green', 'rv-orange', 'rv-purple'];
+            const s = String(name || '');
+            let h = 0;
+            for (let i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+            return palette[Math.abs(h) % palette.length];
+        },
+
+        rvInitials(name) {
+            const clean = String(name || '').trim();
+            if (!clean) return '?';
+            const parts = clean.split(/\s+/).filter(Boolean);
+            if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+            return clean.slice(0, 2).toUpperCase();
+        },
+
+        rvDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr);
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const diffDays = Math.round((startOfToday - startOfDate) / 86400000);
+            if (diffDays === 0) return this.isArabic ? 'اليوم' : 'Today';
+            if (diffDays === 1) return this.isArabic ? 'أمس' : 'Yesterday';
+            const sameYear = d.getFullYear() === now.getFullYear();
+            const opts = sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' };
+            try {
+                return d.toLocaleDateString(this.isArabic ? 'ar-EG-u-nu-latn' : 'en-GB', opts);
+            } catch (e) {
+                return d.toISOString().slice(0, 10);
+            }
+        },
+
+        rvAmount(val) {
+            const num = parseFloat(val || 0);
+            if (isNaN(num)) return '0.00';
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         },
 
         async switchCompany(companyId) {

@@ -309,7 +309,7 @@
                     <div class="flex items-center justify-between gap-1 pt-2 border-t border-white/[0.08]" @click.stop>
                         <!-- Edit Button -->
                         <button v-if="canManageMaterials" @click="editMaterial(item, $root)" class="flex-1 liquid-glass-btn text-cyan-400 hover:text-white py-1 px-2 rounded-lg text-[10px] font-bold transition-all text-center">
-                            <i class="fas fa-edit ml-1"></i> [[ isArabic ? 'تعديل (MMA)' : 'Edit (MMA)' ]]
+                            <i class="fas fa-edit ml-1"></i> [[ isArabic ? 'تعديل' : 'Edit' ]]
                         </button>
 
                         <!-- Quick PO -->
@@ -397,7 +397,7 @@
                                     <i class="fas fa-cart-plus"></i>
                                 </button>
                                 <!-- Edit -->
-                                <button v-if="canManageMaterials" @click="editMaterial(item, $root)" class="p-1.5 rounded-lg liquid-glass-btn text-cyan-400 hover:text-white transition-all text-xs" :title="isArabic ? 'تعديل (MMA)' : 'Edit (MMA)'">
+                                <button v-if="canManageMaterials" @click="editMaterial(item, $root)" class="p-1.5 rounded-lg liquid-glass-btn text-cyan-400 hover:text-white transition-all text-xs" :title="isArabic ? 'تعديل' : 'Edit'">
                                     <i class="fas fa-edit"></i>
                                 </button>
                                 <!-- Delete -->
