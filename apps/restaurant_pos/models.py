@@ -153,20 +153,18 @@ from django.dispatch import receiver
 def create_pos_plant(sender, instance, created, **kwargs):
     if created and not instance.plant:
         from apps.wms.models import Plant, StorageBin
-        # Create a dedicated Plant for the POS
-        plant = Plant.objects.create(
+        plant_code = f"POS-{instance.code}"[:10]
+        plant, _ = Plant.objects.get_or_create(
             opco=instance.opco,
-            code=f"POS-{instance.code}",
-            name=f"مخزن نقطة بيع - {instance.name}"
+            code=plant_code,
+            defaults={'name': f"POS Store - {instance.name}"}
         )
-        # Create a default bin for the plant
-        StorageBin.objects.create(
+        StorageBin.objects.get_or_create(
             plant=plant,
-            code=f"BIN-{instance.code}-01",
-            name="الرف الرئيسي"
+            code=f"BIN-{instance.code}-01"[:20]
         )
         instance.plant = plant
-        instance.save()
+        instance.save(update_fields=['plant'])
 
 
 
