@@ -172,23 +172,23 @@
                 </div>
 
                 <!-- 📦 Items Table Section -->
-                <div v-if="forms.stock_entry.receipt_type !== 'TRANSFER'" class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm bg-white">
-                    <table class="w-full border-collapse">
-                        <thead class="bg-slate-900 text-white">
+                <div v-if="forms.stock_entry.receipt_type !== 'TRANSFER'" class="border border-slate-200 rounded-2xl overflow-x-auto shadow-xs bg-white">
+                    <table class="w-full border-collapse text-start text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs font-medium border-b border-slate-200">
                             <tr>
-                                <th class="p-4 text-right text-[10px] font-black uppercase tracking-widest" v-text="isArabic ? 'الصنف (Item)' : 'Item'"></th>
-                                <th class="p-4 text-center text-[10px] font-black uppercase tracking-widest w-28" v-text="isArabic ? 'الكمية' : 'Qty'"></th>
-                                <th class="p-4 text-center text-[10px] font-black uppercase tracking-widest w-36" 
+                                <th class="p-3.5 text-start min-w-[220px]" v-text="isArabic ? 'الصنف' : 'Item'"></th>
+                                <th class="p-3.5 text-center w-28" v-text="isArabic ? 'الكمية' : 'Qty'"></th>
+                                <th class="p-3.5 text-center w-36" 
                                     v-text="forms.stock_entry.receipt_type === 'PURCHASE' ? (isArabic ? 'سعر الشراء' : 'Unit Cost') : (isArabic ? 'سعر البيع' : 'Sales Price')"></th>
-                                <th class="p-4 text-center text-[10px] font-black uppercase tracking-widest w-36" v-text="isArabic ? 'الإجمالي' : 'Total'"></th>
-                                <th class="p-4 w-12"></th>
+                                <th class="p-3.5 text-end w-36" v-text="isArabic ? 'الإجمالي' : 'Total'"></th>
+                                <th class="p-3.5 w-12"></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="(item, index) in forms.stock_entry.items" :key="index" class="hover:bg-slate-50 transition-colors">
                                 <td class="p-3">
-                                    <select v-model="item.material_id" @change="fetchLastPrice(item)" class="w-full bg-white border border-slate-100 focus:border-emerald-200 p-2.5 rounded-xl font-bold text-slate-800 outline-none transition-all">
-                                        <option value="">-- اختر الصنف --</option>
+                                    <select v-model="item.material_id" @change="fetchLastPrice(item)" class="w-full bg-slate-50 border border-slate-200 p-2.5 rounded-xl font-medium text-slate-800 outline-none transition-all">
+                                        <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
                                         <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
                                     </select>
                                     <div v-if="getSelectedMaterial(item.material_id)" class="mt-1.5 px-2.5 py-1 bg-slate-50 border border-slate-200/60 rounded-lg text-[10px] font-semibold text-slate-500 flex flex-wrap items-center gap-2">
