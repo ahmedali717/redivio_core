@@ -151,6 +151,21 @@ html.ui-brand .rv-num {
     font-family: inherit;
 }
 
+/* Crisp table number inputs (no clipped digits from browser spinners) */
+html.ui-brand input[type="number"].rv-num-input::-webkit-inner-spin-button,
+html.ui-brand input[type="number"].rv-num-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+html.ui-brand input[type="number"].rv-num-input {
+    -moz-appearance: textfield;
+    font-variant-numeric: tabular-nums;
+    text-align: center !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    min-width: 78px;
+}
+
 /* Stop distracting motion & lift */
 html.ui-brand .animate-pulse {
     animation: none !important;

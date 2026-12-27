@@ -297,18 +297,18 @@
 
                 <!-- Tab 1: Items & Pricing -->
                 <div v-show="!forms.po.activeTab || forms.po.activeTab === 'items'" class="space-y-4">
-                    <div class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs">
-                        <table class="w-full text-sm">
-                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-black">
+                    <div class="bg-white rounded-3xl border border-slate-200 overflow-x-auto shadow-xs">
+                        <table class="w-full text-sm text-start">
+                            <thead class="bg-slate-50 text-slate-600 text-xs font-medium border-b border-slate-200">
                                 <tr>
-                                    <th class="p-3 text-right">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
-                                    <th class="p-3 text-center w-24">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
-                                    <th class="p-3 text-center w-24">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
-                                    <th class="p-3 text-center w-28">[[ isArabic ? 'سعر الوحدة' : 'Unit Cost' ]]</th>
-                                    <th class="p-3 text-center w-20">[[ isArabic ? 'خصم %' : 'Disc %' ]]</th>
-                                    <th class="p-3 text-center w-20">[[ isArabic ? 'ضريبة %' : 'Tax %' ]]</th>
-                                    <th class="p-3 text-left w-28">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
-                                    <th class="p-3 w-10"></th>
+                                    <th class="p-3.5 text-start min-w-[220px]">[[ isArabic ? 'الصنف' : 'Item' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'الوحدة' : 'UOM' ]]</th>
+                                    <th class="p-3.5 text-center w-28">[[ isArabic ? 'الكمية' : 'Qty' ]]</th>
+                                    <th class="p-3.5 text-center w-32">[[ isArabic ? 'سعر الوحدة' : 'Unit Cost' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'خصم %' : 'Disc %' ]]</th>
+                                    <th class="p-3.5 text-center w-24">[[ isArabic ? 'ضريبة %' : 'Tax %' ]]</th>
+                                    <th class="p-3.5 text-end w-36">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
+                                    <th class="p-3.5 w-10"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -317,50 +317,50 @@
                                         <select v-model="line.material" @change="onPOMaterialChange(line)" 
                                                 :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                 :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                                class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-xs font-bold text-slate-800 outline-none" required>
+                                                class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-sm font-medium text-slate-800 outline-none" required>
                                             <option value="">[[ isArabic ? 'اختر الصنف...' : 'Select item...' ]]</option>
                                             <option v-for="m in selectableMaterials" :key="m.id" :value="m.id" v-text="getMaterialDisplayName(m)"></option>
                                         </select>
-                                        <div v-if="getSelectedMaterial(line.material)" class="mt-1 px-2 py-0.5 bg-slate-50 rounded text-[10px] text-slate-500 flex flex-wrap items-center gap-2">
-                                            <span v-if="getSelectedMaterial(line.material).sku" class="font-mono text-blue-700 font-bold bg-blue-50 px-1 rounded">
+                                        <div v-if="getSelectedMaterial(line.material)" class="mt-1 px-2 py-0.5 bg-slate-50 rounded text-xs text-slate-500 flex flex-wrap items-center gap-2">
+                                            <span v-if="getSelectedMaterial(line.material).sku" class="text-blue-700 font-medium bg-blue-50 px-1.5 rounded">
                                                 SKU: [[ getSelectedMaterial(line.material).sku ]]
                                             </span>
                                             <span v-if="getSelectedMaterial(line.material).barcode"><i class="fas fa-barcode mr-1"></i>[[ getSelectedMaterial(line.material).barcode ]]</span>
                                             <span v-if="getSelectedMaterial(line.material).category_name"><i class="fas fa-tag mr-1"></i>[[ getSelectedMaterial(line.material).category_name ]]</span>
-                                            <span v-if="line.pr_reference" class="text-amber-700 font-black bg-amber-50 px-1 rounded"><i class="fas fa-link mr-1"></i>[[ line.pr_reference ]]</span>
+                                            <span v-if="line.pr_reference" class="text-amber-700 font-medium bg-amber-50 px-1.5 rounded"><i class="fas fa-link mr-1"></i>[[ line.pr_reference ]]</span>
                                         </div>
                                     </td>
                                     <td class="p-2.5 text-center">
                                         <input type="text" v-model="line.uom" 
                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="Unit">
+                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-2 text-center text-sm font-medium text-slate-700 outline-none" placeholder="Unit">
                                     </td>
                                     <td class="p-2.5 text-center">
                                         <input type="number" step="any" v-model="line.quantity" 
                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-black text-slate-800 outline-none" required>
+                                               class="w-full rv-num-input bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-2 text-center text-sm font-semibold text-slate-800 outline-none" required>
                                     </td>
                                     <td class="p-2.5 text-center">
                                         <input type="number" step="0.01" v-model="line.unit_price" 
                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none">
+                                               class="w-full rv-num-input bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-2 text-center text-sm font-medium text-slate-700 outline-none">
                                     </td>
                                     <td class="p-2.5 text-center">
                                         <input type="number" step="any" v-model="line.discount_rate" 
                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="0">
+                                               class="w-full rv-num-input bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-2 text-center text-sm font-medium text-slate-700 outline-none" placeholder="0">
                                     </td>
                                     <td class="p-2.5 text-center">
                                         <input type="number" step="any" v-model="line.tax_rate" 
                                                :disabled="forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)"
                                                :class="{'opacity-75 cursor-not-allowed bg-slate-100': forms.po.status && !['DRAFT', 'draft'].includes(forms.po.status)}"
-                                               class="w-full bg-slate-50 border border-slate-200/80 rounded-xl p-2 text-center text-xs font-bold text-slate-700 outline-none" placeholder="15">
+                                               class="w-full rv-num-input bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-2 text-center text-sm font-medium text-slate-700 outline-none" placeholder="14">
                                     </td>
-                                    <td class="p-2.5 text-left font-black text-slate-900 font-mono text-xs">
+                                    <td class="p-2.5 text-end font-semibold text-slate-900 rv-num text-sm whitespace-nowrap">
                                         [[ formatCurrency ? formatCurrency(calculatePOLineTotal(line)) : calculatePOLineTotal(line).toFixed(2) ]]
                                     </td>
                                     <td class="p-2.5 text-center">
