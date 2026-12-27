@@ -155,14 +155,14 @@
                         </div>
                         <div>
                             <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest">[[ isArabic ? 'العملة' : 'Currency' ]]</label>
-                            <div class="flex gap-1 mt-1">
-                                <select v-model="forms.salesorder.currency" class="w-20 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                            <div class="flex gap-1.5 mt-1 min-w-0">
+                                <select v-model="forms.salesorder.currency" class="w-20 shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                    <option value="EGP">EGP</option>
                                     <option value="SAR">SAR</option>
                                     <option value="USD">USD</option>
                                     <option value="EUR">EUR</option>
-                                    <option value="EGP">EGP</option>
                                 </select>
-                                <input type="number" step="0.0001" v-model="forms.salesorder.exchange_rate" placeholder="Rate" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
+                                <input type="number" step="0.0001" v-model="forms.salesorder.exchange_rate" placeholder="Rate" class="flex-1 min-w-0 w-full bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs font-bold text-slate-700 outline-none">
                             </div>
                         </div>
                         <div>

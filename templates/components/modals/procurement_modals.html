@@ -1,4 +1,5 @@
-            <div v-if="modalType === 'po'" class="space-y-6 animate-in zoom-in-95 duration-300">
+            <div v-if="modalType === 'po'" :class="forms.po.id ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_348px] gap-6 items-start animate-in zoom-in-95 duration-200' : 'space-y-6 animate-in zoom-in-95 duration-200'">
+                <div class="space-y-5 min-w-0">
                 
                 <!-- Odoo-Style Control & Smart Buttons Bar (Item 14: Save -> Confirm -> Release Workflow) -->
                 <div class="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
@@ -242,7 +243,7 @@
                 <div class="flex border-b border-slate-200 gap-6 px-2 text-xs font-bold overflow-x-auto">
                     <button type="button" 
                             @click="forms.po.activeTab = 'items'" 
-                            :class="(!forms.po.activeTab || forms.po.activeTab === 'items') ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="(!forms.po.activeTab || forms.po.activeTab === 'items') ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-boxes"></i>
                         <span>[[ isArabic ? 'البنود والأسعار' : 'Items & Pricing' ]]</span>
@@ -250,7 +251,7 @@
 
                     <button type="button" 
                             @click="forms.po.activeTab = 'receipts'" 
-                            :class="forms.po.activeTab === 'receipts' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="forms.po.activeTab === 'receipts' ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-truck-ramp-box"></i>
                         <span>[[ isArabic ? 'شحنات الاستلام السابقة' : 'Receipt History' ]]</span>
@@ -261,7 +262,7 @@
 
                     <button type="button" 
                             @click="forms.po.activeTab = 'invoices'" 
-                            :class="forms.po.activeTab === 'invoices' ? 'border-b-2 border-blue-600 text-blue-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="forms.po.activeTab === 'invoices' ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-file-invoice-dollar"></i>
                         <span>[[ isArabic ? 'فواتير المشتريات المرتبطة' : 'Linked Bills' ]]</span>
@@ -272,7 +273,7 @@
 
                     <button type="button" 
                             @click="forms.po.activeTab = 'shipping'" 
-                            :class="forms.po.activeTab === 'shipping' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="forms.po.activeTab === 'shipping' ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-shipping-fast"></i>
                         <span>[[ isArabic ? 'عناوين الشحن والتوريد' : 'Shipping & Addresses' ]]</span>
@@ -280,7 +281,7 @@
 
                     <button type="button" 
                             @click="forms.po.activeTab = 'terms'" 
-                            :class="forms.po.activeTab === 'terms' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="forms.po.activeTab === 'terms' ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-file-contract"></i>
                         <span>[[ isArabic ? 'الشروط والملاحظات' : 'Terms & Notes' ]]</span>
@@ -288,7 +289,7 @@
 
                     <button type="button" 
                             @click="forms.po.activeTab = 'custom'" 
-                            :class="forms.po.activeTab === 'custom' ? 'border-b-2 border-emerald-600 text-emerald-600 pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
+                            :class="forms.po.activeTab === 'custom' ? 'border-b-2 border-[#3360BC] text-[#284F9E] pb-2.5' : 'text-slate-400 hover:text-slate-600 pb-2.5'"
                             class="transition-all flex items-center gap-2 whitespace-nowrap">
                         <i class="fas fa-sliders-h"></i>
                         <span>[[ isArabic ? 'حقول التخصيص الذاتي' : 'Custom Fields' ]]</span>
@@ -617,10 +618,12 @@
                     </div>
                 </div>
 
-                <!-- Chatter & Collaboration Component -->
-                <div v-if="forms.po.id" class="mt-8 border-t border-slate-200 pt-6">
-                    {% include "components/odoo_chatter.html" %}
                 </div>
+
+                <!-- Side-by-Side Conversation Panel (348px on xl+, identical to Sales Order) -->
+                <aside v-if="forms.po.id" class="xl:sticky xl:top-4 min-w-0">
+                    {% include "components/odoo_chatter.html" %}
+                </aside>
 
             </div>
 
