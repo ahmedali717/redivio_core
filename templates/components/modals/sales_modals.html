@@ -40,7 +40,7 @@
                         </button>
 
                         <button type="button" 
-                                v-if="['CONFIRMED', 'SHIPPED'].includes(forms.salesorder.status) && forms.salesorder.id"
+                                v-if="forms.salesorder.status === 'CONFIRMED' && forms.salesorder.id"
                                 @click="startDelivery(forms.salesorder)"
                                 class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
                             <i class="fas fa-truck-loading"></i>
@@ -48,7 +48,7 @@
                         </button>
 
                         <button type="button" 
-                                v-if="['CONFIRMED', 'SHIPPED'].includes(forms.salesorder.status) && forms.salesorder.id"
+                                v-if="['CONFIRMED', 'SHIPPED'].includes(forms.salesorder.status) && forms.salesorder.id && !(forms.salesorder.invoices_count > 0 || (forms.salesorder.invoices && forms.salesorder.invoices.length > 0))"
                                 @click="generateInvoice(forms.salesorder)"
                                 class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-xs shadow-sm transition-all flex items-center gap-2">
                             <i class="fas fa-file-invoice-dollar"></i>

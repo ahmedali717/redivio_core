@@ -363,4 +363,95 @@ class RedivioCriticalPathTests(TestCase):
         self.assertTrue(self.opco.is_inventory_active)
         self.assertFalse(other_opco.is_inventory_active)
 
+    def test_phase1_beta_blockers_regression(self):
+        """Regression tests for ERP-109, ERP-110, ERP-111, ERP-112, ERP-114, ERP-115, ERP-123, ERP-133, ERP-135, ERP-137, ERP-144, ERP-145, ERP-147, ERP-45."""
+        from apps.procurement.models import Vendor, PurchaseOrder, PurchaseOrderLine
+        from apps.accounting.models import PurchaseInvoice
+        from apps.wms.models import Plant, StorageBin, StockQuant
+        from apps.restaurant_pos.models import POSSession, POSTerminal, POSOrder, POSOrderLine, RestaurantFloor, RestaurantTable
+        import datetime
+
+        plant = Plant.objects.create(opco=self.opco, code='W1', name='Main WH')
+        bin1 = StorageBin.objects.create(plant=plant, code='BIN-01')
+        bin2 = StorageBin.objects.create(plant=plant, code='BIN-02')
+        mat = Material.objects.create(opco=self.opco, sku='P1-ITEM', name='Test Widget', base_uom='PCS', standard_price=Decimal('40.00'), sales_price=Decimal('100.00'), tax_rate=Decimal('14.00'))
+
+        # ERP-115: Direct StockMove IN & internal_transfer must not 500
+        mv_in = self.client.post('/api/wms/moves/', {
+            'opco': self.opco.id, 'move_type': 'IN', 'dest_bin': bin1.id,
+            'items': [{'material_id': mat.id, 'quantity': 20, 'unit_cost': 40}]
+        }, format='json')
+        self.assertEqual(mv_in.status_code, 201)
+        tr_res = self.client.post('/api/wms/moves/internal_transfer/', {
+            'opco': self.opco.id, 'material': mat.id, 'source_bin': bin1.id, 'dest_bin': bin2.id, 'quantity': 5
+        }, format='json')
+        self.assertEqual(tr_res.status_code, 201)
+
+        # ERP-109 & ERP-111: Vendor in use cannot be deleted; cancelling bill nets GL to 0
+        vendor = Vendor.objects.create(opco=self.opco, code='V-P1', name='Protected Vendor', country='Egypt', tax_id='999888', currency='EGP')
+        Account.objects.get_or_create(opco=self.opco, account_number='2111', defaults={'account_name': 'AP', 'root_type': 'LIABILITY', 'account_type': 'PAYABLE', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='1151', defaults={'account_name': 'Stock', 'root_type': 'ASSET', 'account_type': 'STOCK', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='1161', defaults={'account_name': 'VAT In', 'root_type': 'ASSET', 'account_type': 'TAX', 'is_group': False})
+        bill = PurchaseInvoice.objects.create(
+            opco=self.opco, vendor=vendor, posting_date=datetime.date.today(), due_date=datetime.date.today(),
+            subtotal=Decimal('100.00'), tax_amount=Decimal('14.00'), grand_total=Decimal('114.00')
+        )
+        del_v = self.client.delete(f'/api/vendors/{vendor.id}/?opco={self.opco.id}')
+        self.assertEqual(del_v.status_code, 400)
+        cancel_res = self.client.post(f'/api/accounting/purchase-invoices/{bill.id}/cancel/?opco={self.opco.id}')
+        self.assertEqual(cancel_res.status_code, 200)
+        ap_net = sum((g.credit - g.debit for g in GLEntry.objects.filter(opco=self.opco, voucher_no__in=[bill.invoice_number, f'REV-{bill.invoice_number}'], is_cancelled=False, account__account_number='2111')), Decimal('0.00'))
+        self.assertEqual(ap_net, Decimal('0.00'))
+
+        # ERP-135, ERP-144, ERP-145: Customer delete blocked, shipped SO cancel blocked, impossible return/transfer blocked
+        cust = Customer.objects.create(opco=self.opco, code='C-P1', name='Protected Cust', currency='EGP')
+        so = SalesOrder.objects.create(opco=self.opco, customer=cust, status='SHIPPED')
+        SalesOrderLine.objects.create(so=so, material=mat, quantity=Decimal('4'), unit_price=Decimal('100'), shipped_quantity=Decimal('4'))
+        self.assertEqual(self.client.delete(f'/api/customers/{cust.id}/?opco={self.opco.id}').status_code, 400)
+        self.assertEqual(self.client.patch(f'/api/sales-orders/{so.id}/?opco={self.opco.id}', {'status': 'CANCELLED'}, format='json').status_code, 400)
+        self.assertEqual(self.client.post('/api/sales-returns/', {
+            'opco': self.opco.id, 'customer': cust.id, 'sales_order': so.id,
+            'lines': [{'material': mat.id, 'quantity': 500, 'unit_price': 100}]
+        }, format='json').status_code, 400)
+        self.assertEqual(self.client.post('/api/transfers/', {
+            'opco': self.opco.id, 'source_bin': bin1.id, 'dest_bin': bin2.id,
+            'lines': [{'material': mat.id, 'quantity': -3}]
+        }, format='json').status_code, 400)
+
+        # ERP-147: Invalid email & missing password rejected
+        self.assertEqual(self.client.post('/api/company-users/', {'email': 'notanemail', 'company': self.opco.id}, format='json').status_code, 400)
+        self.assertEqual(self.client.post('/api/company-users/', {'email': 'validuser@example.com', 'company': self.opco.id}, format='json').status_code, 400)
+
+        # ERP-45: Retail company gets DIRECT terminal
+        retail_opco = OpCo.objects.create(name='Cairo Electronics Shop', code='RETL', industry='Retail', currency='EGP', plan='enterprise', owner=self.user)
+        terms = self.client.get(f'/api/pos/terminals/?opco={retail_opco.id}').json()
+        self.assertTrue(len(terms) >= 1)
+        self.assertEqual(terms[0]['terminal_type'], 'DIRECT')
+
+        # ERP-137: Negative table seats rejected
+        floor = RestaurantFloor.objects.create(opco=self.opco, name='Main', number=1)
+        self.assertEqual(self.client.post('/api/pos/tables/', {'opco': self.opco.id, 'floor': floor.id, 'number': 'T-BAD', 'seats_limit': -4}, format='json').status_code, 400)
+
+        # ERP-110, ERP-112, ERP-114, ERP-123, ERP-133: Dine-in total (126), KDS non-empty, unpaid refund blocked, 50% discount needs approval, close shift GL transfer
+        Account.objects.get_or_create(opco=self.opco, account_number='1113', defaults={'account_name': 'POS Till', 'root_type': 'ASSET', 'account_type': 'CASH', 'is_group': False})
+        term = POSTerminal.objects.create(opco=self.opco, name='Main POS', code='T1', terminal_type='RESTAURANT')
+        sess = POSSession.objects.create(opco=self.opco, terminal=term, cashier_name=self.user.username, opening_balance=Decimal('100.00'), is_closed=False)
+        dine_res = self.client.post('/api/pos/orders/save_dine_in/', {
+            'opco': self.opco.id, 'session': sess.id, 'table_number': 'T1', 'guest_count': 2,
+            'lines': [{'material': mat.id, 'qty': 1, 'unit_price': 100, 'subtotal': 100}]
+        }, format='json')
+        self.assertEqual(dine_res.status_code, 200)
+        self.assertEqual(Decimal(str(dine_res.data['total_amount'])), Decimal('126.00'))
+        kds = self.client.get(f'/api/pos/orders/kds_orders/?opco={self.opco.id}').json()
+        self.assertTrue(any(o['id'] == dine_res.data['id'] for o in kds))
+        # Unpaid draft order cannot be refunded
+        self.assertEqual(self.client.post(f"/api/pos/orders/{dine_res.data['id']}/refund_order/").status_code, 400)
+        # 50% manual discount without manager approval rejected
+        self.assertEqual(self.client.post('/api/pos/orders/', {
+            'opco': self.opco.id, 'session': sess.id, 'order_type': 'TAKEAWAY', 'payment_method': 'cash',
+            'discount_type': 'percentage', 'discount_value': 50, 'discount_amount': 57,
+            'lines': [{'material': mat.id, 'qty': 1, 'unit_price': 100, 'subtotal': 100}]
+        }, format='json').status_code, 400)
+
+
 

@@ -1178,13 +1178,24 @@ createApp({
 
         brandOverviewStats() {
             const invoices = this.salesInvoices || [];
-            const paidInvoices = invoices.filter(i => ['PAID', 'paid'].includes(i.status));
+            const now = new Date();
+            const curYear = now.getFullYear();
+            const curMonth = now.getMonth();
+            // ERP-142: Only count paid invoices belonging to the current calendar month
+            const paidInvoices = invoices.filter(i => {
+                if (!['PAID', 'paid'].includes(i.status)) return false;
+                const dStr = i.payment_date || i.date || i.created_at;
+                if (!dStr) return false;
+                const d = new Date(dStr);
+                return !isNaN(d.getTime()) && d.getFullYear() === curYear && d.getMonth() === curMonth;
+            });
             const collectedThisMonth = paidInvoices.reduce((s, i) => s + parseFloat(i.total_amount || i.grand_total || 0), 0);
             const receivables = invoices
                 .filter(i => !['PAID', 'paid', 'CANCELLED', 'cancelled'].includes(i.status))
                 .reduce((s, i) => s + parseFloat(i.balance_due !== undefined ? i.balance_due : (i.total_amount || i.grand_total || 0)), 0);
 
-            const sos = (this.salesOrders || []).filter(so => !['DRAFT', 'draft', 'DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
+            // ERP-141: Exclude SHIPPED orders from Open sales orders waiting for delivery
+            const sos = (this.salesOrders || []).filter(so => !['DRAFT', 'draft', 'SHIPPED', 'shipped', 'DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'COMPLETED', 'completed'].includes(so.status));
             const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.grand_total || so.total_amount || 0), 0);
 
             const pos = (this.purchase_orders || []).filter(po => !['DRAFT', 'draft', 'RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
@@ -1237,8 +1248,8 @@ createApp({
                 });
             }
 
-            // 2. Open SOs waiting for delivery
-            const openSOs = (this.salesOrders || []).filter(so => !['DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'DRAFT', 'draft'].includes(so.status)).slice(0, 2);
+            // 2. Open SOs waiting for delivery (ERP-141: exclude SHIPPED)
+            const openSOs = (this.salesOrders || []).filter(so => !['SHIPPED', 'shipped', 'DELIVERED', 'delivered', 'CANCELLED', 'cancelled', 'DRAFT', 'draft', 'COMPLETED', 'completed'].includes(so.status)).slice(0, 2);
             for (const so of openSOs) {
                 items.push({
                     type: 'deliver_so',
@@ -6257,6 +6268,18 @@ createApp({
                         this.checkInventoryFreezeStatus(),
                         this.fetchMyActivities()
                     ];
+                    // ERP-106: Ensure Home/Overview top cards & Needs Attention populate immediately on login
+                    if (forceAll || v === 'dashboard') {
+                        tasks.push(
+                            this.fetchSalesOrders(),
+                            this.fetchPurchaseOrders(),
+                            this.fetchSalesInvoices(),
+                            this.fetchMaterialsList()
+                        );
+                        if (typeof this.fetchBrandExecutiveInsights === 'function') {
+                            tasks.push(this.fetchBrandExecutiveInsights());
+                        }
+                    }
                     if (forceAll || v === 'inventory_module' || v === 'ecommerce_module' || v === 'restaurant_pos_module') {
                         tasks.push(this.getListData(), this.fetchWMSStats(), this.fetchMaterialsList(), this.fetchCategories());
                     }

@@ -496,6 +496,42 @@ class PurchaseReturnSerializer(serializers.ModelSerializer):
         fields = ['id', 'opco', 'return_number', 'vendor', 'vendor_name', 'po', 'grn', 'date', 'status', 'reason', 'total_amount', 'lines']
         read_only_fields = ['id', 'return_number', 'date']
 
+    def validate(self, data):
+        """ERP-144: Reject non-positive return quantities or quantities exceeding the original PO."""
+        lines = data.get('lines')
+        if self.instance is None and (not lines or len(lines) == 0):
+            raise serializers.ValidationError({'lines': 'Purchase return must contain at least one line.'})
+        po = data.get('po') or getattr(self.instance, 'po', None)
+        if lines is not None:
+            for idx, ln in enumerate(lines):
+                qty = decimal.Decimal(str(ln.get('quantity') or 0))
+                price = decimal.Decimal(str(ln.get('unit_price') or 0))
+                if qty <= 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Return quantity must be greater than zero.'})
+                if price < 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Unit price cannot be negative.'})
+                if po:
+                    mat = ln.get('material')
+                    po_line = PurchaseOrderLine.objects.filter(po=po, material=mat).first()
+                    if not po_line:
+                        raise serializers.ValidationError({'lines': f'Line #{idx+1}: Item is not part of Purchase Order {po.po_number}.'})
+                    max_allowed = po_line.received_quantity if po_line.received_quantity > 0 else po_line.quantity
+                    already_returned = sum(
+                        (
+                            decimal.Decimal(str(rl.quantity))
+                            for rl in PurchaseReturnLine.objects.filter(
+                                return_doc__po=po,
+                                material=mat
+                            ).exclude(return_doc__status='CANCELLED').exclude(return_doc=self.instance)
+                        ),
+                        decimal.Decimal('0.00')
+                    )
+                    if qty > (max_allowed - already_returned):
+                        raise serializers.ValidationError({
+                            'lines': f'Line #{idx+1}: Return quantity ({qty}) exceeds returnable quantity ({max_allowed - already_returned}) for PO {po.po_number}.'
+                        })
+        return data
+
     def create(self, validated_data):
         lines_data = validated_data.pop('lines', [])
         rtv = PurchaseReturn.objects.create(**validated_data)

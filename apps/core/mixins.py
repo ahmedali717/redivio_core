@@ -28,6 +28,26 @@ class OpcoAwareMixin:
     def get_opco_id(self):
         return get_request_opco_id(self.request)
 
+    def _get_opco_id(self):
+        return self.get_opco_id()
+
+    def get_active_opco(self):
+        opco_id = self.get_opco_id()
+        if not opco_id:
+            return None
+        from apps.core.models import OpCo
+        return OpCo.objects.filter(id=opco_id).first()
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        opco_id = self.get_opco_id()
+        if opco_id and self.opco_field:
+            try:
+                qs = qs.filter(**{self.opco_field: int(opco_id)})
+            except Exception:
+                pass
+        return qs
+
     def perform_create(self, serializer):
         opco_id = self.get_opco_id()
         if opco_id:

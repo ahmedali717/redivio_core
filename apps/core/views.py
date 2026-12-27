@@ -1345,13 +1345,26 @@ class CompanyUserViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def create(self, request, *args, **kwargs):
-        email = request.data.get('email')
+        from django.core.validators import validate_email
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        email = (request.data.get('email') or '').strip()
         role = request.data.get('role', 'cashier')
-        password = request.data.get('password')
+        password = (request.data.get('password') or '').strip()
         company_id = request.data.get('company') or request.session.get('active_opco_id')
         
         if not email or not company_id:
             return Response({"error": "Email and Company are required"}, status=400)
+
+        # ERP-147: Strictly validate email format and require a password for new users
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response({"error": "Please enter a valid email address."}, status=400)
+
+        if not User.objects.filter(email__iexact=email).exists() and not User.objects.filter(username__iexact=email).exists():
+            if not password or len(password) < 6:
+                return Response({"error": "Password is required (at least 6 characters) when creating a new user."}, status=400)
 
         # Plan User Limit Checks
         opco = OpCo.all_objects.filter(id=company_id).first()

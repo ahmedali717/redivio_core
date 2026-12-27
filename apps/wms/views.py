@@ -540,11 +540,11 @@ class StockMoveViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             return Response({"error": "المخزن المصدر هو نفسه المخزن الوجهة!"}, status=400)
 
         try:
-            quantity = Decimal(quantity_str)
+            quantity = Decimal(str(quantity_str))
             if quantity <= 0:
                 raise ValueError
-        except:
-            return Response({"error": "كمية غير صالحة"}, status=400)
+        except Exception:
+            return Response({"error": "Invalid quantity: must be greater than zero."}, status=400)
 
         try:
             with transaction.atomic():
@@ -1296,4 +1296,4 @@ class StockScrapViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     """ إدارة تسويات وتكاليف الهالك والتالف (Stock Scrap / Write-off) """
     queryset = StockScrap.objects.all().order_by('-id')
     serializer_class = StockScrapSerializer
-
+

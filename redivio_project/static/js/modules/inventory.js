@@ -53,6 +53,7 @@ export const inventoryModule = {
             try {
                 instance.loading = true;
                 const payload = {
+                    opco: instance.activeOpcoId,
                     material: entry.transfer_material,
                     source_bin: entry.transfer_source_bin,
                     dest_bin: entry.transfer_dest_bin,
@@ -60,7 +61,7 @@ export const inventoryModule = {
                     reference: entry.reference || (instance.isArabic ? "تحويل مخزني داخلي" : "Internal Stock Transfer")
                 };
 
-                const response = await fetch('/api/wms/moves/internal_transfer/', {
+                const response = await fetch(`/api/wms/moves/internal_transfer/?opco=${instance.activeOpcoId || ''}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

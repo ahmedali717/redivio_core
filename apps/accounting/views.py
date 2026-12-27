@@ -302,41 +302,50 @@ class PurchaseInvoiceViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], url_path='cancel')
     def cancel_invoice(self, request, pk=None):
-        """إلغاء فاتورة المشتريات وعكس قيودها المحاسبية في الأستاذ العام وتعديل رصيد المورد"""
+        """ERP-111: Cancel purchase bill, post balanced GL reversal (without double-cancelling), and restore vendor balance."""
         pi = self.get_object()
         if pi.status == 'CANCELLED':
-            return Response({"error": "الفاتورة ملغاة بالفعل."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "This purchase bill is already cancelled."}, status=status.HTTP_400_BAD_REQUEST)
+        if pi.paid_amount and decimal.Decimal(str(pi.paid_amount)) > 0:
+            return Response(
+                {"error": "Cannot cancel a purchase bill that has recorded payments. Cancel the payment entry first."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
         with transaction.atomic():
-            # 1. إيجاد القيود المحاسبية الأصلية لهذه الفاتورة وعكسها
-            original_gls = GLEntry.objects.filter(
-                voucher_no=pi.invoice_number,
-                is_cancelled=False
-            )
-            for gl in original_gls:
-                GLEntry.objects.create(
-                    opco=gl.opco,
-                    posting_date=datetime.date.today(),
-                    account=gl.account,
-                    party_type=gl.party_type,
-                    party_id=gl.party_id,
-                    party_name=gl.party_name,
-                    debit=gl.credit,   # عكس الدائن والمدين
-                    credit=gl.debit,
-                    voucher_type='Purchase Invoice Reversal',
-                    voucher_no=f"REV-{pi.invoice_number}",
-                    remarks=f"عكس وإلغاء قيد الفاتورة: {pi.invoice_number}"
-                )
-                gl.account.recalculate_balance()
+            # 1. Post balanced reversal GL entries (keep original entries active so Original + Reversal = 0.00)
+            rev_voucher_no = f"REV-{pi.invoice_number}"
+            if not GLEntry.objects.filter(opco=pi.opco, voucher_no=rev_voucher_no).exists():
+                original_gls = list(GLEntry.objects.filter(
+                    opco=pi.opco,
+                    voucher_no=pi.invoice_number,
+                    is_cancelled=False
+                ).select_related('account'))
+                affected_accounts = set()
+                for gl in original_gls:
+                    GLEntry.objects.create(
+                        opco=gl.opco,
+                        posting_date=datetime.date.today(),
+                        account=gl.account,
+                        party_type=gl.party_type,
+                        party_id=gl.party_id,
+                        party_name=gl.party_name,
+                        debit=gl.credit,
+                        credit=gl.debit,
+                        voucher_type='Purchase Invoice Reversal',
+                        voucher_no=rev_voucher_no,
+                        remarks=f"Reversal of cancelled bill {pi.invoice_number}"
+                    )
+                    affected_accounts.add(gl.account)
+                for acc in affected_accounts:
+                    acc.recalculate_balance()
 
-            original_gls.update(is_cancelled=True)
-
-            # 2. تعديل رصيد المورد
+            # 2. Restore vendor balance using exact Decimal arithmetic
             if hasattr(pi.vendor, 'balance') and pi.vendor.balance is not None:
-                pi.vendor.balance = max(0, float(pi.vendor.balance) - float(pi.grand_total))
+                pi.vendor.balance = decimal.Decimal(str(pi.vendor.balance)) - decimal.Decimal(str(pi.grand_total or 0))
                 pi.vendor.save(update_fields=['balance'])
 
-            # 3. تحديث حالة الفاتورة إلى CANCELLED
+            # 3. Mark bill as CANCELLED
             pi.status = 'CANCELLED'
             pi.docstatus = 2
             if not pi.extra_data:
@@ -345,7 +354,7 @@ class PurchaseInvoiceViewSet(viewsets.ModelViewSet):
             pi.save(update_fields=['status', 'docstatus', 'extra_data'])
 
             return Response({
-                "message": f"تم إلغاء فاتورة الشراء {pi.invoice_number} وعكس كافة قيودها المحاسبية في الأستاذ العام بنجاح.",
+                "message": f"Purchase bill {pi.invoice_number} cancelled and GL entries reversed cleanly.",
                 "invoice_number": pi.invoice_number,
                 "status": "CANCELLED"
             })
@@ -839,28 +848,59 @@ class FinancialReportsViewSet(viewsets.ViewSet):
         gl_gross_profit = gl_revenue - gl_cogs
         gl_net_profit = gl_revenue - gl_cogs - gl_opex
 
-        # Fallback to operational GMV if GL revenue hasn't been posted yet
+        # ERP-146: Compute mathematically consistent margins, positive stock valuation, and <=100% collection rate
         effective_rev = gl_revenue if gl_revenue > 0 else total_gmv
-        gross_margin_pct = round(float((gl_gross_profit / gl_revenue) * 100), 1) if gl_revenue > 0 else blended_margin_pct
-        net_margin_pct = round(float((gl_net_profit / gl_revenue) * 100), 1) if gl_revenue > 0 else blended_margin_pct
+        eff_gross_profit = (effective_rev - gl_cogs) if gl_revenue > 0 else (total_gmv - (total_gmv - total_net_profit))
+        eff_net_profit = (eff_gross_profit - gl_opex) if gl_revenue > 0 else (eff_gross_profit - gl_opex)
+        if gl_revenue > 0:
+            gross_margin_pct = round(float((gl_gross_profit / gl_revenue) * 100), 1)
+            net_margin_pct = round(float((gl_net_profit / gl_revenue) * 100), 1)
+            report_gross_profit = gl_gross_profit
+            report_net_profit = gl_net_profit
+        elif effective_rev > 0:
+            report_gross_profit = (effective_rev - gl_cogs) if gl_cogs > 0 else total_net_profit
+            report_net_profit = report_gross_profit - gl_opex
+            gross_margin_pct = round(float((report_gross_profit / effective_rev) * 100), 1)
+            net_margin_pct = round(float((report_net_profit / effective_rev) * 100), 1)
+        else:
+            report_gross_profit = gl_gross_profit
+            report_net_profit = gl_net_profit
+            gross_margin_pct = 0.0
+            net_margin_pct = 0.0
         expense_ratio_pct = round(float((gl_opex / effective_rev) * 100), 1) if effective_rev > 0 else 0.0
 
-        # Liquidity & Solvency (Balance-sheet based)
+        # Liquidity & Solvency (Balance-sheet based, with WMS StockQuant fallback when GL stock is negative)
         stock_val = _gl_net(gl_base, acc_types=['STOCK'], normal='DEBIT')
+        if stock_val <= 0:
+            try:
+                from apps.wms.models import StockQuant
+                from django.db.models import F as _F
+                wms_qs = StockQuant.objects.filter(quantity__gt=0)
+                if opco_id:
+                    wms_qs = wms_qs.filter(opco_id=opco_id)
+                wms_val = wms_qs.annotate(v=_F('quantity') * _F('material__standard_price')).aggregate(t=Sum('v'))['t'] or decimal.Decimal('0.00')
+                stock_val = max(decimal.Decimal('0.00'), decimal.Decimal(str(wms_val)).quantize(decimal.Decimal('0.01')))
+            except Exception:
+                stock_val = decimal.Decimal('0.00')
         current_assets = max(decimal.Decimal('0.00'), current_cash_bank) + expected_ar_inflows + total_pending_cod + max(decimal.Decimal('0.00'), stock_val)
         current_liabilities = _gl_net(gl_base, root_types=['LIABILITY'], normal='CREDIT')
         if current_liabilities <= 0:
             current_liabilities = expected_ap_outflows
         current_ratio = round(float(current_assets / current_liabilities), 2) if current_liabilities > 0 else (9.99 if current_assets > 0 else 0.0)
 
-        total_equity = _gl_net(gl_base, root_types=['EQUITY'], normal='CREDIT') + gl_net_profit
+        total_equity = _gl_net(gl_base, root_types=['EQUITY'], normal='CREDIT') + report_net_profit
         debt_to_equity = round(float(current_liabilities / total_equity), 2) if total_equity > 0 else 0.0
 
-        # Collection Rate & Average Order Value (AOV)
-        all_inv_agg = inv_qs.aggregate(tot=Sum('total_amount'), paid=Sum('paid_amount'))
-        tot_billed = decimal.Decimal(str(all_inv_agg['tot'] or 0))
-        tot_collected = decimal.Decimal(str(all_inv_agg['paid'] or 0))
-        collection_rate_pct = round(float((tot_collected / tot_billed) * 100), 1) if tot_billed > 0 else 100.0
+        # Collection Rate (capped at 100% per invoice, excluding cancelled) & Average Order Value (AOV)
+        active_invs = inv_qs.exclude(status__in=['CANCELLED', 'cancelled'])
+        tot_billed = decimal.Decimal('0.00')
+        tot_collected = decimal.Decimal('0.00')
+        for inv_row in active_invs.values('total_amount', 'paid_amount'):
+            amt = max(decimal.Decimal('0.00'), decimal.Decimal(str(inv_row['total_amount'] or 0)))
+            paid = max(decimal.Decimal('0.00'), min(amt, decimal.Decimal(str(inv_row['paid_amount'] or 0))))
+            tot_billed += amt
+            tot_collected += paid
+        collection_rate_pct = min(100.0, round(float((tot_collected / tot_billed) * 100), 1)) if tot_billed > 0 else 100.0
 
         total_orders_count = sum(ch['orders_count'] for ch in channel_pnl)
         avg_order_value = round(float(total_gmv / total_orders_count), 2) if total_orders_count > 0 else 0.0
@@ -878,9 +918,9 @@ class FinancialReportsViewSet(viewsets.ViewSet):
             'financial_kpis': {
                 'revenue': float(effective_rev),
                 'cogs': float(gl_cogs),
-                'gross_profit': float(gl_gross_profit),
+                'gross_profit': float(report_gross_profit),
                 'operating_expenses': float(gl_opex),
-                'net_profit': float(gl_net_profit),
+                'net_profit': float(report_net_profit),
                 'gross_margin_pct': gross_margin_pct,
                 'net_margin_pct': net_margin_pct,
                 'expense_ratio_pct': expense_ratio_pct,

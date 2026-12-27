@@ -129,6 +129,14 @@ class POSOrderSerializer(serializers.ModelSerializer):
         gross = computed_sub + computed_vat + service_charge
         if disc_amt > gross:
             raise serializers.ValidationError({'discount_amount': 'Discount cannot exceed order total.'})
+        # ERP-123: Require manager approval for large manual discounts (> 15%) when no valid promo code is used
+        promo_code_text = str(self.initial_data.get('promo_code_text') or '').strip()
+        approved_by = str(self.initial_data.get('discount_approved_by') or '').strip()
+        effective_disc_pct = (disc_val if disc_type == 'percentage' else ((disc_amt / gross * Decimal('100')) if gross > 0 else Decimal('0')))
+        if effective_disc_pct > Decimal('15') and not promo_code_text and not approved_by:
+            raise serializers.ValidationError({
+                'discount_approved_by': 'Manual discounts above 15% require manager approval.'
+            })
         if computed_sub > 0:
             attrs['total_amount'] = max(Decimal('0.00'), (gross - disc_amt).quantize(Decimal('0.01')))
         return attrs
@@ -201,10 +209,20 @@ class RestaurantTableSerializer(serializers.ModelSerializer):
     floor_name = serializers.CharField(source='floor.name', read_only=True)
     active_order_ref = serializers.CharField(source='active_order.order_ref', read_only=True)
 
-    def validate_capacity(self, value):
+    def validate_seats_limit(self, value):
+        # ERP-137: Reject negative or zero table seat capacity
         if value is None or int(value) <= 0:
             raise serializers.ValidationError('Table seat capacity must be greater than zero.')
         return value
+
+    def validate(self, attrs):
+        seats = attrs.get('seats_limit', getattr(self.instance, 'seats_limit', 4))
+        guests = attrs.get('current_guests', getattr(self.instance, 'current_guests', 0))
+        if guests is not None and int(guests) < 0:
+            raise serializers.ValidationError({'current_guests': 'Guest count cannot be negative.'})
+        if seats and guests and int(guests) > int(seats):
+            raise serializers.ValidationError({'current_guests': f'Guest count ({guests}) exceeds table capacity ({seats}).'})
+        return attrs
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

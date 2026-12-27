@@ -246,15 +246,16 @@ class StockMoveSerializer(serializers.ModelSerializer):
         items_data = validated_data.pop('items', None)
         receipt_type = validated_data.pop('receipt_type', None)
 
-        opco = validated_data.get('opco')
+        opco = validated_data.pop('opco', None)
+        opco_id = validated_data.pop('opco_id', None)
         if not opco:
-            req = self.context.get('request')
-            opco_id = None
-            if req:
-                opco_id = req.data.get('opco') or req.query_params.get('opco') or req.session.get('active_opco_id')
+            if not opco_id:
+                req = self.context.get('request')
+                if req:
+                    opco_id = req.data.get('opco') or req.query_params.get('opco') or req.session.get('active_opco_id')
             if opco_id:
                 from apps.core.models import OpCo
-                opco = OpCo.objects.filter(id=opco_id).first()
+                opco = OpCo.objects.filter(id=int(opco_id)).first()
 
         common_info = {
             'move_type': validated_data.get('move_type') or 'IN',
@@ -272,8 +273,8 @@ class StockMoveSerializer(serializers.ModelSerializer):
             return StockMove.objects.create(
                 material=validated_data.get('material'),
                 quantity=validated_data.get('quantity'),
-                unit_cost=validated_data.get('unit_cost', 0),
-                sales_price=validated_data.get('sales_price', 0),
+                unit_cost=validated_data.get('unit_cost') or 0,
+                sales_price=validated_data.get('sales_price') or 0,
                 **common_info
             )
 
@@ -282,8 +283,8 @@ class StockMoveSerializer(serializers.ModelSerializer):
             last_move = StockMove.objects.create(
                 material_id=item['material_id'],
                 quantity=item['quantity'],
-                unit_cost=item.get('unit_cost', 0),
-                sales_price=item.get('sales_price', 0),
+                unit_cost=item.get('unit_cost') or 0,
+                sales_price=item.get('sales_price') or 0,
                 **common_info
             )
 
@@ -310,6 +311,31 @@ class WarehouseTransferSerializer(serializers.ModelSerializer):
         model = WarehouseTransfer
         fields = ['id', 'opco', 'transfer_number', 'source_bin', 'source_bin_code', 'dest_bin', 'dest_bin_code', 'date', 'status', 'notes', 'lines']
         read_only_fields = ['id', 'transfer_number', 'date']
+
+    def validate(self, attrs):
+        """ERP-144: Reject negative/zero transfer quantities, same source/dest bin, or insufficient stock."""
+        from decimal import Decimal
+        source_bin = attrs.get('source_bin') or getattr(self.instance, 'source_bin', None)
+        dest_bin = attrs.get('dest_bin') or getattr(self.instance, 'dest_bin', None)
+        if source_bin and dest_bin and source_bin.id == dest_bin.id:
+            raise serializers.ValidationError({'dest_bin': 'Destination bin cannot be the same as source bin.'})
+        lines = attrs.get('lines')
+        if self.instance is None and (not lines or len(lines) == 0):
+            raise serializers.ValidationError({'lines': 'Transfer order must contain at least one line.'})
+        if lines is not None:
+            for idx, ln in enumerate(lines):
+                qty = Decimal(str(ln.get('quantity') or 0))
+                if qty <= 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Transfer quantity must be greater than zero.'})
+                mat = ln.get('material')
+                if source_bin and mat:
+                    sq = StockQuant.objects.filter(material=mat, storage_bin=source_bin).first()
+                    avail = Decimal(str(sq.quantity)) if sq else Decimal('0')
+                    if qty > avail:
+                        raise serializers.ValidationError({
+                            'lines': f"Line #{idx+1}: Insufficient stock for '{mat.name}' in bin {source_bin.code} (available {avail}, requested {qty})."
+                        })
+        return attrs
 
     def create(self, validated_data):
         lines_data = validated_data.pop('lines', [])
@@ -340,4 +366,4 @@ class StockScrapSerializer(serializers.ModelSerializer):
             avail = Decimal(str(sq.quantity)) if sq else Decimal('0')
             if qty > avail:
                 raise serializers.ValidationError({'quantity': f'Cannot scrap {qty}: only {avail} available in bin {sb.code}.'})
-        return attrs
+        return attrs

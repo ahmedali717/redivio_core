@@ -79,10 +79,42 @@ class CustomerViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         customer = self.get_object()
-        # ERP-135: Return clear 400 instead of 500 when deleting an in-use customer
-        if customer.sales_orders.exists() or customer.invoices.exists() or customer.returns.exists():
+        # ERP-135: Query all referencing models directly (avoid AttributeError on reverse names) & return HTTP 400
+        from .models import SalesReturn
+        reasons = []
+        if SalesOrder.objects.filter(customer=customer).exists():
+            reasons.append("sales orders")
+        if SalesInvoice.objects.filter(customer=customer).exists():
+            reasons.append("sales invoices")
+        if SalesReturn.objects.filter(customer=customer).exists():
+            reasons.append("sales returns")
+        if CustomerPayment.objects.filter(customer=customer).exists():
+            reasons.append("customer payments")
+        try:
+            from apps.accounting.models import PaymentEntry
+            if PaymentEntry.objects.filter(party_type='CUSTOMER', party_id=customer.id).exists():
+                reasons.append("payment entries")
+        except Exception:
+            pass
+        try:
+            from apps.restaurant_pos.models import POSOrder
+            if POSOrder.objects.filter(sales_customer=customer).exists():
+                reasons.append("POS orders")
+        except Exception:
+            pass
+        try:
+            from apps.wms.models import StockMove
+            if StockMove.objects.filter(customer=customer).exists():
+                reasons.append("stock movements")
+        except Exception:
+            pass
+
+        if reasons:
             return Response(
-                {'error': f"Cannot delete customer '{customer.name}' because they have existing orders, invoices, or returns."},
+                {
+                    'error': f"Cannot delete customer '{customer.name}' because they are linked to existing {', '.join(reasons)}.",
+                    'detail': f"لا يمكن حذف العميل '{customer.name}' لارتباطه بسجلات قائمة ({', '.join(reasons)})."
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
         return super().destroy(request, *args, **kwargs)

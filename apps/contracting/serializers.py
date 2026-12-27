@@ -117,6 +117,10 @@ class ContractAbstractSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def validate(self, data):
+        # ERP-131: Require valid date before saving (prevents timezone.now datetime 500 after DB insert)
+        raw_date = self.initial_data.get('date') if hasattr(self, 'initial_data') and isinstance(self.initial_data, dict) else data.get('date')
+        if self.instance is None and (not data.get('date') or raw_date in ('', None)):
+            raise serializers.ValidationError({'date': 'Abstract date is required.'})
         # ERP-131: Validate abstract amounts against contract value and prevent missing date 500
         curr = data.get('current_work_amount', getattr(self.instance, 'current_work_amount', 0))
         if curr is not None and float(curr) <= 0:
@@ -232,6 +236,18 @@ class ManufacturingOrderSerializer(serializers.ModelSerializer):
         model = ManufacturingOrder
         fields = '__all__'
 
+    def validate(self, data):
+        # ERP-131: Reject negative quantities or produced > planned
+        planned = data.get('planned_qty', getattr(self.instance, 'planned_qty', 1))
+        produced = data.get('produced_qty', getattr(self.instance, 'produced_qty', 0))
+        if planned is None or float(planned) <= 0:
+            raise serializers.ValidationError({'planned_qty': 'Planned quantity must be greater than zero.'})
+        if produced is not None and float(produced) < 0:
+            raise serializers.ValidationError({'produced_qty': 'Produced quantity cannot be negative.'})
+        if produced is not None and float(produced) > float(planned):
+            raise serializers.ValidationError({'produced_qty': f'Produced quantity ({produced}) cannot exceed planned quantity ({planned}).'})
+        return data
+
 
 class FabricationOrderSerializer(serializers.ModelSerializer):
     project_name = serializers.ReadOnlyField(source='project.name')
@@ -244,6 +260,20 @@ class FabricationOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = FabricationOrder
         fields = '__all__'
+
+    def validate(self, data):
+        # ERP-131: Reject finished_qty > total_qty (e.g. 50 of 10) or negative quantities
+        total = data.get('total_qty', getattr(self.instance, 'total_qty', 0))
+        finished = data.get('finished_qty', getattr(self.instance, 'finished_qty', 0))
+        if total is not None and float(total) < 0:
+            raise serializers.ValidationError({'total_qty': 'Total quantity cannot be negative.'})
+        if finished is not None and float(finished) < 0:
+            raise serializers.ValidationError({'finished_qty': 'Finished quantity cannot be negative.'})
+        if total is not None and finished is not None and float(total) > 0 and float(finished) > float(total):
+            raise serializers.ValidationError({'finished_qty': f'Finished quantity ({finished}) cannot exceed total ordered quantity ({total}).'})
+        if total is not None and finished is not None and float(total) == 0 and float(finished) > 0:
+            raise serializers.ValidationError({'finished_qty': 'Finished quantity cannot exceed total ordered quantity (0).'})
+        return data
 
     def get_mo_count(self, obj):
         return obj.manufacturing_orders.count()

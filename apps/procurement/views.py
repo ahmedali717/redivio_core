@@ -64,6 +64,41 @@ class VendorViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     queryset = Vendor.objects.all().order_by('-id')
     serializer_class = VendorSerializer
 
+    def destroy(self, request, *args, **kwargs):
+        """ERP-109: Prevent deleting a supplier that has POs, bills, payments, returns, quotes, or stock moves."""
+        vendor = self.get_object()
+        reasons = []
+        if PurchaseOrder.objects.filter(vendor=vendor).exists():
+            reasons.append("purchase orders")
+        if PurchaseReturn.objects.filter(vendor=vendor).exists():
+            reasons.append("purchase returns")
+        if SupplierQuotation.objects.filter(vendor=vendor).exists():
+            reasons.append("supplier quotations")
+        try:
+            from apps.accounting.models import PurchaseInvoice, PaymentEntry
+            if PurchaseInvoice.objects.filter(vendor=vendor).exists():
+                reasons.append("purchase bills")
+            if PaymentEntry.objects.filter(party_type='VENDOR', party_id=vendor.id).exists():
+                reasons.append("payment entries")
+        except Exception:
+            pass
+        try:
+            from apps.wms.models import StockMove
+            if StockMove.objects.filter(vendor=vendor).exists():
+                reasons.append("stock movements")
+        except Exception:
+            pass
+
+        if reasons:
+            return Response(
+                {
+                    'error': f"Cannot delete supplier '{vendor.name}' because it is linked to existing {', '.join(reasons)}.",
+                    'detail': f"لا يمكن حذف المورد '{vendor.name}' لارتباطه بسجلات قائمة ({', '.join(reasons)})."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=['get'])
     def ledger(self, request, pk=None):
         vendor = self.get_object()

@@ -383,6 +383,24 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         if delivery_notes:
             order.delivery_notes = delivery_notes
         
+        # ERP-112: Recompute Dine-In total including VAT + 12% service charge (and optional discount)
+        if order.order_type == 'DINE_IN':
+            from decimal import Decimal
+            ln_sub = Decimal('0.00')
+            ln_vat = Decimal('0.00')
+            for ln in order.lines.select_related('material').all():
+                s = Decimal(str(ln.subtotal or 0))
+                rate = Decimal(str(getattr(ln.material, 'tax_rate', 14) or 0))
+                ln_sub += s
+                ln_vat += (s * rate / Decimal('100')).quantize(Decimal('0.01'))
+            service_charge = (ln_sub * Decimal('0.12')).quantize(Decimal('0.01'))
+            disc_amt = Decimal(str(request.data.get('discount_amount') or getattr(order, 'discount_amount', 0) or 0))
+            computed_total = max(Decimal('0.00'), (ln_sub + ln_vat + service_charge - disc_amt).quantize(Decimal('0.01')))
+            if computed_total > 0:
+                order.total_amount = computed_total
+                if hasattr(order, 'discount_amount'):
+                    order.discount_amount = disc_amt
+
         # Update status: only change to 'paid' if it wasn't already in progress or done in the kitchen
         if order.status not in ['inprogress', 'done']:
             order.status = 'paid'
@@ -597,16 +615,28 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         if not opco_id or not session_id:
             return Response({'error': 'opco and session are required'}, status=status.HTTP_400_BAD_REQUEST)
 
+        # Helper to compute Dine-In grand total (subtotal + line VAT + 12% service charge) (ERP-112)
+        from decimal import Decimal
+        from apps.item_master.models import Material
+        def _compute_dine_in_total(order_obj):
+            sub = Decimal('0.00')
+            vat = Decimal('0.00')
+            for ln in order_obj.lines.select_related('material').all():
+                s = Decimal(str(ln.subtotal or 0))
+                rate = Decimal(str(getattr(ln.material, 'tax_rate', 14) or 0))
+                sub += s
+                vat += (s * rate / Decimal('100')).quantize(Decimal('0.01'))
+            sc = (sub * Decimal('0.12')).quantize(Decimal('0.01'))
+            return (sub + vat + sc).quantize(Decimal('0.01'))
+
         # If an existing draft order, update it
         if existing_order_id:
             try:
                 order = POSOrder.objects.get(id=existing_order_id, status__in=['draft', 'inprogress', 'done'])
                 # Delete old lines and replace
                 order.lines.all().delete()
-                total = 0
                 for line_data in lines_data:
-                    subtotal = float(line_data.get('subtotal', 0))
-                    total += subtotal
+                    subtotal = Decimal(str(line_data.get('subtotal', 0)))
                     POSOrderLine.objects.create(
                         order=order,
                         material_id=line_data['material'],
@@ -615,7 +645,7 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                         subtotal=subtotal,
                         kitchen_notes=line_data.get('kitchen_notes', '')
                     )
-                order.total_amount = total
+                order.total_amount = _compute_dine_in_total(order)
                 order.guest_count = guest_count
                 order.save()
                 serializer = POSOrderSerializer(order)
@@ -624,14 +654,13 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                 pass  # Fall through to create new
 
         # Create a new draft order
-        total = sum(float(l.get('subtotal', 0)) for l in lines_data)
         order = POSOrder.objects.create(
             opco_id=opco_id,
             session_id=session_id,
             order_type='DINE_IN',
             table_number=table_number,
             guest_count=guest_count,
-            total_amount=total,
+            total_amount=Decimal('0.00'),
             payment_method='cash',  # Default, will be set on checkout
             status='draft'
         )
@@ -641,9 +670,11 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                 material_id=line_data['material'],
                 qty=line_data['qty'],
                 unit_price=line_data['unit_price'],
-                subtotal=float(line_data.get('subtotal', 0)),
+                subtotal=Decimal(str(line_data.get('subtotal', 0))),
                 kitchen_notes=line_data.get('kitchen_notes', '')
             )
+        order.total_amount = _compute_dine_in_total(order)
+        order.save(update_fields=['total_amount'])
 
         # Link order to table
         if table_number:
@@ -686,22 +717,17 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         
         data = []
         for order in queryset:
-            # فلترة الأصناف التي تنتمي لمجموعة الطعام باللغة العربية أو الإنجليزية
-            from django.db.models import Q
-            food_lines = order.lines.filter(
-                Q(material__sale_group__name__icontains='Food') |
-                Q(material__sale_group__name__icontains='طعام')
-            )
-            
-            if food_lines.exists():
+            # ERP-114: Show all active order lines on KDS (do not hide items whose sale_group isn't literally named 'Food')
+            order_lines = list(order.lines.all())
+            if order_lines:
                 lines = []
-                for line in food_lines:
+                for line in order_lines:
                     lines.append({
                         'id': line.id,
                         'name': line.material.name,
                         'qty': line.qty,
                         'notes': line.kitchen_notes,
-                        'group': line.material.sale_group.name if line.material.sale_group else 'Other'
+                        'group': line.material.sale_group.name if line.material.sale_group else 'Kitchen'
                     })
                 
                 data.append({
@@ -857,28 +883,87 @@ class POSOrderViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'])
     def refund_order(self, request, pk=None):
-        """إرجاع فاتورة بالكامل"""
+        """ERP-110: Full POS refund — block unpaid orders, restore stock, post balanced GL reversal, and avoid double cash deduction."""
+        from decimal import Decimal
+        from django.db import transaction as db_transaction
         order = self.get_object()
-        if order.is_refunded:
-            return Response({'error': 'Order already refunded'}, status=status.HTTP_400_BAD_REQUEST)
-            
-        order.status = 'refunded'
-        order.is_refunded = True
-        order.save()
-        
-        # إذا كان الدفع كاش، نقوم بإخراج المبلغ من الدرج وتسجيل حركة
-        if order.payment_method == 'cash':
-            from .models import POSCashTransaction
-            POSCashTransaction.objects.create(
-                session=order.session,
-                type='OUT',
-                amount=order.total_amount,
-                reason=f"Refund Order {order.order_ref}"
+        if order.is_refunded or order.status == 'refunded':
+            return Response({'error': 'Order has already been refunded.'}, status=status.HTTP_400_BAD_REQUEST)
+        if order.status not in ['paid', 'inprogress', 'done']:
+            return Response(
+                {'error': f"Cannot refund an unpaid order (current status: '{order.status}'). Only paid orders can be refunded."},
+                status=status.HTTP_400_BAD_REQUEST
             )
-            order.session.total_expenses += order.total_amount
-            order.session.save()
-            
-        return Response({'success': True})
+
+        with db_transaction.atomic():
+            order.status = 'refunded'
+            order.is_refunded = True
+            order.save(update_fields=['status', 'is_refunded'])
+
+            # 1. Restore inventory (StockMove IN) for every storable item
+            try:
+                from apps.wms.models import StockMove, StorageBin
+                dest_bin = None
+                if order.session and order.session.terminal and getattr(order.session.terminal, 'storage_bin_id', None):
+                    dest_bin = order.session.terminal.storage_bin
+                if not dest_bin:
+                    dest_bin = StorageBin.objects.filter(plant__opco=order.opco, is_active=True).first()
+                if dest_bin:
+                    for ln in order.lines.select_related('material').all():
+                        if not getattr(ln.material, 'is_service', False) and Decimal(str(ln.qty or 0)) > 0:
+                            StockMove.objects.create(
+                                opco=order.opco,
+                                material=ln.material,
+                                quantity=Decimal(str(ln.qty)),
+                                move_type='IN',
+                                dest_bin=dest_bin,
+                                unit_cost=Decimal(str(getattr(ln.material, 'standard_price', 0) or 0)),
+                                reference=f"POS Refund: {order.order_ref or f'POS-{order.id}'}"
+                            )
+            except Exception as stock_err:
+                print(f"[POS Refund Stock Warning] {stock_err}")
+
+            # 2. Post balanced GL reversal of the original POSOrder GL entries (Revenue, VAT 2121, Cash/Bank/AR, COGS/Inventory)
+            try:
+                from apps.accounting.models import GLEntry
+                voucher_no = order.order_ref or f"POS-{order.id}"
+                rev_voucher_no = f"REF-{voucher_no}"
+                if not GLEntry.objects.filter(opco=order.opco, voucher_type='POSOrderRefund', voucher_no=rev_voucher_no).exists():
+                    orig_gls = list(GLEntry.objects.filter(
+                        opco=order.opco,
+                        voucher_type='POSOrder',
+                        voucher_no=voucher_no,
+                        is_cancelled=False
+                    ).select_related('account'))
+                    posting_date = timezone.now().date()
+                    affected = set()
+                    for gl in orig_gls:
+                        GLEntry.objects.create(
+                            opco=gl.opco,
+                            posting_date=posting_date,
+                            account=gl.account,
+                            party_type=gl.party_type,
+                            party_id=gl.party_id,
+                            party_name=gl.party_name,
+                            debit=gl.credit,
+                            credit=gl.debit,
+                            voucher_type='POSOrderRefund',
+                            voucher_no=rev_voucher_no,
+                            remarks=f"Refund Reversal for {voucher_no}"
+                        )
+                        affected.add(gl.account)
+                    for acc in affected:
+                        acc.recalculate_balance()
+            except Exception as gl_err:
+                print(f"[POS Refund GL Warning] {gl_err}")
+
+            # 3. Adjust session total_sales cleanly without double-deducting expected_cash
+            # (status='refunded' already excludes this order from cash_sales in session_preview & close_session)
+            if order.session:
+                order.session.total_sales = max(Decimal('0.00'), Decimal(str(order.session.total_sales or 0)) - Decimal(str(order.total_amount or 0)))
+                order.session.save(update_fields=['total_sales'])
+
+        return Response({'success': True, 'order_ref': order.order_ref, 'status': 'refunded'})
 
     @action(detail=False, methods=['get'])
     def dashboard_stats(self, request):
@@ -1312,6 +1397,34 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         except Exception as var_err:
             print(f"[POS Shift Variance GL Warning] {var_err}")
 
+        # 📒 ERP-133: Transfer counted closing cash from POS Till (1113) back to Main Cashbox (1111)
+        try:
+            from decimal import Decimal
+            from apps.accounting.models import Account, GLEntry
+            close_amt = Decimal(str(session.actual_closing_balance or 0)).quantize(Decimal('0.01'))
+            close_v_no = f"POS-CLOSE-{session.id}"
+            if close_amt > 0 and not GLEntry.objects.filter(opco=session.opco, voucher_type='POSSessionClose', voucher_no=close_v_no).exists():
+                till_acc = Account.objects.filter(opco=session.opco, account_number='1113', is_group=False).first()
+                main_cash = Account.objects.filter(opco=session.opco, account_number='1111', is_group=False).first()
+                if till_acc and main_cash and till_acc.id != main_cash.id:
+                    posting_date = timezone.now().date()
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=main_cash,
+                        debit=close_amt, credit=Decimal('0'),
+                        voucher_type='POSSessionClose', voucher_no=close_v_no,
+                        remarks=f"POS Shift #{session.id} Closing Cash Handover to Safe"
+                    )
+                    GLEntry.objects.create(
+                        opco=session.opco, posting_date=posting_date, account=till_acc,
+                        debit=Decimal('0'), credit=close_amt,
+                        voucher_type='POSSessionClose', voucher_no=close_v_no,
+                        remarks=f"POS Shift #{session.id} Closing Cash Handover from Till"
+                    )
+                    main_cash.recalculate_balance()
+                    till_acc.recalculate_balance()
+        except Exception as close_gl_err:
+            print(f"[POS Shift Close Cash Transfer GL Warning] {close_gl_err}")
+
         return Response({
             'success': True,
             'session_id': session.id,
@@ -1364,11 +1477,11 @@ class RestaurantTableViewSet(viewsets.ModelViewSet):
             current_guests = int(request.data.get('current_guests', 1) or 1)
         except (ValueError, TypeError):
             return Response({'error': 'Invalid guest count.'}, status=status.HTTP_400_BAD_REQUEST)
-        # ERP-137: Enforce table capacity on server
+        # ERP-137: Enforce table capacity (seats_limit) on server
         if current_guests <= 0:
             return Response({'error': 'Guest count must be at least 1.'}, status=status.HTTP_400_BAD_REQUEST)
-        if table.capacity and current_guests > table.capacity:
-            return Response({'error': f'Guest count ({current_guests}) exceeds table capacity ({table.capacity}).'}, status=status.HTTP_400_BAD_REQUEST)
+        if table.seats_limit and current_guests > table.seats_limit:
+            return Response({'error': f'Guest count ({current_guests}) exceeds table capacity ({table.seats_limit}).'}, status=status.HTTP_400_BAD_REQUEST)
         table.status = 'occupied'
         if order_id:
             table.active_order_id = int(order_id)
@@ -1414,10 +1527,10 @@ class POSTerminalViewSet(viewsets.ModelViewSet):
                 name_l = (opco.name or '').lower()
                 combined = f"{ind_l} {name_l}"
                 is_restaurant = any(k in combined for k in ('restaurant', 'cafe', 'coffee', 'kitchen', 'f&b', 'fnb', 'food', 'bakery', 'مطعم', 'كافيه', 'مقهى', 'مخبز'))
-                default_type = "RESTAURANT" if is_restaurant else "RETAIL"
+                default_type = "RESTAURANT" if is_restaurant else "DIRECT"
                 POSTerminal.objects.create(
                     opco=opco,
-                    name="Main Terminal (نقطة البيع الرئيسية)",
+                    name="Main Terminal",
                     code="POS-01",
                     terminal_type=default_type
                 )

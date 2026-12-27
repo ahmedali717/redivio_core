@@ -818,9 +818,12 @@ export const posMethods = {
     // ===================================================================
     async showPaymentDialog({ title, subtotal, vatAmount, serviceCharge, tax, discountAmount = 0, promoLabel = '', orderType = 'TAKEAWAY' }) {
         // دعم التوافق مع الاستدعاءات القديمة اللي بتبعت tax واحدة
-        const vat  = vatAmount  !== undefined ? vatAmount  : Math.round(subtotal * 0.15 * 100) / 100;
-        const sc   = serviceCharge !== undefined ? serviceCharge : Math.round(subtotal * 0.12 * 100) / 100;
+        const vat  = vatAmount  !== undefined ? vatAmount  : Math.round(subtotal * 0.14 * 100) / 100;
+        const sc   = serviceCharge !== undefined ? serviceCharge : (orderType === 'DINE_IN' ? Math.round(subtotal * 0.12 * 100) / 100 : 0);
         const netTotal = Math.max(0, subtotal + vat + sc - discountAmount);
+        // ERP-108 & ERP-75: Define total & currency used by Cash Tendered / Change Due UI and preConfirm
+        const total = netTotal;
+        const currency = this.activeOpcoCurrency || 'EGP';
         const isAr = this.isArabic;
         const fc = (v) => this.formatCurrency(v);
 
@@ -1154,12 +1157,12 @@ export const posMethods = {
         }
 
         const orderId = table.active_order_detail.id;
-        const orderTotal = parseFloat(table.active_order_total || 0);
-        // للترابيزات: الـ total_amount المخزون يمثّل الإجمالي الكلي (subtotal+VAT+SC)
-        // نستخرج الـ subtotal بقسمة الإجمالي على (1 + 0.15 + 0.12)
-        const grossTotal = orderTotal;
-        const storedSubtotal = Math.round(grossTotal / 1.27 * 100) / 100;
-        const storedVAT = Math.round(storedSubtotal * 0.15 * 100) / 100;
+        const orderTotal = parseFloat(table.active_order_total || table.active_order_detail.total_amount || 0);
+        const discountAmt = parseFloat(table.active_order_detail.discount_amount || 0);
+        const lines = table.active_order_detail.lines || [];
+        const linesSub = lines.reduce((acc, l) => acc + parseFloat(l.subtotal || 0), 0);
+        const storedSubtotal = linesSub > 0 ? Math.round(linesSub * 100) / 100 : Math.round(orderTotal / 1.26 * 100) / 100;
+        const storedVAT = Math.round(storedSubtotal * 0.14 * 100) / 100;
         const storedSC  = Math.round(storedSubtotal * 0.12 * 100) / 100;
 
         const payResult = await this.showPaymentDialog({
@@ -1176,7 +1179,7 @@ export const posMethods = {
 
         try {
             this.loading = true;
-            const netTotal = Math.max(0, orderTotal - discountAmt);
+            const netTotal = Math.max(0, Math.round((storedSubtotal + storedVAT + storedSC - discountAmt) * 100) / 100);
             const payRes = await fetch(`/api/pos/orders/${orderId}/process_payment/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },

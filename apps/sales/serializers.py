@@ -233,6 +233,16 @@ class SalesOrderSerializer(serializers.ModelSerializer):
         # ERP-128: Cannot create a new SO directly as SHIPPED/DELIVERED without a delivery
         if self.instance is None and attrs.get('status') in ['SHIPPED', 'DELIVERED']:
             raise serializers.ValidationError({'status': 'A new Sales Order cannot be created as SHIPPED without a stock delivery.'})
+        # ERP-145: Cannot cancel a Sales Order that has already been delivered/shipped
+        if self.instance is not None and attrs.get('status') in ['CANCELLED', 'cancelled']:
+            if (
+                self.instance.status in ['SHIPPED', 'DELIVERED']
+                or self.instance.deliveries.exists()
+                or self.instance.lines.filter(shipped_quantity__gt=0).exists()
+            ):
+                raise serializers.ValidationError({
+                    'status': f"Cannot cancel Sales Order {self.instance.so_number} because it has already been delivered. Create a Sales Return instead."
+                })
         return attrs
 
     def create(self, validated_data):
@@ -289,6 +299,42 @@ class SalesReturnSerializer(serializers.ModelSerializer):
         model = SalesReturn
         fields = ['id', 'opco', 'return_number', 'customer', 'customer_name', 'sales_order', 'invoice', 'date', 'status', 'reason', 'total_amount', 'lines']
         read_only_fields = ['id', 'return_number', 'date']
+
+    def validate(self, attrs):
+        """ERP-144: Reject negative/zero return quantities or quantities exceeding the original Sales Order."""
+        lines = attrs.get('lines')
+        if self.instance is None and (not lines or len(lines) == 0):
+            raise serializers.ValidationError({'lines': 'Sales return must contain at least one line.'})
+        so = attrs.get('sales_order') or getattr(self.instance, 'sales_order', None)
+        if lines is not None:
+            for idx, ln in enumerate(lines):
+                qty = decimal.Decimal(str(ln.get('quantity') or 0))
+                price = decimal.Decimal(str(ln.get('unit_price') or 0))
+                if qty <= 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Return quantity must be greater than zero.'})
+                if price < 0:
+                    raise serializers.ValidationError({'lines': f'Line #{idx+1}: Unit price cannot be negative.'})
+                if so:
+                    mat = ln.get('material')
+                    so_line = SalesOrderLine.objects.filter(so=so, material=mat).first()
+                    if not so_line:
+                        raise serializers.ValidationError({'lines': f'Line #{idx+1}: Item is not part of Sales Order {so.so_number}.'})
+                    max_allowed = so_line.shipped_quantity if so_line.shipped_quantity > 0 else so_line.quantity
+                    already_returned = sum(
+                        (
+                            decimal.Decimal(str(rl.quantity))
+                            for rl in SalesReturnLine.objects.filter(
+                                return_doc__sales_order=so,
+                                material=mat
+                            ).exclude(return_doc__status='CANCELLED').exclude(return_doc=self.instance)
+                        ),
+                        decimal.Decimal('0.00')
+                    )
+                    if qty > (max_allowed - already_returned):
+                        raise serializers.ValidationError({
+                            'lines': f'Line #{idx+1}: Return quantity ({qty}) exceeds returnable quantity ({max_allowed - already_returned}) for SO {so.so_number}.'
+                        })
+        return attrs
 
     def create(self, validated_data):
         lines_data = validated_data.pop('lines', [])

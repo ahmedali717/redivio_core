@@ -436,44 +436,70 @@ class SalesReturn(models.Model):
         super().save(*args, **kwargs)
 
     def process_return(self, target_bin):
-        """ تنفذ حركة الدخول المخزنية وتخصم مديونية العميل """
+        """ تنفذ حركة الدخول المخزنية وتخصم مديونية العميل (شامل الضريبة ERP-144) """
         if self.status == 'COMPLETED':
             return
         
         StockMove = apps.get_model('wms', 'StockMove')
-        total_ret = 0
+        net_ret = decimal.Decimal('0.00')
+        tax_ret = decimal.Decimal('0.00')
 
         for line in self.lines.all():
+            qty = decimal.Decimal(str(line.quantity or 0))
+            price = decimal.Decimal(str(line.unit_price or 0))
+            if qty <= 0:
+                raise ValueError("Return quantity must be greater than zero.")
             StockMove.objects.create(
                 opco=self.opco,
                 material=line.material,
-                quantity=line.quantity,
+                quantity=qty,
                 move_type='IN',
                 dest_bin=target_bin,
                 source_bin=None,
                 customer=self.customer,
-                sales_price=line.unit_price,
+                sales_price=price,
                 reference=f"RFC: {self.return_number}"
             )
-            total_ret += line.quantity * line.unit_price
+            line_net = (qty * price).quantize(decimal.Decimal('0.01'))
+            tax_rate = None
+            if self.sales_order_id:
+                so_line = SalesOrderLine.objects.filter(so_id=self.sales_order_id, material=line.material).first()
+                if so_line is not None and so_line.tax_rate is not None:
+                    tax_rate = decimal.Decimal(str(so_line.tax_rate))
+            if tax_rate is None:
+                mat_tax = getattr(line.material, 'tax_rate', None)
+                tax_rate = decimal.Decimal(str(mat_tax)) if mat_tax is not None else decimal.Decimal('14.00')
+            line_tax = (line_net * (tax_rate / decimal.Decimal('100'))).quantize(decimal.Decimal('0.01'))
+            net_ret += line_net
+            tax_ret += line_tax
 
+        total_ret = (net_ret + tax_ret).quantize(decimal.Decimal('0.01'))
         self.total_amount = total_ret
         self.status = 'COMPLETED'
         self.save()
         
-        self.customer.balance -= total_ret
+        self.customer.balance = decimal.Decimal(str(self.customer.balance or 0)) - total_ret
         self.customer.save()
 
-        # ERP-116: Post Sales Return to General Ledger
+        # ERP-116 & ERP-144: Post Sales Return (with Output VAT 2121 reversal) to General Ledger
         try:
             from apps.accounting.models import Account, GLEntry
             if total_ret > 0 and not GLEntry.objects.filter(opco=self.opco, voucher_type='SalesReturn', voucher_no=self.return_number).exists():
                 ret_acc = Account.objects.filter(opco=self.opco, account_number='4191', is_group=False).first() or Account.objects.filter(opco=self.opco, root_type='INCOME', is_group=False).first()
                 ar_acc = Account.objects.filter(opco=self.opco, account_number='1131', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='RECEIVABLE', is_group=False).first()
+                vat_acc = Account.objects.filter(opco=self.opco, account_number='2121', is_group=False).first() or Account.objects.filter(opco=self.opco, root_type='LIABILITY', account_type='TAX', is_group=False).first()
                 posting_date = datetime.date.today()
                 if ret_acc and ar_acc:
-                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ret_acc, debit=total_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
-                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ar_acc, debit=decimal.Decimal('0'), credit=total_ret, voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+                    if tax_ret > 0 and vat_acc:
+                        GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ret_acc, debit=net_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+                        GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=vat_acc, debit=tax_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"VAT Output Reversal on Sales Return {self.return_number}")
+                        ret_acc.recalculate_balance()
+                        vat_acc.recalculate_balance()
+                    else:
+                        GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ret_acc, debit=total_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+                        ret_acc.recalculate_balance()
+                    GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ar_acc, party_type='CUSTOMER', party_id=self.customer_id, party_name=self.customer.name, debit=decimal.Decimal('0'), credit=total_ret, voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
+                    ar_acc.recalculate_balance()
         except Exception:
             pass
 
