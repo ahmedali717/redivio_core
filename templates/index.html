@@ -456,72 +456,60 @@
                 </div>
             </div>
 
-            <div v-if="view === 'users'" class="animate-in slide-in-from-bottom-4 duration-500">
-                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-                    <div>
-                        <h2 class="text-2xl font-bold text-slate-800">[[ isArabic ? 'إدارة المستخدمين' : 'User Management' ]]</h2>
-                        <p class="text-slate-500 text-sm">[[ isArabic ? 'التحكم في صلاحيات الوصول وحسابات الموظفين' : 'Control access levels and employee accounts' ]]</p>
-                    </div>
-                    <button @click="openModal('user')" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-200 transition-all flex items-center justify-center gap-2">
-                        <i class="fas fa-user-plus text-sm"></i>
-                        [[ isArabic ? 'إضافة مستخدم جديد' : 'Add New User' ]]
+            <div v-if="view === 'users'" class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'المستخدمون' : 'Users' ]]</h1>
+                    <button type="button" @click="openModal('user')" class="rv-btn">
+                        <i class="fas fa-user-plus text-xs"></i>
+                        <span>[[ isArabic ? 'إضافة مستخدم' : 'Add user' ]]</span>
                     </button>
                 </div>
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="rv-card">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-right">
-                            <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 text-xs uppercase">
+                        <table class="rv-list">
+                            <thead>
                                 <tr>
-                                    <th class="px-6 py-4 font-bold">[[ isArabic ? 'المستخدم' : 'User' ]]</th>
-                                    <th class="px-6 py-4 font-bold">[[ isArabic ? 'الدور/الصلاحية' : 'Role' ]]</th>
-                                    <th class="px-6 py-4 font-bold">[[ isArabic ? 'المنشأة' : 'Assigned Entity' ]]</th>
-                                    <th class="px-6 py-4 font-bold text-center">[[ isArabic ? 'الحالة' : 'Status' ]]</th>
-                                    <th class="px-6 py-4 font-bold text-left">[[ isArabic ? 'إجراءات' : 'Actions' ]]</th>
+                                    <th>[[ isArabic ? 'المستخدم' : 'User' ]]</th>
+                                    <th>[[ isArabic ? 'الدور' : 'Role' ]]</th>
+                                    <th>[[ isArabic ? 'الشركة' : 'Company' ]]</th>
+                                    <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                                    <th class="rv-num">[[ isArabic ? 'إجراءات' : 'Actions' ]]</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-50 text-sm">
-                                <tr v-for="u in companyUsers" :key="u.id" class="hover:bg-slate-50/50 transition-colors">
-                                    <td class="px-6 py-4">
-                                        <div class="flex items-center gap-3">
-                                            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-                                                [[ ((u.user_details.first_name || u.user_details.full_name || u.user_details.username || u.user_details.email || 'U')[0] || 'U').toUpperCase() ]]
-                                            </div>
-                                            <div>
-                                                <div class="font-bold text-slate-700">[[ (u.user_details.first_name || u.user_details.last_name) ? ((u.user_details.first_name || '') + ' ' + (u.user_details.last_name || '')).trim() : (u.user_details.full_name || u.user_details.username || u.user_details.email) ]]</div>
-                                                <div class="text-xs text-slate-400 font-mono">[[ u.user_details.email || ('ID: #' + u.id) ]]</div>
+                            <tbody>
+                                <tr v-for="u in companyUsers" :key="u.id"
+                                    tabindex="0"
+                                    @click="forms.user = {...u, email: u.user_details.email || u.user_details.username}; showModal = true; modalType = 'user'"
+                                    @keydown.enter="forms.user = {...u, email: u.user_details.email || u.user_details.username}; showModal = true; modalType = 'user'">
+                                    <td class="rv-col-who">
+                                        <div class="rv-who">
+                                            <span :class="['rv-avatar', rvTint(u.user_details.full_name || u.user_details.email)]">
+                                                [[ rvInitials((u.user_details.first_name || u.user_details.last_name) ? ((u.user_details.first_name || '') + ' ' + (u.user_details.last_name || '')).trim() : (u.user_details.full_name || u.user_details.username || u.user_details.email)) ]]
+                                            </span>
+                                            <div class="min-w-0">
+                                                <div class="rv-who-name"><bdi>[[ (u.user_details.first_name || u.user_details.last_name) ? ((u.user_details.first_name || '') + ' ' + (u.user_details.last_name || '')).trim() : (u.user_details.full_name || u.user_details.username || u.user_details.email) ]]</bdi></div>
+                                                <div class="rv-date truncate"><bdi>[[ u.user_details.email || ('ID: #' + u.id) ]]</bdi></div>
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="px-6 py-4">
-                                        <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-100">
-                                            [[ u.role ]]
-                                        </span>
+                                    <td class="rv-col-hide-sm">
+                                        <span class="rv-pill rv-blue">[[ rvStatus(u.role, 'role').label ]]</span>
                                     </td>
-                                    <td class="px-6 py-4 text-slate-600">
-                                        [[ u.company_name ]]
+                                    <td class="rv-col-hide-sm rv-date">[[ u.company_name ]]</td>
+                                    <td class="rv-col-status">
+                                        <span class="rv-pill rv-green">[[ isArabic ? 'نشط' : 'Active' ]]</span>
                                     </td>
-                                    <td class="px-6 py-4 text-center">
-                                        <span class="inline-flex items-center gap-1.5 text-emerald-600 font-bold bg-emerald-50 px-2 py-1 rounded-md text-[10px]">
-                                            <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
-                                            [[ isArabic ? 'نشط' : 'Active' ]]
-                                        </span>
-                                    </td>
-                                    <td class="px-6 py-4 text-left">
-                                        <div class="flex items-center justify-end gap-2">
-                                            <button @click="forms.user = {...u, email: u.user_details.email || u.user_details.username}; showModal = true; modalType = 'user'" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all">
-                                                <i class="fas fa-user-edit"></i>
-                                            </button>
-                                            <button @click="deleteCompanyUser(u.id)" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </div>
+                                    <td class="rv-col-action rv-num" @click.stop>
+                                        <button type="button" class="rv-link" @click="forms.user = {...u, email: u.user_details.email || u.user_details.username}; showModal = true; modalType = 'user'">
+                                            [[ isArabic ? 'تعديل' : 'Edit' ]]
+                                        </button>
+                                        <button v-if="u.id !== 'OWNER'" type="button" class="rv-link" style="color: var(--rv-red-text);" @click="deleteCompanyUser(u.id)" :aria-label="isArabic ? 'حذف المستخدم' : 'Delete user'">
+                                            [[ isArabic ? 'حذف' : 'Delete' ]]
+                                        </button>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
-                    <div class="p-4 border-t border-slate-50 bg-slate-50/30 flex justify-between items-center text-xs text-slate-400">
-                        <span>[[ isArabic ? 'عرض ' + companyUsers.length + ' مستخدمين' : 'Showing ' + companyUsers.length + ' users' ]]</span>
                     </div>
                 </div>
             </div>
@@ -600,5 +588,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'js/main.js' %}?v=20261227b"></script>
+<script type="module" src="{% static 'js/main.js' %}?v=20261227c"></script>
 {% endblock %}

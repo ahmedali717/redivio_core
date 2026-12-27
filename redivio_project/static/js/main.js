@@ -3275,6 +3275,21 @@ createApp({
             }
         }, { deep: true });
 
+        // 🎨 Step 2.7: Persist per-user list filters across sign-ins
+        const _savedFilterKeys = ['soStatusFilter', 'piStatusFilter', 'payTypeFilter', 'vendorTypeFilter', 'materialFilter'];
+        this.$watch('user', (u) => {
+            if (u && (u.email || u.username)) {
+                this.rvRestoreSavedFilters();
+            }
+        }, { deep: true, immediate: true });
+        _savedFilterKeys.forEach((k) => {
+            this.$watch(k, (val) => {
+                if (this.user && (this.user.email || this.user.username)) {
+                    this.rvSaveFilter(k, val);
+                }
+            });
+        });
+
         // 🚀 Hide preloader gracefully after mounting has settled
         setTimeout(() => {
             const preloader = document.getElementById('global-preloader');
@@ -4990,6 +5005,33 @@ createApp({
             const num = parseFloat(val || 0);
             if (isNaN(num)) return '0.00';
             return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        },
+
+        rvFilterStorageKey() {
+            const u = this.user || {};
+            const id = (u.email || u.username || 'guest').toLowerCase();
+            return `redivio_saved_filters_${id}`;
+        },
+
+        rvSaveFilter(key, val) {
+            try {
+                const storeKey = this.rvFilterStorageKey();
+                const current = JSON.parse(localStorage.getItem(storeKey) || '{}');
+                current[key] = val;
+                localStorage.setItem(storeKey, JSON.stringify(current));
+            } catch (e) {}
+        },
+
+        rvRestoreSavedFilters() {
+            try {
+                const storeKey = this.rvFilterStorageKey();
+                const saved = JSON.parse(localStorage.getItem(storeKey) || '{}');
+                ['soStatusFilter', 'piStatusFilter', 'payTypeFilter', 'vendorTypeFilter', 'materialFilter'].forEach((k) => {
+                    if (saved[k] !== undefined && saved[k] !== null && saved[k] !== '') {
+                        this[k] = saved[k];
+                    }
+                });
+            } catch (e) {}
         },
 
         async switchCompany(companyId) {

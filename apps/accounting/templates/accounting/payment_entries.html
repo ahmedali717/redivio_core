@@ -1,4 +1,110 @@
-<div class="space-y-6 animate-in slide-in-from-bottom-4 duration-500 pb-10">
+<div class="space-y-5 animate-in slide-in-from-bottom-4 duration-300 pb-10">
+    <!-- 🎨 BRAND UI CALMER DESIGN: Payments List -->
+    <template v-if="uiVersion === 'brand'">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'سندات القبض والصرف' : 'Payments' ]]</h1>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" @click="openNewPaymentModal('INTERNAL_TRANSFER')" class="rv-btn rv-btn--quiet">
+                    <span>[[ isArabic ? 'تحويل' : 'Transfer' ]]</span>
+                </button>
+                <button type="button" @click="openNewPaymentModal('PAY')" class="rv-btn rv-btn--quiet">
+                    <span>[[ isArabic ? 'سند صرف' : 'Pay' ]]</span>
+                </button>
+                <button type="button" @click="openNewPaymentModal('RECEIVE')" class="rv-btn">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'سند قبض' : 'Receive' ]]</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="rv-tabs" role="tablist">
+                <button type="button" role="tab" @click="payTypeFilter = 'RECEIVE'"
+                        :aria-selected="payTypeFilter === 'RECEIVE'"
+                        :class="payTypeFilter === 'RECEIVE' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'مقبوضات' : 'Receipts' ]]</span>
+                </button>
+                <button type="button" role="tab" @click="payTypeFilter = 'PAY'"
+                        :aria-selected="payTypeFilter === 'PAY'"
+                        :class="payTypeFilter === 'PAY' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'مدفوعات' : 'Payments' ]]</span>
+                </button>
+                <button type="button" role="tab" @click="payTypeFilter = 'INTERNAL_TRANSFER'"
+                        :aria-selected="payTypeFilter === 'INTERNAL_TRANSFER'"
+                        :class="payTypeFilter === 'INTERNAL_TRANSFER' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'تحويلات' : 'Transfers' ]]</span>
+                </button>
+                <button type="button" role="tab" @click="payTypeFilter = 'ALL'"
+                        :aria-selected="payTypeFilter === 'ALL'"
+                        :class="payTypeFilter === 'ALL' ? 'rv-tab is-active' : 'rv-tab'">
+                    <span>[[ isArabic ? 'الكل' : 'All' ]]</span>
+                </button>
+            </div>
+
+            <div class="rv-search">
+                <span class="rv-search-icon" aria-hidden="true">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <input type="text" v-model="paySearch"
+                       :aria-label="isArabic ? 'بحث في سندات القبض والصرف' : 'Search payments'"
+                       :placeholder="isArabic ? 'ابحث برقم السند أو الطرف أو المرجع...' : 'Search voucher #, party, or ref...'">
+            </div>
+        </div>
+
+        <div class="rv-card">
+            <div v-if="filteredPaymentEntries.length === 0" class="rv-empty">
+                <div class="rv-empty-title">[[ isArabic ? 'لا توجد سندات دفع هنا' : 'No payments yet' ]]</div>
+                <div class="rv-empty-desc">[[ isArabic ? 'سجّل أول سند قبض أو صرف لمتابعة الخزينة والبنوك.' : 'Record your first receipt, payment, or transfer to track cash and banks.' ]]</div>
+                <button type="button" @click="openNewPaymentModal('RECEIVE')" class="rv-btn mt-2">
+                    <i class="fas fa-plus text-xs"></i>
+                    <span>[[ isArabic ? 'سند قبض' : 'Receive' ]]</span>
+                </button>
+            </div>
+            <div v-else class="overflow-x-auto">
+                <table class="rv-list">
+                    <thead>
+                        <tr>
+                            <th>[[ isArabic ? 'السند' : 'Voucher' ]]</th>
+                            <th>[[ isArabic ? 'الطرف' : 'Party' ]]</th>
+                            <th>[[ isArabic ? 'التاريخ' : 'Date' ]]</th>
+                            <th class="rv-num">[[ isArabic ? ('المبلغ (' + (activeOpcoCurrency || 'EGP') + ')') : ('Amount (' + (activeOpcoCurrency || 'EGP') + ')') ]]</th>
+                            <th>[[ isArabic ? 'الحالة' : 'Status' ]]</th>
+                            <th class="rv-num">[[ isArabic ? 'الخطوة التالية' : 'Next step' ]]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="pay in filteredPaymentEntries" :key="pay.id">
+                            <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ pay.entry_number ]]</bdi></span></td>
+                            <td class="rv-col-who">
+                                <div class="rv-who" :title="pay.party_name || pay.paid_to_name">
+                                    <span :class="['rv-avatar', rvTint(pay.party_name || pay.paid_to_name)]">[[ rvInitials(pay.party_name || pay.paid_to_name) ]]</span>
+                                    <span class="rv-who-name"><bdi>[[ pay.party_name || (pay.paid_from_name + ' → ' + pay.paid_to_name) ]]</bdi></span>
+                                </div>
+                            </td>
+                            <td class="rv-col-hide-sm rv-date">[[ rvDate(pay.posting_date) ]]</td>
+                            <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(pay.paid_amount) ]]</bdi></td>
+                            <td class="rv-col-status">
+                                <span :class="rvStatus(pay.status, 'payment', pay).pillClass">
+                                    [[ rvStatus(pay.status, 'payment', pay).label ]]
+                                </span>
+                            </td>
+                            <td class="rv-col-action rv-num">
+                                <button v-if="pay.status === 'DRAFT'" type="button" class="rv-link" @click="submitPaymentEntry(pay.id)">
+                                    [[ isArabic ? 'اعتماد' : 'Submit' ]]
+                                </button>
+                                <button v-else-if="pay.status === 'SUBMITTED'" type="button" class="rv-link" @click="cancelPaymentEntry(pay.id)">
+                                    [[ isArabic ? 'عكس' : 'Reverse' ]]
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- CLASSIC UI PAYMENTS (Untouched) -->
+    <template v-else>
     <!-- Header -->
     <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
@@ -126,4 +232,5 @@
             </table>
         </div>
     </div>
+    </template>
 </div>

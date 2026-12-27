@@ -13,32 +13,32 @@
             </div>
         </div>
 
-        <!-- Period Switcher + Quick Nav -->
+        <!-- Period Switcher + Quick Nav (nowrap single-line buttons) -->
         <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold">
-                <button type="button" @click="fetchFinanceHub('this_month')" :class="financeHubPeriod === 'this_month' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'هذا الشهر' : 'This Month' ]]</button>
-                <button type="button" @click="fetchFinanceHub('this_quarter')" :class="financeHubPeriod === 'this_quarter' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'الربع' : 'Quarter' ]]</button>
-                <button type="button" @click="fetchFinanceHub('this_year')" :class="financeHubPeriod === 'this_year' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'العام' : 'Year' ]]</button>
-                <button type="button" @click="fetchFinanceHub('all')" :class="financeHubPeriod === 'all' ? 'bg-white dark:bg-slate-900 text-[#3360BC] shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all">[[ isArabic ? 'الكل' : 'All Time' ]]</button>
+            <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-medium whitespace-nowrap">
+                <button type="button" @click="fetchFinanceHub('this_month')" :class="financeHubPeriod === 'this_month' ? 'bg-white dark:bg-slate-900 text-[#3360BC] font-semibold shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap">[[ isArabic ? 'الشهر' : 'Month' ]]</button>
+                <button type="button" @click="fetchFinanceHub('this_quarter')" :class="financeHubPeriod === 'this_quarter' ? 'bg-white dark:bg-slate-900 text-[#3360BC] font-semibold shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap">[[ isArabic ? 'الربع' : 'Quarter' ]]</button>
+                <button type="button" @click="fetchFinanceHub('this_year')" :class="financeHubPeriod === 'this_year' ? 'bg-white dark:bg-slate-900 text-[#3360BC] font-semibold shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap">[[ isArabic ? 'العام' : 'Year' ]]</button>
+                <button type="button" @click="fetchFinanceHub('all')" :class="financeHubPeriod === 'all' ? 'bg-white dark:bg-slate-900 text-[#3360BC] font-semibold shadow-xs' : 'text-slate-500 dark:text-slate-400'" class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap">[[ isArabic ? 'الكل' : 'All' ]]</button>
             </div>
-            <button type="button" @click="toggleFinancePrivacy()" :title="isArabic ? (financePrivacyMode ? 'إظهار الأرقام' : 'إخفاء الأرقام (وضع الخصوصية)') : (financePrivacyMode ? 'Show Numbers' : 'Privacy Mode (Hide Numbers)')"
+            <button type="button" @click="toggleFinancePrivacy()" :title="isArabic ? (financePrivacyMode ? 'إظهار الأرقام' : 'إخفاء الأرقام') : (financePrivacyMode ? 'Show Numbers' : 'Privacy Mode')"
                 :class="financePrivacyMode ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
-                class="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1.5">
-                <i :class="financePrivacyMode ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-[11px]"></i>
-                <span class="hidden sm:inline">[[ financePrivacyMode ? (isArabic ? 'مخفي' : 'Hidden') : (isArabic ? 'الخصوصية' : 'Privacy') ]]</span>
+                class="px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                <i :class="financePrivacyMode ? 'fas fa-eye-slash' : 'fas fa-eye'" class="text-xs"></i>
+                <span class="hidden sm:inline">[[ financePrivacyMode ? (isArabic ? 'مخفي' : 'Hidden') : (isArabic ? 'إخفاء' : 'Privacy') ]]</span>
             </button>
             <button type="button" @click="toggleAllFinanceSections()"
-                class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold transition-colors flex items-center gap-1.5">
-                <i :class="areAllFinanceSectionsOpen() ? 'fas fa-compress-alt' : 'fas fa-expand-alt'" class="text-[11px] text-[#3360BC]"></i>
-                <span>[[ areAllFinanceSectionsOpen() ? (isArabic ? 'طي الكل' : 'Collapse All') : (isArabic ? 'توسيع الكل' : 'Expand All') ]]</span>
+                class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                <i :class="areAllFinanceSectionsOpen() ? 'fas fa-compress-alt' : 'fas fa-expand-alt'" class="text-xs text-[#3360BC]"></i>
+                <span>[[ areAllFinanceSectionsOpen() ? (isArabic ? 'طي' : 'Collapse') : (isArabic ? 'توسيع' : 'Expand') ]]</span>
             </button>
-            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="px-3 py-1.5 rounded-lg border border-[#3360BC]/30 bg-[#3360BC]/10 text-[#3360BC] text-xs font-bold hover:bg-[#3360BC]/15 transition-colors flex items-center gap-1.5">
-                <i class="fas fa-store text-[11px]"></i>
-                <span>[[ isArabic ? 'التجزئة والـ COD' : 'Retail & COD' ]]</span>
+            <button type="button" @click="navigateTo('accounting_module', 'reports'); activeReportTab = 'retail_insights'; loadReportData();" class="px-3 py-1.5 rounded-lg border border-[#3360BC]/30 bg-[#3360BC]/10 text-[#3360BC] text-xs font-semibold hover:bg-[#3360BC]/15 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-store text-xs"></i>
+                <span>[[ isArabic ? 'التجزئة وCOD' : 'Retail & COD' ]]</span>
             </button>
-            <button type="button" @click="navigateTo('accounting_module', 'chart_of_accounts'); fetchAccounts();" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
-                <i class="fas fa-sitemap text-[11px] text-[#3360BC]"></i>
-                <span>[[ isArabic ? 'دليل الحسابات' : 'COA' ]]</span>
+            <button type="button" @click="navigateTo('accounting_module', 'chart_of_accounts'); fetchAccounts();" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 whitespace-nowrap">
+                <i class="fas fa-sitemap text-xs text-[#3360BC]"></i>
+                <span>[[ isArabic ? 'الحسابات' : 'Accounts' ]]</span>
             </button>
         </div>
     </div>
