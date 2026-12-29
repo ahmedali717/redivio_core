@@ -112,7 +112,7 @@
                 <div class="flex items-center gap-1 mt-1 text-[10px] font-black bg-black/20 px-2 py-0.5 rounded-full pointer-events-none">
                     <i class="fas" :class="table.status === 'occupied' ? 'fa-user' : 'fa-users'"></i>
                     <span>
-                        [[ table.status === 'occupied' ? table.current_guests : table.seats_limit ]]
+                        [[ table.status === 'occupied' ? (table.current_guests || 0) : 0 ]]
                         <span class="text-white/60">/</span>
                         [[ table.seats_limit ]]
                     </span>

@@ -15,44 +15,18 @@ from .serializers import (
 
 # from apps.wms.models import StorageBin # ❌ إزالة لـمنع الـ Circular Import
 
-# =========================================================
-#  1. Helper Mixin
-# =========================================================
-class OpcoAwareMixin:
-    def _get_opco_id(self):
-        # 1. Check Query Params
-        # 2. Check Request Data (JSON/FormData)
-        # 3. Check Session
-        return (self.request.query_params.get('opco') or 
-                self.request.data.get('opco') or 
-                self.request.session.get('active_opco_id'))
+from apps.core.mixins import OpcoAwareMixin as CoreOpcoAwareMixin
 
+# =========================================================
+#  1. Helper Mixin (strict multi-tenant isolation, ERP-148)
+# =========================================================
+class OpcoAwareMixin(CoreOpcoAwareMixin):
     def get_queryset(self):
-        # 1. بنجيب الـ queryset الأصلية المعرفة في الـ ViewSet
         queryset = super().get_queryset()
-        opco_id = self._get_opco_id()
-        
-        # 2. لو فيه opco_id، بنعمل فلترة
-        if opco_id:
-            try:
-                queryset = queryset.filter(opco_id=int(opco_id))
-            except (ValueError, TypeError):
-                pass
-        
-        # 3. دعم الفلترة بالحالة (status)
-        status = self.request.query_params.get('status')
-        if status:
-            queryset = queryset.filter(status=status)
-            
+        status_param = self.request.query_params.get('status')
+        if status_param:
+            queryset = queryset.filter(status=status_param)
         return queryset
-
-    def perform_create(self, serializer):
-        opco_id = self._get_opco_id()
-        if opco_id:
-            # بنحفظ الـ opco_id مع الكائن الجديد
-            serializer.save(opco_id=int(opco_id))
-        else:
-            serializer.save()
 
 # =========================================================
 #  2. Sales ViewSets
@@ -232,6 +206,21 @@ class SalesOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
         return Response(SalesOrderSerializer(so).data)
 
+    def destroy(self, request, *args, **kwargs):
+        so = self.get_object()
+        # ERP-149: Never allow deleting a delivered, shipped, or invoiced Sales Order
+        if (
+            so.status in ['SHIPPED', 'DELIVERED', 'PARTIAL_SHIPPED']
+            or so.deliveries.exists()
+            or so.lines.filter(shipped_quantity__gt=0).exists()
+            or so.invoices.exclude(status='CANCELLED').exists()
+        ):
+            return Response(
+                {'error': f"Cannot delete Sales Order {so.so_number} because it has already been delivered or invoiced."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=['post'])
     def deliver(self, request, pk=None):
         so = self.get_object()
@@ -299,8 +288,9 @@ class SalesOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
         except Exception as e:
             return Response({'error': str(e)}, status=400)
 
-class SalesOrderLineViewSet(viewsets.ModelViewSet):
-    queryset = SalesOrderLine.objects.all()
+class SalesOrderLineViewSet(CoreOpcoAwareMixin, viewsets.ModelViewSet):
+    opco_field = 'so__opco_id'
+    queryset = SalesOrderLine.objects.select_related('so', 'material').all()
     serializer_class = SalesOrderLineSerializer
 
 class SalesInvoiceViewSet(OpcoAwareMixin, viewsets.ModelViewSet):

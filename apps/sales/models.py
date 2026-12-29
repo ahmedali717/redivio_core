@@ -86,20 +86,26 @@ class SalesOrder(models.Model):
         super().save(*args, **kwargs)
 
     def calculate_totals(self):
-        line_subtotals = sum(line.gross_total for line in self.lines.all())
-        line_discounts = sum(line.discount_amount for line in self.lines.all())
+        lines = list(self.lines.all())
+        line_subtotals = sum((line.gross_total for line in lines), decimal.Decimal('0.00'))
+        line_discounts = sum((line.discount_amount for line in lines), decimal.Decimal('0.00'))
         self.subtotal = line_subtotals
-        
-        # Order-level additional discount
-        if self.discount_rate > 0:
-            order_discount = (self.subtotal * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
-            self.discount_amount = order_discount + line_discounts
-        else:
-            self.discount_amount = line_discounts
-            
+
+        disc_rate = decimal.Decimal(str(self.discount_rate or 0))
+        order_discount = decimal.Decimal('0.00')
+        if disc_rate > 0:
+            order_discount = (self.subtotal * (disc_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        self.discount_amount = order_discount + line_discounts
+
         self.total_amount = max(decimal.Decimal('0.00'), self.subtotal - self.discount_amount)
-        self.tax_amount = sum((line.tax_amount for line in self.lines.all()), decimal.Decimal('0.00'))
-        self.grand_total = self.total_amount + self.tax_amount
+        # ERP-159: Calculate VAT AFTER order-level discount
+        raw_line_tax = sum((line.tax_amount for line in lines), decimal.Decimal('0.00'))
+        if disc_rate > 0 and self.subtotal > 0:
+            factor = max(decimal.Decimal('0.00'), decimal.Decimal('1.00') - (order_discount / self.subtotal))
+            self.tax_amount = (raw_line_tax * factor).quantize(decimal.Decimal('0.01'))
+        else:
+            self.tax_amount = raw_line_tax
+        self.grand_total = (self.total_amount + self.tax_amount).quantize(decimal.Decimal('0.01'))
         self.save()
 
     def deliver_items(self, source_bin):
@@ -386,13 +392,21 @@ class StockDelivery(models.Model):
     def save(self, *args, **kwargs):
         if not self.delivery_number:
             year = datetime.date.today().year
-            last_delivery = StockDelivery.objects.filter(delivery_number__contains=f'DN-{year}').order_by('id').last()
-            if last_delivery:
-                last_no = int(last_delivery.delivery_number.split('-')[-1])
-                new_no = last_no + 1
-            else:
-                new_no = 1
-            self.delivery_number = f"DN-{year}-{new_no:04d}"
+            last_delivery = StockDelivery.objects.filter(delivery_number__startswith=f'DN-{year}-').order_by('id').last()
+            try:
+                new_no = (int(last_delivery.delivery_number.split('-')[-1]) + 1) if last_delivery else 1
+            except (ValueError, IndexError):
+                new_no = StockDelivery.objects.filter(delivery_number__startswith=f'DN-{year}-').count() + 1
+            from apps.accounting.models import GLEntry
+            candidate = f"DN-{year}-{new_no:04d}"
+            # ERP-150: Never reuse a delivery number that exists in StockDelivery or GLEntry
+            while (
+                StockDelivery.objects.filter(delivery_number=candidate).exclude(pk=self.pk).exists()
+                or GLEntry.objects.filter(opco_id=self.opco_id, voucher_no=candidate).exists()
+            ):
+                new_no += 1
+                candidate = f"DN-{year}-{new_no:04d}"
+            self.delivery_number = candidate
         super().save(*args, **kwargs)
 
     def __str__(self): return self.delivery_number
@@ -481,10 +495,30 @@ class SalesReturn(models.Model):
         self.customer.balance = decimal.Decimal(str(self.customer.balance or 0)) - total_ret
         self.customer.save()
 
-        # ERP-116 & ERP-144: Post Sales Return (with Output VAT 2121 reversal) to General Ledger
+        # ERP-160: Also reduce linked invoice outstanding balance and reverse Inventory/COGS
+        total_cogs_ret = decimal.Decimal('0.00')
+        for line in self.lines.all():
+            qty = decimal.Decimal(str(line.quantity or 0))
+            cost = decimal.Decimal(str(getattr(line.material, 'standard_price', 0) or 0))
+            total_cogs_ret += (qty * cost).quantize(decimal.Decimal('0.01'))
+
+        target_inv = self.invoice
+        if not target_inv and self.sales_order_id:
+            target_inv = SalesInvoice.objects.filter(sales_order_id=self.sales_order_id).exclude(status='CANCELLED').order_by('-id').first()
+        if target_inv and total_ret > 0:
+            inv_total = decimal.Decimal(str(target_inv.total_amount or 0))
+            new_paid = min(inv_total, decimal.Decimal(str(target_inv.paid_amount or 0)) + total_ret)
+            target_inv.paid_amount = new_paid
+            if new_paid >= inv_total - decimal.Decimal('0.01'):
+                target_inv.status = 'PAID'
+            elif new_paid > 0:
+                target_inv.status = 'PARTIAL'
+            target_inv.save(update_fields=['paid_amount', 'status'])
+
+        # ERP-116, ERP-144 & ERP-160: Post Sales Return (AR + VAT + Inventory/COGS reversal) to General Ledger
         try:
             from apps.accounting.models import Account, GLEntry
-            if total_ret > 0 and not GLEntry.objects.filter(opco=self.opco, voucher_type='SalesReturn', voucher_no=self.return_number).exists():
+            if total_ret > 0 and not GLEntry.objects.filter(opco=self.opco, voucher_type='SalesReturn', voucher_no=self.return_number, is_cancelled=False).exists():
                 ret_acc = Account.objects.filter(opco=self.opco, account_number='4191', is_group=False).first() or Account.objects.filter(opco=self.opco, root_type='INCOME', is_group=False).first()
                 ar_acc = Account.objects.filter(opco=self.opco, account_number='1131', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='RECEIVABLE', is_group=False).first()
                 vat_acc = Account.objects.filter(opco=self.opco, account_number='2121', is_group=False).first() or Account.objects.filter(opco=self.opco, root_type='LIABILITY', account_type='TAX', is_group=False).first()
@@ -500,6 +534,15 @@ class SalesReturn(models.Model):
                         ret_acc.recalculate_balance()
                     GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=ar_acc, party_type='CUSTOMER', party_id=self.customer_id, party_name=self.customer.name, debit=decimal.Decimal('0'), credit=total_ret, voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Sales Return {self.return_number}")
                     ar_acc.recalculate_balance()
+                # ERP-160: Reverse COGS and restore Stock in Hand in GL
+                if total_cogs_ret > 0:
+                    inv_acc = Account.objects.filter(opco=self.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='STOCK', is_group=False).first()
+                    cogs_acc = Account.objects.filter(opco=self.opco, account_number='5110', is_group=False).first() or Account.objects.filter(opco=self.opco, account_type='COST_OF_GOODS_SOLD', is_group=False).first()
+                    if inv_acc and cogs_acc:
+                        GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=inv_acc, debit=total_cogs_ret, credit=decimal.Decimal('0'), voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"Inventory Restored on Sales Return {self.return_number}")
+                        GLEntry.objects.create(opco=self.opco, posting_date=posting_date, account=cogs_acc, debit=decimal.Decimal('0'), credit=total_cogs_ret, voucher_type='SalesReturn', voucher_no=self.return_number, remarks=f"COGS Reversal on Sales Return {self.return_number}")
+                        inv_acc.recalculate_balance()
+                        cogs_acc.recalculate_balance()
         except Exception:
             pass
 

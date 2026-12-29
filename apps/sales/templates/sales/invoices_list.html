@@ -41,12 +41,20 @@
                             <td class="rv-col-hide-sm rv-date">[[ rvDate(inv.due_date || inv.date) ]]</td>
                             <td class="rv-col-amount rv-num"><bdi>[[ rvAmount(inv.total_amount) ]]</bdi></td>
                             <td class="rv-col-status">
-                                <span :class="rvStatus(inv.status, 'invoice', inv).pillClass">
+                                <span v-if="!inv.is_posted && inv.status !== 'CANCELLED'" class="rv-pill rv-pill-amber">
+                                    [[ isArabic ? 'مسودة (غير مرحّلة)' : 'Draft (Unposted)' ]]
+                                </span>
+                                <span v-else :class="rvStatus(inv.status, 'invoice', inv).pillClass">
                                     [[ rvStatus(inv.status, 'invoice', inv).label ]]
                                 </span>
                             </td>
                             <td class="rv-col-action rv-num" @click.stop>
-                                <button v-if="inv.status !== 'PAID' && inv.status !== 'CANCELLED'"
+                                <button v-if="!inv.is_posted && inv.status !== 'CANCELLED'"
+                                        type="button" class="rv-link"
+                                        @click="postInvoiceToGL(inv)">
+                                    [[ isArabic ? 'ترحيل للأستاذ' : 'Post to GL' ]]
+                                </button>
+                                <button v-else-if="inv.status !== 'PAID' && inv.status !== 'CANCELLED'"
                                         type="button" class="rv-link"
                                         @click="openPaymentModal(inv)">
                                     [[ isArabic ? 'تسجيل سداد' : 'Record payment' ]]

@@ -129,14 +129,43 @@ class POSOrderSerializer(serializers.ModelSerializer):
         gross = computed_sub + computed_vat + service_charge
         if disc_amt > gross:
             raise serializers.ValidationError({'discount_amount': 'Discount cannot exceed order total.'})
-        # ERP-123: Require manager approval for large manual discounts (> 15%) when no valid promo code is used
+        # ERP-123: Require a real authorized Manager/Admin approver in the same OpCo for manual discounts > 15%
         promo_code_text = str(self.initial_data.get('promo_code_text') or '').strip()
         approved_by = str(self.initial_data.get('discount_approved_by') or '').strip()
         effective_disc_pct = (disc_val if disc_type == 'percentage' else ((disc_amt / gross * Decimal('100')) if gross > 0 else Decimal('0')))
-        if effective_disc_pct > Decimal('15') and not promo_code_text and not approved_by:
-            raise serializers.ValidationError({
-                'discount_approved_by': 'Manual discounts above 15% require manager approval.'
-            })
+        if effective_disc_pct > Decimal('15') and not promo_code_text:
+            if not approved_by:
+                raise serializers.ValidationError({
+                    'discount_approved_by': 'Manual discounts above 15% require manager approval.'
+                })
+            from django.contrib.auth.models import User
+            from django.db.models import Q
+            from apps.core.models import CompanyUser
+            opco_obj = attrs.get('opco') or (self.instance.opco if self.instance else None)
+            approver = User.objects.filter(
+                Q(username__iexact=approved_by) | Q(email__iexact=approved_by)
+            ).filter(is_active=True).first()
+            is_valid_mgr = False
+            if approver:
+                if approver.is_superuser:
+                    is_valid_mgr = True
+                elif opco_obj and CompanyUser.objects.filter(
+                    user=approver, company=opco_obj, role__in=['admin', 'manager']
+                ).exists():
+                    is_valid_mgr = True
+            if not is_valid_mgr:
+                raise serializers.ValidationError({
+                    'discount_approved_by': f'Approver "{approved_by}" is not an authorized manager or admin in this company.'
+                })
+        # ERP-170: Validate delivery phone BEFORE creating an open draft order
+        cust_phone = str(self.initial_data.get('customer_phone') or attrs.get('customer_phone') or '').strip()
+        if cust_phone:
+            import re
+            digits_only = re.sub(r'[^0-9]', '', cust_phone)
+            if len(digits_only) < 7 or re.search(r'[A-Za-z\u0621-\u064A]', cust_phone):
+                raise serializers.ValidationError({
+                    'customer_phone': 'Invalid delivery phone number. Please enter digits only (at least 7 digits).'
+                })
         if computed_sub > 0:
             attrs['total_amount'] = max(Decimal('0.00'), (gross - disc_amt).quantize(Decimal('0.01')))
         return attrs

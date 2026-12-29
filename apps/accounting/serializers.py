@@ -57,7 +57,8 @@ class JournalEntrySerializer(serializers.ModelSerializer):
             'reference_number', 'user_remark', 'created_by', 'created_by_username',
             'extra_data', 'created_at', 'updated_at', 'lines'
         ]
-        read_only_fields = ['entry_number', 'total_debit', 'total_credit', 'difference', 'docstatus']
+        # ERP-168: status MUST be changed via submit/cancel actions (never directly via PATCH on unbalanced journals)
+        read_only_fields = ['entry_number', 'total_debit', 'total_credit', 'difference', 'status', 'docstatus']
 
     def to_internal_value(self, data):
         # تنظيف أسطر القيد لضمان عدم حدوث أخطاء تحويل أو قيم نصية فارغة
@@ -252,8 +253,24 @@ class PurchaseInvoiceSerializer(serializers.ModelSerializer):
 
         po = data.get('purchase_order')
         if self.instance is None and po:
-            if PurchaseInvoice.objects.filter(purchase_order=po).exclude(status='CANCELLED').exists():
-                raise serializers.ValidationError({'purchase_order': f'Purchase Order {po.po_number} has already been billed.'})
+            # ERP-153: Block creating a bill on a DRAFT or CANCELLED Purchase Order
+            if po.status in ('DRAFT', 'draft', 'CANCELLED', 'cancelled'):
+                raise serializers.ValidationError({
+                    'purchase_order': f'Cannot create a bill against a {po.status} Purchase Order ({po.po_number}). Approve or receive it first.'
+                })
+            # ERP-152 & ERP-153: Allow partial billing up to remaining PO amount, block over-billing or double-billing full PO
+            from django.db.models import Sum
+            already_billed = PurchaseInvoice.objects.filter(purchase_order=po).exclude(status='CANCELLED').aggregate(
+                total=Sum('grand_total')
+            )['total'] or decimal.Decimal('0.00')
+            po_limit = decimal.Decimal(str(po.grand_total or po.total_amount or 0))
+            if po_limit > 0 and (already_billed + grand) > (po_limit + decimal.Decimal('0.05')):
+                remaining = max(decimal.Decimal('0.00'), po_limit - already_billed)
+                if remaining <= decimal.Decimal('0.05'):
+                    raise serializers.ValidationError({'purchase_order': f'Purchase Order {po.po_number} has already been fully billed.'})
+                raise serializers.ValidationError({
+                    'grand_total': f'Bill amount ({grand}) exceeds remaining unbilled balance ({remaining:.2f}) for Purchase Order {po.po_number}.'
+                })
         return data
 
     def get_items(self, obj):
@@ -338,11 +355,17 @@ class PaymentEntrySerializer(serializers.ModelSerializer):
         if posting_date and posting_date > datetime.date.today():
             raise serializers.ValidationError({"posting_date": "Payment date cannot be in the future."})
 
-        # ERP-122: Validate against linked Sales Invoice
+        # ERP-122 & ERP-161: Validate against linked Sales Invoice (must be posted first)
         si = data.get('sales_invoice')
         if si:
             if si.status in ('PAID', 'CANCELLED'):
                 raise serializers.ValidationError({"sales_invoice": f"Sales Invoice {si.invoice_number} is already {si.status}."})
+            from apps.accounting.models import GLEntry
+            is_posted = bool((si.extra_data or {}).get('is_posted')) or GLEntry.objects.filter(
+                opco=si.opco, voucher_no=si.invoice_number, is_cancelled=False
+            ).exists()
+            if not is_posted:
+                raise serializers.ValidationError({"sales_invoice": f"Sales Invoice {si.invoice_number} is unposted (Draft). Post it to the General Ledger before recording payment."})
             remaining = decimal.Decimal(str(si.total_amount or 0)) - decimal.Decimal(str(si.paid_amount or 0))
             if amount is not None and decimal.Decimal(str(amount)) > remaining + decimal.Decimal('0.01'):
                 raise serializers.ValidationError({"paid_amount": f"Payment ({amount}) exceeds remaining balance ({remaining:.2f}) on invoice {si.invoice_number}."})

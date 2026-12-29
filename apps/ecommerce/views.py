@@ -82,11 +82,12 @@ class SalesChannelViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        from apps.core.mixins import get_request_opco_id
         qs = SalesChannel.objects.all().select_related('opco', 'default_plant', 'default_bin')
-        opco_id = _get_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
-        return qs
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        return qs.filter(opco_id=opco_id)
 
     def perform_create(self, serializer):
         opco_id = _get_opco_id(self.request)
@@ -177,10 +178,12 @@ class ChannelProductMappingViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        from apps.core.mixins import get_request_opco_id
         qs = ChannelProductMapping.objects.all().select_related('channel', 'material')
-        opco_id = _get_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(channel__opco_id=opco_id)
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(channel__opco_id=opco_id)
         channel_id = self.request.query_params.get('channel')
         if channel_id:
             qs = qs.filter(channel_id=channel_id)
@@ -193,10 +196,12 @@ class EcommerceOrderViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        from apps.core.mixins import get_request_opco_id
         qs = EcommerceOrder.objects.all().select_related('channel', 'linked_sales_order', 'linked_invoice').prefetch_related('lines__material')
-        opco_id = _get_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         channel_id = self.request.query_params.get('channel')
         if channel_id:
             qs = qs.filter(channel_id=channel_id)
@@ -293,20 +298,22 @@ class SyncLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        from apps.core.mixins import get_request_opco_id
         qs = SyncLog.objects.all().select_related('channel')
-        opco_id = _get_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
-        return qs[:100]
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        return qs.filter(opco_id=opco_id)[:100]
 
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def ecommerce_stats(request):
-    opco_id = _get_opco_id(request)
-    channels = SalesChannel.objects.filter(opco_id=opco_id) if opco_id else SalesChannel.objects.all()
-    orders = EcommerceOrder.objects.filter(opco_id=opco_id) if opco_id else EcommerceOrder.objects.all()
-    mappings = ChannelProductMapping.objects.filter(channel__opco_id=opco_id) if opco_id else ChannelProductMapping.objects.all()
+    from apps.core.mixins import get_request_opco_id
+    opco_id = get_request_opco_id(request)
+    channels = SalesChannel.objects.filter(opco_id=opco_id) if (opco_id and opco_id != -1) else SalesChannel.objects.none()
+    orders = EcommerceOrder.objects.filter(opco_id=opco_id) if (opco_id and opco_id != -1) else EcommerceOrder.objects.none()
+    mappings = ChannelProductMapping.objects.filter(channel__opco_id=opco_id) if (opco_id and opco_id != -1) else ChannelProductMapping.objects.none()
 
     total_gmv = max(0.0, sum((float(o.grand_total or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.grand_total or 0) > 0), 0.0))
     total_commission = max(0.0, sum((float(o.platform_commission or 0) for o in orders if o.fulfillment_status not in ('CANCELLED', 'RETURNED') and float(o.platform_commission or 0) > 0), 0.0))

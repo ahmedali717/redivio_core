@@ -55,10 +55,10 @@ class SaleGroupViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     serializer_class = SaleGroupSerializer
     
     def get_queryset(self):
-        opco_id = self.request.query_params.get('opco') or self.request.session.get('active_opco_id')
-        if opco_id:
-            return SaleGroup.objects.filter(opco_id=opco_id).order_by('name')
-        return SaleGroup.objects.all().order_by('name')
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return SaleGroup.objects.none()
+        return SaleGroup.objects.filter(opco_id=opco_id).order_by('name')
 
 
 class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
@@ -81,9 +81,9 @@ class MaterialViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             .order_by('-id')
         )
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            return qs.filter(opco_id=opco_id)
-        return qs
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        return qs.filter(opco_id=opco_id)
 
     def update(self, request, *args, **kwargs):
         try:

@@ -393,13 +393,21 @@ class StockReceiptSerializer(serializers.ModelSerializer):
                 )) for it in items_data),
                 decimal.Decimal('0.00')
             ).quantize(decimal.Decimal('0.01'))
-            if total_val > 0 and not GLEntry.objects.filter(opco=receipt.opco, voucher_type='StockReceipt', voucher_no=receipt.receipt_number).exists():
+            if total_val > 0 and not GLEntry.objects.filter(opco=receipt.opco, voucher_type='StockReceipt', voucher_no=receipt.receipt_number, is_cancelled=False).exists():
                 inv_acc = Account.objects.filter(opco=receipt.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=receipt.opco, account_type='STOCK', is_group=False).first()
-                srnb_acc = Account.objects.filter(opco=receipt.opco, account_number='2131', is_group=False).first() or Account.objects.filter(opco=receipt.opco, account_type='PAYABLE', is_group=False).first()
+                srnb_acc = Account.objects.filter(opco=receipt.opco, account_number='2131', is_group=False).first()
+                if not srnb_acc:
+                    srnb_acc, _ = Account.objects.get_or_create(
+                        opco=receipt.opco,
+                        account_number='2131',
+                        defaults={'account_name': 'Stock Received Not Billed (GRNI)', 'root_type': 'LIABILITY', 'account_type': 'PAYABLE', 'is_group': False}
+                    )
                 if inv_acc and srnb_acc:
                     posting_date = datetime.date.today()
                     GLEntry.objects.create(opco=receipt.opco, posting_date=posting_date, account=inv_acc, debit=total_val, credit=decimal.Decimal('0'), voucher_type='StockReceipt', voucher_no=receipt.receipt_number, remarks=f"Stock Receipt {receipt.receipt_number}")
                     GLEntry.objects.create(opco=receipt.opco, posting_date=posting_date, account=srnb_acc, debit=decimal.Decimal('0'), credit=total_val, voucher_type='StockReceipt', voucher_no=receipt.receipt_number, remarks=f"Stock Received Not Billed {receipt.receipt_number}")
+                    inv_acc.recalculate_balance()
+                    srnb_acc.recalculate_balance()
         except Exception:
             pass
             
@@ -429,13 +437,17 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         return obj.receipts.count()
 
     def validate(self, data):
-        # ERP-128: Cannot create a new PO directly as RECEIVED without a stock receipt
-        if self.instance is None and data.get('status') in ['RECEIVED', 'PARTIAL_RECEIVED']:
-            raise serializers.ValidationError({'status': 'A new Purchase Order cannot be created as RECEIVED without a stock receipt.'})
-        # ERP-120: Cannot revert a received PO back to DRAFT
+        # ERP-128 & ERP-168: Cannot create or directly set a PO to RECEIVED without a stock receipt
+        if data.get('status') in ['RECEIVED', 'PARTIAL_RECEIVED']:
+            if self.instance is None:
+                raise serializers.ValidationError({'status': 'A new Purchase Order cannot be created as RECEIVED without a stock receipt.'})
+            if self.instance.status not in ['RECEIVED', 'PARTIAL_RECEIVED'] and not self.instance.receipts.exists():
+                raise serializers.ValidationError({'status': 'Cannot mark Purchase Order as RECEIVED without recording a Stock Receipt.'})
+        # ERP-120: Cannot revert a received PO back to DRAFT or set it to CANCELLED
         if self.instance is not None:
-            if self.instance.status in ['RECEIVED', 'PARTIAL_RECEIVED'] and data.get('status') in ['DRAFT', 'draft']:
-                raise serializers.ValidationError({'status': 'Cannot revert a received Purchase Order back to DRAFT.'})
+            if self.instance.status in ['RECEIVED', 'PARTIAL_RECEIVED'] or self.instance.receipts.exists() or self.instance.lines.filter(received_quantity__gt=0).exists():
+                if data.get('status') in ['DRAFT', 'draft', 'CANCELLED', 'cancelled']:
+                    raise serializers.ValidationError({'status': f"Cannot change a received Purchase Order ({self.instance.po_number}) to {data.get('status')}. Use a Purchase Return instead."})
         # ERP-134: Validate header tax_rate (0..100)
         hdr_tax = data.get('tax_rate')
         if hdr_tax is not None and (float(hdr_tax) < 0 or float(hdr_tax) > 100):

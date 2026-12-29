@@ -60,8 +60,9 @@ class AccountViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = Account.objects.all().select_related('parent')
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         root_type = self.request.query_params.get('root_type')
         if root_type:
             qs = qs.filter(root_type=root_type)
@@ -149,9 +150,9 @@ class CostCenterViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = CostCenter.objects.all()
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
-        return qs
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        return qs.filter(opco_id=opco_id)
 
     def perform_create(self, serializer):
         opco_id = get_request_opco_id(self.request)
@@ -170,8 +171,9 @@ class JournalEntryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = JournalEntry.objects.all().prefetch_related('lines__account')
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         entry_status = self.request.query_params.get('status')
         if entry_status:
             qs = qs.filter(status=entry_status)
@@ -214,8 +216,9 @@ class GLEntryViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         qs = GLEntry.objects.filter(is_cancelled=False).select_related('account')
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         account_id = self.request.query_params.get('account')
         if account_id:
             qs = qs.filter(account_id=account_id)
@@ -245,8 +248,9 @@ class PurchaseInvoiceViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = PurchaseInvoice.objects.all().select_related('vendor', 'purchase_order')
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         inv_status = self.request.query_params.get('status')
         if inv_status:
             qs = qs.filter(status=inv_status)
@@ -369,8 +373,9 @@ class PaymentEntryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = PaymentEntry.objects.all().select_related('paid_from_account', 'paid_to_account', 'sales_invoice', 'purchase_invoice')
         opco_id = get_request_opco_id(self.request)
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+        if not opco_id or opco_id == -1:
+            return qs.none()
+        qs = qs.filter(opco_id=opco_id)
         payment_type = self.request.query_params.get('payment_type')
         if payment_type:
             qs = qs.filter(payment_type=payment_type)
@@ -908,8 +913,9 @@ class FinancialReportsViewSet(viewsets.ViewSet):
         return Response({
             'kpis': {
                 'total_gmv': float(total_gmv),
-                'total_net_profit': float(total_net_profit),
-                'blended_margin_pct': blended_margin_pct,
+                # ERP-146: Align Net Profit with GL-based report_net_profit so Finance KPIs never contradict each other
+                'total_net_profit': float(report_net_profit),
+                'blended_margin_pct': net_margin_pct if effective_rev > 0 else blended_margin_pct,
                 'pending_cod_total': float(total_pending_cod),
                 'pending_cod_count': len(pending_settlements),
                 'projected_30d_cash': float(projected_net_cash),

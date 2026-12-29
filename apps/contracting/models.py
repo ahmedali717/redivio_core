@@ -322,7 +322,7 @@ class ContractAbstract(models.Model):
     abstract_number = models.CharField(max_length=50, verbose_name='رقم المستخلص (مثال: جاري 01)')
     is_final = models.BooleanField(default=False, verbose_name='مستخلص ختامي نهائي')
     
-    date = models.DateField(default=timezone.now, verbose_name='تاريخ تحرير المستخلص')
+    date = models.DateField(default=timezone.localdate, verbose_name='تاريخ تحرير المستخلص')
     period_from = models.DateField(null=True, blank=True, verbose_name='عن الفترة من')
     period_to = models.DateField(null=True, blank=True, verbose_name='إلى تاريخ')
 

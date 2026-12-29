@@ -35,19 +35,12 @@ class POSOrderViewSet(viewsets.ModelViewSet):
     ]
 
     def get_queryset(self):
-        opco_id = self.request.query_params.get('opco')
-        
-        # Safe opco_id conversion
-        clean_opco_id = None
-        if opco_id and opco_id != 'null':
-            try:
-                clean_opco_id = int(opco_id)
-            except (ValueError, TypeError):
-                pass
+        from apps.core.mixins import get_request_opco_id
+        clean_opco_id = get_request_opco_id(self.request)
+        if not clean_opco_id or clean_opco_id == -1:
+            return self.queryset.none()
 
-        queryset = self.queryset
-        if clean_opco_id:
-            queryset = queryset.filter(opco_id=clean_opco_id)
+        queryset = self.queryset.filter(opco_id=clean_opco_id)
             
         session_id = self.request.query_params.get('session')
         if session_id and session_id != 'null':
@@ -384,8 +377,8 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             order.delivery_notes = delivery_notes
         
         # ERP-112: Recompute Dine-In total including VAT + 12% service charge (and optional discount)
+        from decimal import Decimal
         if order.order_type == 'DINE_IN':
-            from decimal import Decimal
             ln_sub = Decimal('0.00')
             ln_vat = Decimal('0.00')
             for ln in order.lines.select_related('material').all():
@@ -401,12 +394,54 @@ class POSOrderViewSet(viewsets.ModelViewSet):
                 if hasattr(order, 'discount_amount'):
                     order.discount_amount = disc_amt
 
+        # ERP-155 & ERP-156: Strictly validate split_payments on server BEFORE marking order paid
+        pm_check = (order.payment_method or 'cash').lower()
+        split_payments_raw = request.data.get('split_payments')
+        validated_splits = []
+        if pm_check == 'split':
+            if not isinstance(split_payments_raw, list) or len(split_payments_raw) == 0:
+                return Response(
+                    {'error': 'Split payment requires a non-empty list of payment legs (split_payments).'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            split_sum = Decimal('0.00')
+            for sp in split_payments_raw:
+                try:
+                    sp_amt = Decimal(str(sp.get('amount') or 0)).quantize(Decimal('0.01'))
+                except Exception:
+                    return Response({'error': 'Invalid split payment amount.'}, status=status.HTTP_400_BAD_REQUEST)
+                if sp_amt <= 0:
+                    return Response({'error': 'Each split payment leg must be greater than zero.'}, status=status.HTTP_400_BAD_REQUEST)
+                sp_method = str(sp.get('method') or 'cash').lower()
+                validated_splits.append({'method': sp_method, 'amount': sp_amt})
+                split_sum += sp_amt
+            order_total_dec = Decimal(str(order.total_amount or 0)).quantize(Decimal('0.01'))
+            if split_sum < (order_total_dec - Decimal('0.01')):
+                return Response(
+                    {'error': f'Split payment total ({split_sum}) is less than order total ({order_total_dec}).'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            if abs(split_sum - order_total_dec) > Decimal('0.05'):
+                return Response(
+                    {'error': f'Split payment total ({split_sum}) must match order total ({order_total_dec}).'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
         # Update status: only change to 'paid' if it wasn't already in progress or done in the kitchen
         if order.status not in ['inprogress', 'done']:
             order.status = 'paid'
             order.kitchen_received_at = timezone.now()
         
         order.save()
+
+        # ERP-165: Deduct FEFO batch lots on POS sale if batches exist for sold items
+        try:
+            from apps.wms.batch_views import deduct_material_batches_fefo
+            v_ref = order.order_ref or f"POS-{order.id}"
+            for ln in order.lines.select_related('material').all():
+                deduct_material_batches_fefo(order.opco, ln.material, ln.qty, reference=v_ref)
+        except Exception:
+            pass
 
         # 📒 ترحيل فاتورة نقاط البيع إلى الأستاذ العام (ERP-57, ERP-86, ERP-90)
         try:
@@ -727,18 +762,22 @@ class POSOrderViewSet(viewsets.ModelViewSet):
         except (ValueError, TypeError):
             return Response([])
         
-        # فلترة الطلبات التي لم تنتهِ بعد (تشمل الطلبات غير المدفوعة للمحلي المسودة والطلبات الجاهزة خلال آخر ساعتين)
+        # ERP-164: Only show active orders from open shifts or last 24h (exclude stale orders from old closed shifts) and put newest on top
         from django.db.models import Q
         from django.utils import timezone
         import datetime
-        two_hours_ago = timezone.now() - datetime.timedelta(hours=2)
-        
+        now = timezone.now()
+        two_hours_ago = now - datetime.timedelta(hours=2)
+        day_ago = now - datetime.timedelta(hours=24)
+
         queryset = POSOrder.objects.filter(
-            Q(status__in=['paid', 'inprogress']) | 
-            Q(status='draft', order_type='DINE_IN') |
-            Q(status='done', kitchen_done_at__gte=two_hours_ago),
+            (
+                (Q(status__in=['paid', 'inprogress']) | Q(status='draft', order_type='DINE_IN'))
+                & (Q(session__is_closed=False) | Q(created_at__gte=day_ago))
+            )
+            | Q(status='done', kitchen_done_at__gte=two_hours_ago),
             opco_id=opco_id
-        ).prefetch_related('lines', 'lines__material', 'lines__material__sale_group').order_by('created_at')
+        ).prefetch_related('lines', 'lines__material', 'lines__material__sale_group').order_by('-created_at')
         
         data = []
         for order in queryset:
@@ -1171,9 +1210,23 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             total=Sum(F('qty') * F('material__standard_price'))
         )['total'] or 0
 
+        # ERP-154: Include cash portion of split payments in dashboard cash_total
+        split_cash_dash = 0
+        split_orders_dash = list(orders.filter(payment_method='split').values_list('order_ref', 'id'))
+        if split_orders_dash:
+            from apps.accounting.models import GLEntry
+            from django.db.models import Q
+            vnos = [ref or f"POS-{oid}" for ref, oid in split_orders_dash]
+            split_cash_dash = GLEntry.objects.filter(
+                opco_id=opco_id, voucher_type='POSOrder', voucher_no__in=vnos, is_cancelled=False, debit__gt=0
+            ).filter(
+                Q(account__account_number__in=['1113', '1111']) | Q(account__account_type='CASH')
+            ).aggregate(Sum('debit'))['debit__sum'] or 0
+        effective_cash_total = float(cash_total) + float(split_cash_dash)
+
         return Response({
             'total_revenue': float(total_revenue),
-            'cash_sales': float(cash_total),
+            'cash_sales': effective_cash_total,
             'credit_sales': float(credit_total),
             'instapay_sales': float(instapay_total),
             'total_expenses': float(total_expenses),
@@ -1182,7 +1235,8 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             'total_cogs': float(total_cogs),
             'opening_balance': float(opening_balance),
             'gross_profit': float(total_revenue) - float(total_cogs),
-            'net_income': float(opening_balance) + float(cash_total) + float(total_inflow) - float(total_expenses) - float(total_purchases),
+            # ERP-163: Drawer cash is strictly opening + POS cash sales + cash inflows - POS cash outflows (NOT warehouse stock receipts)
+            'net_income': float(opening_balance) + effective_cash_total + float(total_inflow) - float(total_expenses),
             'net_profit': float(total_revenue) - float(total_cogs) - float(total_expenses),
             'top_items': top_items,
             'ingredients': list(consumption.values()),
@@ -1282,11 +1336,22 @@ class POSOrderViewSet(viewsets.ModelViewSet):
             return Response({'error': 'No active session'}, status=status.HTTP_400_BAD_REQUEST)
         
         from .models import POSOrder
-        from django.db.models import Sum
+        from django.db.models import Sum, Q
         valid_statuses = ['paid', 'inprogress', 'done']
         orders = POSOrder.objects.filter(session=session, status__in=valid_statuses)
         total_sales = orders.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
-        cash_sales = orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        cash_sales = float(orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        # ERP-154: Add cash portion of SPLIT payments to cash_sales & expected_cash
+        split_orders = list(orders.filter(payment_method='split').values_list('order_ref', 'id'))
+        if split_orders:
+            from apps.accounting.models import GLEntry
+            vnos = [ref or f"POS-{oid}" for ref, oid in split_orders]
+            split_cash = GLEntry.objects.filter(
+                opco_id=session.opco_id, voucher_type='POSOrder', voucher_no__in=vnos, is_cancelled=False, debit__gt=0
+            ).filter(
+                Q(account__account_number__in=['1113', '1111']) | Q(account__account_type='CASH')
+            ).aggregate(Sum('debit'))['debit__sum'] or 0
+            cash_sales += float(split_cash)
         instapay_sales = orders.filter(payment_method='instapay').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         credit_sales = orders.filter(payment_method='credit').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         # ERP-124: Include Cash In transactions in expected_cash preview
@@ -1353,7 +1418,19 @@ class POSOrderViewSet(viewsets.ModelViewSet):
 
         valid_statuses = ['paid', 'inprogress', 'done']
         orders = POSOrder.objects.filter(session=session, status__in=valid_statuses)
-        cash_sales = orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0
+        cash_sales = float(orders.filter(payment_method='cash').aggregate(Sum('total_amount'))['total_amount__sum'] or 0)
+        # ERP-154: Include cash portion of SPLIT payments in close_session expected cash
+        split_orders = list(orders.filter(payment_method='split').values_list('order_ref', 'id'))
+        if split_orders:
+            from apps.accounting.models import GLEntry
+            from django.db.models import Q
+            vnos = [ref or f"POS-{oid}" for ref, oid in split_orders]
+            split_cash = GLEntry.objects.filter(
+                opco_id=session.opco_id, voucher_type='POSOrder', voucher_no__in=vnos, is_cancelled=False, debit__gt=0
+            ).filter(
+                Q(account__account_number__in=['1113', '1111']) | Q(account__account_type='CASH')
+            ).aggregate(Sum('debit'))['debit__sum'] or 0
+            cash_sales += float(split_cash)
         total_sales = orders.aggregate(Sum('total_amount'))['total_amount__sum'] or 0
         cash_in = POSCashTransaction.objects.filter(session=session, type='IN').aggregate(Sum('amount'))['amount__sum'] or 0
         variance_reason = (request.data.get('variance_reason') or '').strip()
@@ -1470,14 +1547,11 @@ class RestaurantFloorViewSet(viewsets.ModelViewSet):
     serializer_class = RestaurantFloorSerializer
 
     def get_queryset(self):
-        opco_id = self.request.query_params.get('opco')
-        queryset = self.queryset
-        if opco_id and opco_id != 'null':
-            try:
-                queryset = queryset.filter(opco_id=int(opco_id))
-            except ValueError:
-                pass
-        return queryset.order_by('number')
+        from apps.core.mixins import get_request_opco_id
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return self.queryset.none()
+        return self.queryset.filter(opco_id=opco_id).order_by('number')
 
 
 class RestaurantTableViewSet(viewsets.ModelViewSet):
@@ -1485,14 +1559,11 @@ class RestaurantTableViewSet(viewsets.ModelViewSet):
     serializer_class = RestaurantTableSerializer
 
     def get_queryset(self):
-        opco_id = self.request.query_params.get('opco')
-        queryset = self.queryset
-        if opco_id and opco_id != 'null':
-            try:
-                queryset = queryset.filter(opco_id=int(opco_id))
-            except ValueError:
-                pass
-        return queryset.order_by('number')
+        from apps.core.mixins import get_request_opco_id
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return self.queryset.none()
+        return self.queryset.filter(opco_id=opco_id).order_by('number')
 
     @action(detail=True, methods=['post'])
     def assign_order(self, request, pk=None):
@@ -1529,29 +1600,25 @@ class POSTerminalViewSet(viewsets.ModelViewSet):
     serializer_class = POSTerminalSerializer
 
     def get_queryset(self):
-        if self.action in ['retrieve', 'update', 'partial_update', 'destroy'] or getattr(self, 'detail', False):
-            return POSTerminal.objects.all()
+        from apps.core.mixins import get_request_opco_id
+        opco_id = get_request_opco_id(self.request)
+        if not opco_id or opco_id == -1:
+            return POSTerminal.objects.none()
 
-        opco_id = self.request.query_params.get('opco')
-        if not opco_id or opco_id in ['null', 'undefined']:
-            return POSTerminal.objects.none()
-        try:
-            opco_id = int(opco_id)
-        except (ValueError, TypeError):
-            return POSTerminal.objects.none()
-            
         queryset = POSTerminal.objects.filter(opco_id=opco_id)
+        if self.action in ['retrieve', 'update', 'partial_update', 'destroy'] or getattr(self, 'detail', False):
+            return queryset
 
         if not queryset.exists():
             # Auto-create a default terminal matching company type (ERP-45)
             from apps.core.models import OpCo
             opco = OpCo.objects.filter(id=opco_id).first()
             if opco:
-                # ERP-45: Check industry & company name (NOT purchased_modules, which always contains 'restaurant_pos_module')
                 ind_l = (getattr(opco, 'industry', '') or '').lower()
                 name_l = (opco.name or '').lower()
                 combined = f"{ind_l} {name_l}"
-                is_restaurant = any(k in combined for k in ('restaurant', 'cafe', 'coffee', 'kitchen', 'f&b', 'fnb', 'food', 'bakery', 'مطعم', 'كافيه', 'مقهى', 'مخبز'))
+                is_retail = any(k in combined for k in ('retail', 'supermarket', 'grocery', 'store', 'shop', 'trading', 'تجارة', 'تجزئة', 'سوبرماركت'))
+                is_restaurant = (not is_retail) and any(k in combined for k in ('restaurant', 'cafe', 'coffee', 'kitchen', 'f&b', 'fnb', 'bakery', 'مطعم', 'كافيه', 'مقهى', 'مخبز'))
                 default_type = "RESTAURANT" if is_restaurant else "DIRECT"
                 POSTerminal.objects.create(
                     opco=opco,

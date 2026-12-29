@@ -304,14 +304,20 @@ class PurchaseOrder(models.Model):
         line_subtotals = sum((line.quantity * line.unit_price for line in lines), decimal.Decimal('0.00'))
         line_discounts = sum((line.discount_amount for line in lines), decimal.Decimal('0.00'))
         self.subtotal = line_subtotals
+        disc_rate = decimal.Decimal(str(self.discount_rate or 0))
         order_discount = decimal.Decimal('0.00')
-        if self.discount_rate and self.discount_rate > 0:
-            order_discount = (self.subtotal * (self.discount_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
+        if disc_rate > 0:
+            order_discount = (self.subtotal * (disc_rate / decimal.Decimal(100))).quantize(decimal.Decimal('0.01'))
         self.discount_amount = line_discounts + order_discount
         net = max(decimal.Decimal('0.00'), self.subtotal - self.discount_amount)
-        # Sum exact line taxes so PO totals always match line totals (even when items have custom tax rates)
-        self.tax_amount = sum((line.tax_amount for line in lines), decimal.Decimal('0.00'))
-        self.grand_total = net + self.tax_amount
+        # ERP-159: Calculate VAT AFTER order-level discount (scale line taxes proportionally by order discount factor)
+        raw_line_tax = sum((line.tax_amount for line in lines), decimal.Decimal('0.00'))
+        if disc_rate > 0 and self.subtotal > 0:
+            factor = max(decimal.Decimal('0.00'), decimal.Decimal('1.00') - (order_discount / self.subtotal))
+            self.tax_amount = (raw_line_tax * factor).quantize(decimal.Decimal('0.01'))
+        else:
+            self.tax_amount = raw_line_tax
+        self.grand_total = (net + self.tax_amount).quantize(decimal.Decimal('0.01'))
         self.save()
 
     def __str__(self):
@@ -428,9 +434,21 @@ class StockReceipt(models.Model):
     def save(self, *args, **kwargs):
         if not self.receipt_number:
             year = datetime.date.today().year
-            last_receipt = StockReceipt.objects.filter(receipt_number__contains=f'GRN-{year}').order_by('id').last()
-            new_no = (int(last_receipt.receipt_number.split('-')[-1]) + 1) if last_receipt else 1
-            self.receipt_number = f"GRN-{year}-{new_no:04d}"
+            last_receipt = StockReceipt.objects.filter(receipt_number__startswith=f'GRN-{year}-').order_by('id').last()
+            try:
+                new_no = (int(last_receipt.receipt_number.split('-')[-1]) + 1) if last_receipt else 1
+            except (ValueError, IndexError):
+                new_no = StockReceipt.objects.filter(receipt_number__startswith=f'GRN-{year}-').count() + 1
+            from apps.accounting.models import GLEntry
+            candidate = f"GRN-{year}-{new_no:04d}"
+            # ERP-150: Never reuse a receipt number that exists in StockReceipt or GLEntry
+            while (
+                StockReceipt.objects.filter(receipt_number=candidate).exclude(pk=self.pk).exists()
+                or GLEntry.objects.filter(opco_id=self.opco_id, voucher_no=candidate).exists()
+            ):
+                new_no += 1
+                candidate = f"GRN-{year}-{new_no:04d}"
+            self.receipt_number = candidate
         super().save(*args, **kwargs)
 
     def __str__(self):

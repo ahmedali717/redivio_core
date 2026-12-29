@@ -785,32 +785,60 @@ class StockMoveViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
         # 🚚 2. Process Material Outbound (Delivery)
         elif move_type == 'OUT':
+            from django.db.models import Sum
             for item in items:
                 qty = Decimal(str(item.get('quantity', 0)))
                 sales_price = Decimal(str(item.get('sales_price', 0)))
                 coll_method = data.get('payment_method', 'CASH')
-                if qty <= 0: continue
+                if qty <= 0:
+                    return Response({"error": "Outbound quantity must be greater than zero."}, status=400)
                 material_id = item.get('material_id')
-                
-                # Auto-resolve Bin
+
+                # ERP-158: Enforce strict stock availability check on outbound direct moves
                 bin_id = item.get('bin_id')
                 source_bin = None
-                if bin_id: source_bin = StorageBin.objects.get(id=bin_id)
+                if bin_id:
+                    source_bin = StorageBin.objects.filter(id=bin_id, plant__opco_id=opco_id).first()
+                    if not source_bin:
+                        return Response({"error": "Invalid storage bin for this company."}, status=400)
+                    avail_qty = StockQuant.objects.filter(opco_id=opco_id, material_id=material_id, storage_bin=source_bin).aggregate(t=Sum('quantity'))['t'] or Decimal('0')
                 else:
+                    avail_qty = StockQuant.objects.filter(opco_id=opco_id, material_id=material_id).aggregate(t=Sum('quantity'))['t'] or Decimal('0')
                     best_quant = StockQuant.objects.filter(opco_id=opco_id, material_id=material_id, quantity__gte=qty).order_by('-quantity').first()
                     source_bin = best_quant.storage_bin if best_quant else StorageBin.objects.filter(plant__opco_id=opco_id).first()
-                if not source_bin: return Response({"error": "No storage bin configured"}, status=400)
+                if not source_bin:
+                    return Response({"error": "No storage bin configured"}, status=400)
+                if qty > avail_qty:
+                    return Response(
+                        {"error": f"Insufficient stock: available {avail_qty}, requested {qty}."},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
 
-                # Allow negative stock for manual moves to avoid blocking user setup
-                # quant.save() is handled by model.save()
                 move = StockMove.objects.create(
                     opco_id=opco_id, material_id=material_id, quantity=qty, sales_price=sales_price,
                     payment_method=coll_method, move_type='OUT', source_bin=source_bin,
                     customer=resolved_customer, # Set Foreign Key!
                     vendor_name=manual_contact_name, # Set Display Name
-                    tax_rate=Decimal(str(data.get('tax_rate', 15))),
+                    tax_rate=Decimal(str(data.get('tax_rate', 14))),
                     reference=f"SO {so_id}" if so_id else reference_text
                 )
+                # ERP-127: Post GL entry for direct outbound stock move (Dr COGS / Cr Stock in Hand)
+                try:
+                    import datetime
+                    from apps.accounting.models import Account, GLEntry
+                    unit_cost = Decimal(str(getattr(move.material, 'standard_price', 0) or 0))
+                    val = (qty * unit_cost).quantize(Decimal('0.01'))
+                    if val > 0:
+                        inv_acc = Account.objects.filter(opco_id=opco_id, account_number='1151', is_group=False).first() or Account.objects.filter(opco_id=opco_id, account_type='STOCK', is_group=False).first()
+                        cogs_acc = Account.objects.filter(opco_id=opco_id, account_number='5110', is_group=False).first() or Account.objects.filter(opco_id=opco_id, account_type='COST_OF_GOODS_SOLD', is_group=False).first()
+                        if inv_acc and cogs_acc:
+                            vno = f"SM-{move.id}"
+                            GLEntry.objects.create(opco_id=opco_id, posting_date=datetime.date.today(), account=cogs_acc, debit=val, credit=Decimal('0'), voucher_type='StockMove', voucher_no=vno, remarks=f"Direct Stock Out: {move.reference or vno}")
+                            GLEntry.objects.create(opco_id=opco_id, posting_date=datetime.date.today(), account=inv_acc, debit=Decimal('0'), credit=val, voucher_type='StockMove', voucher_no=vno, remarks=f"Direct Stock Out: {move.reference or vno}")
+                            cogs_acc.recalculate_balance()
+                            inv_acc.recalculate_balance()
+                except Exception:
+                    pass
 
         return Response({"status": "success"}, status=status.HTTP_201_CREATED)
 
@@ -884,7 +912,7 @@ def get_purchase_order_details(request, po_id):
     except Exception as e:
         return Response({'error': str(e)}, status=500)
 
-class StockReceiptViewSet(viewsets.ModelViewSet):
+class StockReceiptViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     """ هذا الـ ViewSet قديم وسيتم استبداله مستقبلاً بـ StockMoveViewSet لكنه ضروري للتوافق حالياً """
     queryset = StockMove.objects.all()
     serializer_class = StockMoveSerializer

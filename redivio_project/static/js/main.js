@@ -3123,6 +3123,13 @@ createApp({
             if (newTab === 'purchase_invoices') this.fetchPurchaseInvoices();
             if (newTab === 'payment_entries') this.fetchPaymentEntries();
             if (newTab === 'chart_of_accounts') this.fetchAccounts();
+            // ERP-162: Auto-load AR Aging, ETA E-Invoice, and Bank Reconciliation on tab switch
+            if (newTab === 'ar_aging' && typeof this.fetchARAging === 'function') this.fetchARAging();
+            if (newTab === 'eta_einvoice' && typeof this.fetchETAConfig === 'function') {
+                this.fetchETAConfig();
+                if (typeof this.fetchSalesInvoices === 'function') this.fetchSalesInvoices();
+            }
+            if (newTab === 'bank_reconciliation' && typeof this.fetchBankReconciliation === 'function') this.fetchBankReconciliation();
         },
         activeReportTab(newTab) {
             try { if (newTab) localStorage.setItem('redivio_report_tab', newTab); } catch(e) {}
@@ -3136,6 +3143,13 @@ createApp({
         },
         posTab(newTab) {
             try { if (newTab) { localStorage.setItem('redivio_pos_tab', newTab); this.syncHashUrl(); } } catch(e) {}
+            // ERP-162: Auto-load POS shifts & orders history when opening Orders History tab
+            if (newTab === 'orders' && typeof this.fetchSessionsHistory === 'function') {
+                this.fetchSessionsHistory();
+            }
+            if (newTab === 'kitchen' && typeof this.fetchKDSOrders === 'function') {
+                this.fetchKDSOrders();
+            }
         },
         ecommerceTab(newTab) {
             try { if (newTab) { localStorage.setItem('redivio_ecommerce_tab', newTab); this.syncHashUrl(); } } catch(e) {}
@@ -6642,6 +6656,10 @@ createApp({
                     }
                     if (forceAll || v === 'accounting_module') {
                         tasks.push(this.fetchAccountingData(), this.fetchSalesInvoices(), this.fetchPurchaseInvoices(), this.fetchCustomers(), this.fetchVendors());
+                        // ERP-162: Also load active Finance sub-tab data immediately on page reload
+                        if (this.accountingTab === 'ar_aging' && typeof this.fetchARAging === 'function') tasks.push(this.fetchARAging());
+                        if (this.accountingTab === 'eta_einvoice' && typeof this.fetchETAConfig === 'function') tasks.push(this.fetchETAConfig());
+                        if (this.accountingTab === 'bank_reconciliation' && typeof this.fetchBankReconciliation === 'function') tasks.push(this.fetchBankReconciliation());
                     }
                     if (forceAll || v === 'contracting_module') {
                         tasks.push(this.fetchProjects(), this.fetchContractingData());
@@ -6649,6 +6667,8 @@ createApp({
                     if (forceAll || v === 'restaurant_pos_module') {
                         tasks.push(this.fetchPOSTerminals(), this.fetchCompanyUsers(), this.fetchFloorsAndTables(), this.fetchPOSDashboard(), this.fetchSaleGroups());
                         if (typeof this.fetchOrdersHistory === 'function') tasks.push(this.fetchOrdersHistory());
+                        // ERP-162: Always load POS shifts history on POS reload so Orders History never opens empty
+                        if (typeof this.fetchSessionsHistory === 'function') tasks.push(this.fetchSessionsHistory());
                     }
                     if (forceAll || v === 'users') {
                         tasks.push(this.fetchCompanyUsers());

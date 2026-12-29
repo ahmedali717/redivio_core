@@ -111,6 +111,7 @@ class ContractAbstractSerializer(serializers.ModelSerializer):
     project_code = serializers.ReadOnlyField(source='project.code')
     contract_title = serializers.ReadOnlyField(source='contract.title')
     contract_number = serializers.ReadOnlyField(source='contract.contract_number')
+    date = serializers.DateField(required=True)
 
     class Meta:
         model = ContractAbstract

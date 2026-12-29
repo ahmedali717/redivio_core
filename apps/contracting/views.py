@@ -20,13 +20,18 @@ from .serializers import (
 )
 
 
+from apps.core.mixins import get_request_opco_id
+
+
 class BaseOpCoViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
         qs = super().get_queryset()
-        opco_id = self.request.query_params.get('opco') or self.request.headers.get('X-Opco-Id')
-        if opco_id and hasattr(self.model, 'opco'):
+        opco_id = get_request_opco_id(self.request)
+        if hasattr(self.model, 'opco'):
+            if not opco_id or opco_id == -1:
+                return qs.none()
             return qs.filter(opco_id=opco_id)
         return qs
 

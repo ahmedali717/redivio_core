@@ -171,15 +171,24 @@ class StockDeliverySerializer(serializers.ModelSerializer):
             try:
                 import datetime
                 from apps.accounting.models import Account, GLEntry
-                if not GLEntry.objects.filter(opco=delivery.opco, voucher_type='StockDelivery', voucher_no=delivery.delivery_number).exists():
+                if not GLEntry.objects.filter(opco=delivery.opco, voucher_type='StockDelivery', voucher_no=delivery.delivery_number, is_cancelled=False).exists():
                     cogs_acc = Account.objects.filter(opco=delivery.opco, account_number='5110', is_group=False).first() or Account.objects.filter(opco=delivery.opco, account_type='COST_OF_GOODS_SOLD', is_group=False).first()
                     inv_acc = Account.objects.filter(opco=delivery.opco, account_number='1151', is_group=False).first() or Account.objects.filter(opco=delivery.opco, account_type='STOCK', is_group=False).first()
                     if cogs_acc and inv_acc:
                         posting_date = datetime.date.today()
                         GLEntry.objects.create(opco=delivery.opco, posting_date=posting_date, account=cogs_acc, debit=total_cogs, credit=decimal.Decimal('0'), voucher_type='StockDelivery', voucher_no=delivery.delivery_number, remarks=f"COGS for Delivery {delivery.delivery_number}")
                         GLEntry.objects.create(opco=delivery.opco, posting_date=posting_date, account=inv_acc, debit=decimal.Decimal('0'), credit=total_cogs, voucher_type='StockDelivery', voucher_no=delivery.delivery_number, remarks=f"Inventory Deduction for Delivery {delivery.delivery_number}")
+                        cogs_acc.recalculate_balance()
+                        inv_acc.recalculate_balance()
             except Exception:
                 pass
+        # ERP-165: Deduct FEFO batch lots on sales delivery when batches exist for delivered materials
+        try:
+            from apps.wms.batch_views import deduct_material_batches_fefo
+            for it in items_data:
+                deduct_material_batches_fefo(delivery.opco, it['material'], it.get('quantity'), reference=f"DELIVERY:{delivery.delivery_number}")
+        except Exception:
+            pass
         return delivery
 
 class SalesInvoiceSerializer(serializers.ModelSerializer):
@@ -230,19 +239,28 @@ class SalesOrderSerializer(serializers.ModelSerializer):
         return obj.invoices.count()
 
     def validate(self, attrs):
-        # ERP-128: Cannot create a new SO directly as SHIPPED/DELIVERED without a delivery
-        if self.instance is None and attrs.get('status') in ['SHIPPED', 'DELIVERED']:
-            raise serializers.ValidationError({'status': 'A new Sales Order cannot be created as SHIPPED without a stock delivery.'})
-        # ERP-145: Cannot cancel a Sales Order that has already been delivered/shipped
-        if self.instance is not None and attrs.get('status') in ['CANCELLED', 'cancelled']:
+        # ERP-128 & ERP-168: Cannot create or directly set an SO to SHIPPED/DELIVERED without an actual delivery
+        req_status = attrs.get('status')
+        if req_status in ['SHIPPED', 'DELIVERED']:
+            if self.instance is None:
+                raise serializers.ValidationError({'status': 'A new Sales Order cannot be created as SHIPPED without a stock delivery.'})
+            if self.instance.status not in ['SHIPPED', 'DELIVERED'] and not self.instance.deliveries.exists() and not self.instance.lines.filter(shipped_quantity__gt=0).exists():
+                raise serializers.ValidationError({'status': 'Cannot mark Sales Order as SHIPPED without recording a Stock Delivery.'})
+        # ERP-145 & ERP-168: Cannot cancel or revert a Sales Order that has already been delivered/shipped
+        if self.instance is not None and req_status in ['CANCELLED', 'cancelled', 'DRAFT', 'draft', 'CONFIRMED', 'confirmed']:
             if (
                 self.instance.status in ['SHIPPED', 'DELIVERED']
                 or self.instance.deliveries.exists()
                 or self.instance.lines.filter(shipped_quantity__gt=0).exists()
             ):
-                raise serializers.ValidationError({
-                    'status': f"Cannot cancel Sales Order {self.instance.so_number} because it has already been delivered. Create a Sales Return instead."
-                })
+                if req_status in ['CANCELLED', 'cancelled']:
+                    raise serializers.ValidationError({
+                        'status': f"Cannot cancel Sales Order {self.instance.so_number} because it has already been delivered. Create a Sales Return instead."
+                    })
+                if self.instance.status in ['SHIPPED', 'DELIVERED'] and req_status in ['DRAFT', 'draft']:
+                    raise serializers.ValidationError({
+                        'status': f"Cannot revert delivered Sales Order {self.instance.so_number} back to DRAFT."
+                    })
         return attrs
 
     def create(self, validated_data):

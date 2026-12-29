@@ -358,8 +358,26 @@ class PurchaseInvoice(models.Model):
         """توليد قيود الأستاذ العام وتحديث رصيد المورد"""
         with transaction.atomic():
             # البحث عن حساب الموردين والضريبة والمشتريات التلقائية إذا لم تحدد
-            creditor_acc = self.credit_to_account or Account.objects.filter(opco=self.opco, account_type='PAYABLE').first()
-            expense_acc = self.expense_account or Account.objects.filter(opco=self.opco, account_type__in=['STOCK', 'EXPENSE_ACCOUNT', 'COST_OF_GOODS_SOLD']).first()
+            creditor_acc = self.credit_to_account or Account.objects.filter(opco=self.opco, account_type='PAYABLE', is_group=False).exclude(account_number='2131').first() or Account.objects.filter(opco=self.opco, account_type='PAYABLE').first()
+            # ERP-151: If this bill is for a received PO, debit 2131 (Stock Received Not Billed / GRNI) so Stock (1151) is NOT counted twice!
+            is_received_po = bool(
+                self.purchase_order_id and (
+                    self.purchase_order.receipts.exists()
+                    or self.purchase_order.status in ('PARTIAL_RECEIVED', 'RECEIVED')
+                )
+            )
+            if self.expense_account:
+                expense_acc = self.expense_account
+            elif is_received_po:
+                expense_acc = Account.objects.filter(opco=self.opco, account_number='2131', is_group=False).first()
+                if not expense_acc:
+                    expense_acc, _ = Account.objects.get_or_create(
+                        opco=self.opco,
+                        account_number='2131',
+                        defaults={'account_name': 'Stock Received Not Billed (GRNI)', 'root_type': 'LIABILITY', 'account_type': 'PAYABLE', 'is_group': False}
+                    )
+            else:
+                expense_acc = Account.objects.filter(opco=self.opco, account_type__in=['STOCK', 'EXPENSE_ACCOUNT', 'COST_OF_GOODS_SOLD']).first()
             tax_acc = Account.objects.filter(opco=self.opco, account_type='TAX').first()
 
             if creditor_acc and expense_acc:

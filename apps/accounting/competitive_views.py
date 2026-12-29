@@ -37,11 +37,22 @@ class ARAgingViewSet(viewsets.ViewSet):
         except ValueError:
             as_of = datetime.date.today()
 
-        qs = SalesInvoice.objects.select_related('customer', 'sales_order').exclude(
-            status__in=['PAID', 'paid', 'CANCELLED', 'cancelled']
+        if not opco_id or opco_id == -1:
+            return Response({
+                'as_of': as_of.isoformat(),
+                'summary': {'current': 0.0, 'days_1_30': 0.0, 'days_31_60': 0.0, 'days_61_90': 0.0, 'days_90_plus': 0.0, 'total_due': 0.0, 'invoice_count': 0, 'customer_count': 0},
+                'customers': [],
+                'invoices': [],
+            })
+
+        qs = SalesInvoice.objects.select_related('customer', 'sales_order').filter(opco_id=opco_id).exclude(
+            status__in=['PAID', 'paid', 'CANCELLED', 'cancelled', 'DRAFT', 'draft']
         )
-        if opco_id:
-            qs = qs.filter(opco_id=opco_id)
+
+        # ERP-161: Only count POSTED invoices as AR owed (exclude unposted/draft invoices)
+        posted_vnos = set(
+            GLEntry.objects.filter(opco_id=opco_id, is_cancelled=False).values_list('voucher_no', flat=True)
+        )
 
         totals = {
             'current': decimal.Decimal('0.00'),
@@ -55,6 +66,9 @@ class ARAgingViewSet(viewsets.ViewSet):
         invoices_out = []
 
         for inv in qs.order_by('due_date', 'date'):
+            is_posted = bool((inv.extra_data or {}).get('is_posted')) or (inv.invoice_number in posted_vnos)
+            if not is_posted:
+                continue
             total_amt = decimal.Decimal(str(inv.total_amount or 0))
             paid_amt = decimal.Decimal(str(inv.paid_amount or 0))
             due_amt = max(decimal.Decimal('0.00'), total_amt - paid_amt)
@@ -298,6 +312,11 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
         warnings = []
         if len(tax_reg_no) != 9 or not tax_reg_no.isdigit():
             warnings.append('Issuer Tax Registration Number (9 digits) must be configured in ETA Settings before live submission.')
+        # ERP-166: Warn when a business customer has no valid 9-digit tax registration number
+        cust_type_raw = str(getattr(cust, 'customer_type', '') or '').upper() if cust else ''
+        is_business_customer = cust_type_raw in ('COMPANY', 'BUSINESS', 'CORPORATE', 'B2B')
+        if is_business_customer and (len(cust_tax_id) != 9 or not cust_tax_id.isdigit()):
+            warnings.append(f'Business customer "{getattr(cust, "name", "")}" is missing a valid 9-digit Tax Registration Number.')
         if receiver_type == 'P' and total_amount >= decimal.Decimal('25000'):
             warnings.append('Invoices >= 25,000 EGP to individuals require a National ID or Business Tax ID per ETA rules.')
 
@@ -327,7 +346,8 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
         acc = cls._get_eta_storage_account(opco)
         extra = acc.extra_data if isinstance(acc.extra_data, dict) else {}
         cfg = dict(extra.get('eta_config') or {})
-        if not cfg.get('tax_reg_no') and getattr(opco, 'tax_id', None):
+        # ERP-166: Only fallback to opco.tax_id if tax_reg_no key was never explicitly saved/cleared
+        if 'tax_reg_no' not in cfg and getattr(opco, 'tax_id', None):
             cfg['tax_reg_no'] = str(opco.tax_id).strip()
         return cfg
 
@@ -338,8 +358,9 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
         extra['eta_config'] = cfg
         acc.extra_data = extra
         acc.save(update_fields=['extra_data'])
-        if cfg.get('tax_reg_no') and hasattr(opco, 'tax_id'):
-            opco.tax_id = cfg['tax_reg_no']
+        # ERP-166: Always sync opco.tax_id including clearing it when tax_reg_no is cleared to ''
+        if 'tax_reg_no' in cfg and hasattr(opco, 'tax_id'):
+            opco.tax_id = cfg['tax_reg_no'] or ''
             opco.save(update_fields=['tax_id'])
 
     @action(detail=False, methods=['get', 'post'], url_path='config')
@@ -350,7 +371,16 @@ class ETAEInvoiceViewSet(viewsets.ViewSet):
         cfg = self._load_eta_config(opco)
 
         if request.method == 'POST':
-            for key in ('environment', 'tax_reg_no', 'activity_code', 'branch_id', 'client_id', 'governate', 'city', 'street', 'building_no'):
+            # ERP-166: Validate Egyptian Tax Registration Number (empty to clear, or exactly 9 digits)
+            if 'tax_reg_no' in request.data:
+                raw_tax = str(request.data.get('tax_reg_no') or '').replace('-', '').strip()
+                if raw_tax and (not raw_tax.isdigit() or len(raw_tax) != 9):
+                    return Response(
+                        {'error': 'Tax Registration Number must be exactly 9 digits (e.g. 123456789), or left blank to clear.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                cfg['tax_reg_no'] = raw_tax
+            for key in ('environment', 'activity_code', 'branch_id', 'client_id', 'governate', 'city', 'street', 'building_no'):
                 if key in request.data:
                     cfg[key] = str(request.data.get(key) or '').strip()
             if request.data.get('client_secret'):
@@ -613,6 +643,27 @@ class BankReconciliationViewSet(viewsets.ViewSet):
             text = raw.decode('windows-1256', errors='ignore')
 
         reader = csv.DictReader(io.StringIO(text))
+        # ERP-169: Validate that uploaded file is an actual bank statement CSV with required columns
+        headers_lower = {str(h).strip().lower() for h in (reader.fieldnames or []) if h}
+        has_date_col = bool(headers_lower & {'date', 'posting_date', 'transaction date', 'التاريخ'})
+        has_amt_col = bool(headers_lower & {'amount', 'deposit', 'credit', 'withdrawal', 'debit', 'المبلغ', 'إيداع', 'سحب'})
+        if not headers_lower or not has_date_col or not has_amt_col:
+            return Response(
+                {'error': 'Invalid bank statement CSV. Expected columns for Date and Amount (or Deposit/Withdrawal).'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        def _parse_stmt_date(val):
+            s = str(val or '').strip()
+            if not s:
+                return None
+            for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d-%m-%Y', '%Y/%m/%d'):
+                try:
+                    return datetime.datetime.strptime(s[:10], fmt).date()
+                except ValueError:
+                    continue
+            return None
+
         extra = dict(acc.extra_data or {}) if isinstance(acc.extra_data, dict) else {}
         rec_set = set(int(x) for x in (extra.get('reconciled_gl_ids') or []) if str(x).isdigit())
         unmatched_gls = list(GLEntry.objects.filter(account=acc, is_cancelled=False).exclude(id__in=rec_set))
@@ -637,12 +688,16 @@ class BankReconciliationViewSet(viewsets.ViewSet):
             except Exception:
                 amt = decimal.Decimal('0.00')
 
+            stmt_date = _parse_stmt_date(date_val)
             matched_gl = None
             for g in unmatched_gls:
                 if g.id in used_gl_ids:
                     continue
                 g_net = decimal.Decimal(str(g.debit or 0)) - decimal.Decimal(str(g.credit or 0))
                 if abs(g_net - amt) <= decimal.Decimal('0.01'):
+                    # ERP-169: Enforce ±30 day date window so a 2020 line never matches a 2026 payment
+                    if stmt_date and g.posting_date and abs((stmt_date - g.posting_date).days) > 30:
+                        continue
                     matched_gl = g
                     used_gl_ids.add(g.id)
                     rec_set.add(g.id)
@@ -658,6 +713,9 @@ class BankReconciliationViewSet(viewsets.ViewSet):
                 'matched_voucher': matched_gl.voucher_no if matched_gl else None,
                 'matched_gl_id': matched_gl.id if matched_gl else None,
             })
+
+        if not statement_lines:
+            return Response({'error': 'Bank statement CSV contains no transaction rows.'}, status=status.HTTP_400_BAD_REQUEST)
 
         if matched_count > 0:
             extra['reconciled_gl_ids'] = sorted(rec_set)

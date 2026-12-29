@@ -296,7 +296,8 @@ export const posMethods = {
                 body: JSON.stringify({
                     payment_method: payResult.method,
                     discount_amount: discountAmt,
-                    net_total: netTotal
+                    net_total: netTotal,
+                    split_payments: payResult.splitPayments || null
                 })
             });
 
@@ -440,13 +441,17 @@ export const posMethods = {
                 position_y: table.position_y
             };
         } else {
+            // ERP-170: Auto-place new tables on a non-overlapping grid instead of stacking at (50, 50)
+            const idx = (this.posTables || []).length;
+            const col = idx % 5;
+            const row = Math.floor(idx / 5);
             this.tableForm = {
                 id: null,
                 number: '',
                 seats_limit: 4,
                 shape: 'square',
-                position_x: 50,
-                position_y: 50
+                position_x: 40 + (col * 150),
+                position_y: 40 + (row * 140)
             };
         }
         this.showTableModal = true;
@@ -1222,7 +1227,11 @@ export const posMethods = {
             const payRes = await fetch(`/api/pos/orders/${orderId}/process_payment/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
-                body: JSON.stringify({ payment_method: payResult.method, net_total: netTotal })
+                body: JSON.stringify({
+                    payment_method: payResult.method,
+                    net_total: netTotal,
+                    split_payments: payResult.splitPayments || null
+                })
             });
 
             if (payRes.ok) {
@@ -1317,6 +1326,7 @@ export const posMethods = {
             return;
         }
 
+        let createdOrderId = null;
         try {
             this.loading = true;
             const res = await fetch('/api/pos/orders/', {
@@ -1327,6 +1337,7 @@ export const posMethods = {
 
             if (res.ok) {
                 const order = await res.json();
+                createdOrderId = order.id;
 
                 // Link Dine-In order to table
                 if (this.posOrderType === 'DINE_IN' && this.posTableNumber) {
@@ -1388,18 +1399,19 @@ export const posMethods = {
             }
         } catch (e) {
             console.error("POS Checkout Error (queuing offline):", e);
-            this.queueOfflinePOSOrder(orderPayload, paymentPayload);
+            // ERP-157: Preserve createdOrderId if order was already saved before network drop so sync won't duplicate it
+            this.queueOfflinePOSOrder(orderPayload, paymentPayload, createdOrderId);
         } finally {
             this.loading = false;
         }
     },
 
-    queueOfflinePOSOrder(orderPayload, paymentPayload) {
+    queueOfflinePOSOrder(orderPayload, paymentPayload, createdOrderId = null) {
         try {
             const key = 'redivio_pos_offline_queue';
             const queue = JSON.parse(localStorage.getItem(key) || '[]');
             const localRef = `OFFLINE-${Date.now().toString().slice(-6)}`;
-            queue.push({ localRef, createdAt: new Date().toISOString(), orderPayload, paymentPayload });
+            queue.push({ localRef, createdOrderId, createdAt: new Date().toISOString(), orderPayload, paymentPayload });
             localStorage.setItem(key, JSON.stringify(queue));
             this.posOfflineQueueCount = queue.length;
             this.printReceipt({ order_ref: localRef, total_amount: orderPayload.total_amount, payment_method: paymentPayload.payment_method }, this.posCart);
@@ -1423,20 +1435,38 @@ export const posMethods = {
         if (!queue.length) { this.posOfflineQueueCount = 0; return; }
         const remaining = [];
         let synced = 0;
+        let lastError = '';
         for (const item of queue) {
             try {
-                const res = await fetch('/api/pos/orders/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
-                    body: JSON.stringify(item.orderPayload)
-                });
-                if (!res.ok) { remaining.push(item); continue; }
-                const order = await res.json();
-                await fetch(`/api/pos/orders/${order.id}/process_payment/`, {
+                let orderId = item.createdOrderId || null;
+                if (!orderId) {
+                    const res = await fetch('/api/pos/orders/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
+                        body: JSON.stringify(item.orderPayload)
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        lastError = this.formatApiError(err, 'Order sync failed');
+                        remaining.push({ ...item, lastError });
+                        continue;
+                    }
+                    const order = await res.json();
+                    orderId = order.id;
+                    item.createdOrderId = orderId;
+                }
+                const payRes = await fetch(`/api/pos/orders/${orderId}/process_payment/`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': this.getCookie('csrftoken') },
                     body: JSON.stringify(item.paymentPayload)
                 });
+                // ERP-157: Never silently drop an offline order whose payment was refused!
+                if (!payRes.ok) {
+                    const err = await payRes.json().catch(() => ({}));
+                    lastError = this.formatApiError(err, 'Payment refused during sync');
+                    remaining.push({ ...item, createdOrderId: orderId, lastError });
+                    continue;
+                }
                 synced++;
             } catch (e) {
                 remaining.push(item);
@@ -1450,6 +1480,14 @@ export const posMethods = {
                 'success'
             );
             this.refreshAllData();
+        }
+        if (remaining.length > 0 && lastError) {
+            this.showToast(
+                this.isArabic
+                    ? `تعذرت مزامنة ${remaining.length} طلب: ${lastError}`
+                    : `${remaining.length} offline order(s) could not be synced: ${lastError}`,
+                'error'
+            );
         }
     },
     printReceipt(order, cart) {
@@ -2365,7 +2403,7 @@ export const posMethods = {
             // دمج القائمتين مع تمييز النوع
             this.posOrdersHistory = [
                 ...orders.map(o => ({ ...o, is_order: true })),
-                ...trans.map(t => ({ ...t, is_transaction: true, order_ref: 'CASH-OUT', total_amount: t.amount, status: 'paid', customer_name: t.reason }))
+                ...trans.map(t => ({ ...t, is_transaction: true, order_ref: t.type === 'IN' ? 'CASH-IN' : 'CASH-OUT', total_amount: t.amount, status: 'paid', customer_name: t.reason }))
             ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
         } catch (e) {
@@ -2419,7 +2457,7 @@ export const posMethods = {
 
             this.posOrdersHistory = [
                 ...orders.map(o => ({ ...o, is_order: true })),
-                ...trans.map(t => ({ ...t, is_transaction: true, order_ref: 'CASH-OUT', total_amount: t.amount, status: 'paid', customer_name: t.reason }))
+                ...trans.map(t => ({ ...t, is_transaction: true, order_ref: t.type === 'IN' ? 'CASH-IN' : 'CASH-OUT', total_amount: t.amount, status: 'paid', customer_name: t.reason }))
             ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
         } catch (e) {
@@ -2556,7 +2594,7 @@ export const posMethods = {
             if (res.ok) {
                 this.posTerminals = await res.json();
                 
-                if (!this.selectedTerminalId && this.posTerminals.length > 0) {
+                if (this.posTerminals.length > 0 && (!this.selectedTerminalId || !this.posTerminals.some(t => t.id == this.selectedTerminalId))) {
                     this.selectedTerminalId = this.posTerminals[0].id;
                     localStorage.setItem('selected_terminal_id', this.selectedTerminalId);
                 }

@@ -468,12 +468,13 @@ class RedivioCriticalPathTests(TestCase):
         self.assertEqual(conv.status_code, 200)
         self.assertEqual(conv.data['status'], 'CONFIRMED')
 
-        # 2. AR Aging Report (45 days overdue lands in days_31_60)
+        # 2. AR Aging Report (45 days overdue lands in days_31_60; posted invoices only per ERP-161)
         inv = SalesInvoice.objects.create(
             opco=self.opco, customer=cust, sales_order=quote,
             date=datetime.date.today() - datetime.timedelta(days=45),
             due_date=datetime.date.today() - datetime.timedelta(days=45),
-            total_amount=Decimal('1140.00'), tax_amount=Decimal('140.00'), status='UNPAID'
+            total_amount=Decimal('1140.00'), tax_amount=Decimal('140.00'), status='UNPAID',
+            extra_data={'is_posted': True}
         )
         aging = self.client.get(f'/api/accounting/ar-aging/?opco={self.opco.id}').json()
         self.assertEqual(aging['summary']['days_31_60'], 1140.0)
@@ -541,6 +542,166 @@ class RedivioCriticalPathTests(TestCase):
         v_no = order.order_ref or f'POS-{order.id}'
         self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=v_no, account__account_number='1113', debit=Decimal('50.00')).exists())
         self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=v_no, account__account_number='1121', debit=Decimal('64.00')).exists())
+
+    def test_retest_29dec_critical_and_high_fixes(self):
+        """Regression test for 29 Dec Retest: ERP-148..169, ERP-120, ERP-121, ERP-123, ERP-131."""
+        import datetime
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.core.models import CompanyUser
+        from apps.procurement.models import Vendor, PurchaseOrder, PurchaseOrderLine, StockReceipt
+        from apps.sales.models import SalesInvoice
+        from apps.accounting.models import JournalEntry, JournalEntryLine
+        from apps.wms.models import Plant, StorageBin, StockQuant
+        from apps.restaurant_pos.models import POSTerminal, POSSession, POSOrder, POSOrderLine
+
+        # 1. ERP-148: Strict multi-tenant isolation when ?opco= is omitted or foreign ?opco= is passed
+        other_opco = OpCo.objects.create(name='Other Co', code='OTH', currency='EGP', plan='enterprise')
+        other_vendor = Vendor.objects.create(opco=other_opco, code='V-OTH', name='Other Vendor')
+        other_po = PurchaseOrder.objects.create(opco=other_opco, vendor=other_vendor, status='APPROVED')
+        StockReceipt.objects.create(opco=other_opco, po=other_po)
+
+        reg_user = User.objects.create_user('tenant_user', 'tu@redivio.local', 'StrongPass123!')
+        CompanyUser.objects.create(user=reg_user, company=self.opco, role='admin', is_active_session=True)
+        reg_client = APIClient()
+        reg_client.force_authenticate(user=reg_user)
+        # Omitting ?opco= must NOT return other_opco's receipts
+        grns_no_param = reg_client.get('/api/procurement/receipts/').json()
+        self.assertEqual(len(grns_no_param), 0)
+        # Passing foreign ?opco= must return empty list
+        grns_foreign = reg_client.get(f'/api/procurement/receipts/?opco={other_opco.id}').json()
+        self.assertEqual(len(grns_foreign), 0)
+
+        # 2. ERP-149 & ERP-168: Block deleting delivered SO and block direct status jump to SHIPPED
+        cust = Customer.objects.create(opco=self.opco, code='C-29', name='Beta Co', currency='EGP')
+        mat = Material.objects.create(opco=self.opco, sku='SKU-29', name='Steel Rod', base_uom='PCS', standard_price=Decimal('50.00'), sales_price=Decimal('100.00'), tax_rate=Decimal('14.00'))
+        so = SalesOrder.objects.create(opco=self.opco, customer=cust, status='DRAFT')
+        SalesOrderLine.objects.create(so=so, material=mat, quantity=Decimal('2'), unit_price=Decimal('100.00'), tax_rate=Decimal('14.00'))
+        # Direct PATCH from DRAFT -> SHIPPED without delivery must fail (ERP-168)
+        bad_ship = self.client.patch(f'/api/sales-orders/{so.id}/?opco={self.opco.id}', {'status': 'SHIPPED'}, format='json')
+        self.assertEqual(bad_ship.status_code, 400)
+        # Delivered SO cannot be deleted (ERP-149)
+        SalesOrder.objects.filter(id=so.id).update(status='SHIPPED')
+        del_so = self.client.delete(f'/api/sales-orders/{so.id}/?opco={self.opco.id}')
+        self.assertEqual(del_so.status_code, 400)
+
+        # 3. ERP-159: Order-level discount reduces VAT base on PO (500 - 50 = 450 * 1.14 = 513.00)
+        vendor = Vendor.objects.create(opco=self.opco, code='V-29', name='Steel Supplier')
+        po = PurchaseOrder.objects.create(opco=self.opco, vendor=vendor, status='DRAFT', discount_rate=Decimal('10.00'))
+        PurchaseOrderLine.objects.create(po=po, material=mat, quantity=Decimal('10'), unit_price=Decimal('50.00'), tax_rate=Decimal('14.00'))
+        po.calculate_totals()
+        self.assertEqual(po.tax_amount, Decimal('63.00'))
+        self.assertEqual(po.grand_total, Decimal('513.00'))
+
+        # 4. ERP-153 & ERP-152: Bill on DRAFT PO rejected; partial billing on APPROVED/RECEIVED PO allowed up to grand_total
+        Account.objects.get_or_create(opco=self.opco, account_number='2111', defaults={'account_name': 'Accounts Payable', 'root_type': 'LIABILITY', 'account_type': 'PAYABLE', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='1151', defaults={'account_name': 'Stock in Hand', 'root_type': 'ASSET', 'account_type': 'STOCK', 'is_group': False})
+        draft_bill = self.client.post(f'/api/accounting/purchase-invoices/?opco={self.opco.id}', {
+            'opco': self.opco.id, 'vendor': vendor.id, 'purchase_order': po.id,
+            'posting_date': datetime.date.today().isoformat(), 'due_date': datetime.date.today().isoformat(),
+            'subtotal': '450.00', 'discount_amount': '0.00', 'tax_amount': '63.00', 'grand_total': '513.00'
+        }, format='json')
+        self.assertEqual(draft_bill.status_code, 400)
+        po.status = 'PARTIAL_RECEIVED'
+        po.save()
+        # Two partial bills totaling 513.00 must both succeed (ERP-152)
+        b1 = self.client.post(f'/api/accounting/purchase-invoices/?opco={self.opco.id}', {
+            'opco': self.opco.id, 'vendor': vendor.id, 'purchase_order': po.id,
+            'posting_date': datetime.date.today().isoformat(), 'due_date': datetime.date.today().isoformat(),
+            'subtotal': '200.00', 'discount_amount': '0.00', 'tax_amount': '28.00', 'grand_total': '228.00'
+        }, format='json')
+        self.assertEqual(b1.status_code, 201)
+        b2 = self.client.post(f'/api/accounting/purchase-invoices/?opco={self.opco.id}', {
+            'opco': self.opco.id, 'vendor': vendor.id, 'purchase_order': po.id,
+            'posting_date': datetime.date.today().isoformat(), 'due_date': datetime.date.today().isoformat(),
+            'subtotal': '250.00', 'discount_amount': '0.00', 'tax_amount': '35.00', 'grand_total': '285.00'
+        }, format='json')
+        self.assertEqual(b2.status_code, 201)
+        # ERP-151: Bill on received PO must debit 2131 (GRNI), NOT double-debit 1151 (Stock)
+        self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=b1.data['invoice_number'], account__account_number='2131', debit=Decimal('200.00')).exists())
+        self.assertFalse(GLEntry.objects.filter(opco=self.opco, voucher_no=b1.data['invoice_number'], account__account_number='1151').exists())
+        # ERP-120: Received PO cannot be set to CANCELLED
+        cancel_po = self.client.patch(f'/api/procurement/purchase-orders/{po.id}/?opco={self.opco.id}', {'status': 'CANCELLED'}, format='json')
+        self.assertEqual(cancel_po.status_code, 400)
+
+        # 5. ERP-156 & ERP-154: Split payment server validation + expected shift cash
+        Account.objects.get_or_create(opco=self.opco, account_number='1113', defaults={'account_name': 'POS Till', 'root_type': 'ASSET', 'account_type': 'CASH', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='1121', defaults={'account_name': 'Main Bank', 'root_type': 'ASSET', 'account_type': 'BANK', 'is_group': False})
+        Account.objects.get_or_create(opco=self.opco, account_number='4130', defaults={'account_name': 'POS Sales', 'root_type': 'INCOME', 'account_type': 'INCOME', 'is_group': False})
+        term = POSTerminal.objects.create(opco=self.opco, name='T-29', code='T29', terminal_type='DIRECT')
+        sess = POSSession.objects.create(opco=self.opco, terminal=term, cashier_name=self.user.username, opening_balance=Decimal('100.00'), is_closed=False)
+        pos_ord = POSOrder.objects.create(opco=self.opco, session=sess, order_type='TAKEAWAY', total_amount=Decimal('114.00'), payment_method='split', status='draft')
+        POSOrderLine.objects.create(order=pos_ord, material=mat, qty=1, unit_price=Decimal('100.00'), subtotal=Decimal('100.00'))
+        # 10 + 10 for 114 must be rejected (ERP-156)
+        bad_split = self.client.post(f'/api/pos/orders/{pos_ord.id}/process_payment/', {
+            'payment_method': 'split',
+            'split_payments': [{'method': 'cash', 'amount': 10}, {'method': 'instapay', 'amount': 10}]
+        }, format='json')
+        self.assertEqual(bad_split.status_code, 400)
+        # Valid 30 cash + 84 card must succeed and add 30 to expected shift cash (100 + 30 = 130) (ERP-154)
+        ok_split = self.client.post(f'/api/pos/orders/{pos_ord.id}/process_payment/', {
+            'payment_method': 'split',
+            'split_payments': [{'method': 'cash', 'amount': 30}, {'method': 'instapay', 'amount': 84}]
+        }, format='json')
+        self.assertEqual(ok_split.status_code, 200)
+        prev = self.client.get(f'/api/pos/orders/session_preview/?opco={self.opco.id}&terminal={term.id}').json()
+        self.assertEqual(prev['expected_cash'], 130.0)
+
+        # 6. ERP-158: Outbound direct stock move > available blocked
+        plant = Plant.objects.create(opco=self.opco, code='P29', name='WH 29')
+        sbin = StorageBin.objects.create(plant=plant, code='BIN-29')
+        StockQuant.objects.create(opco=self.opco, material=mat, storage_bin=sbin, quantity=Decimal('5'))
+        bad_out = self.client.post(f'/api/wms/moves/?opco={self.opco.id}', {
+            'opco': self.opco.id, 'move_type': 'OUT',
+            'items': [{'material_id': mat.id, 'quantity': 999, 'bin_id': sbin.id}]
+        }, format='json')
+        self.assertEqual(bad_out.status_code, 400)
+
+        # 7. ERP-161: Unposted SalesInvoice excluded from AR Aging and cannot be paid
+        unposted_inv = SalesInvoice.objects.create(
+            opco=self.opco, customer=cust, date=datetime.date.today(), due_date=datetime.date.today(),
+            total_amount=Decimal('500.00'), status='UNPAID', extra_data={}
+        )
+        aging = self.client.get(f'/api/accounting/ar-aging/?opco={self.opco.id}').json()
+        self.assertEqual(aging['summary']['total_due'], 0.0)
+        cash_acc = Account.objects.get(opco=self.opco, account_number='1111')
+        ar_acc, _ = Account.objects.get_or_create(opco=self.opco, account_number='1131', defaults={'account_name': 'AR', 'root_type': 'ASSET', 'account_type': 'RECEIVABLE', 'is_group': False})
+        bad_pay = self.client.post(f'/api/accounting/payment-entries/?opco={self.opco.id}', {
+            'opco': self.opco.id, 'payment_type': 'RECEIVE', 'party_type': 'CUSTOMER', 'party_id': cust.id, 'party_name': cust.name,
+            'sales_invoice': unposted_inv.id, 'paid_from_account': ar_acc.id, 'paid_to_account': cash_acc.id,
+            'paid_amount': '500.00', 'posting_date': datetime.date.today().isoformat()
+        }, format='json')
+        self.assertEqual(bad_pay.status_code, 400)
+
+        # 8. ERP-166: ETA tax number validation & clearing
+        bad_eta = self.client.post(f'/api/accounting/eta/config/?opco={self.opco.id}', {'tax_reg_no': 'abc'}, format='json')
+        self.assertEqual(bad_eta.status_code, 400)
+        set_eta = self.client.post(f'/api/accounting/eta/config/?opco={self.opco.id}', {'tax_reg_no': '123456789'}, format='json')
+        self.assertEqual(set_eta.status_code, 200)
+        clr_eta = self.client.post(f'/api/accounting/eta/config/?opco={self.opco.id}', {'tax_reg_no': ''}, format='json')
+        self.assertEqual(clr_eta.status_code, 200)
+        self.assertEqual(clr_eta.data['tax_reg_no'], '')
+
+        # 9. ERP-168: Unbalanced Journal Entry status cannot be forced to SUBMITTED via PATCH
+        je = JournalEntry.objects.create(opco=self.opco, posting_date=datetime.date.today(), status='DRAFT')
+        JournalEntryLine.objects.create(journal_entry=je, account=cash_acc, debit=Decimal('100.00'), credit=Decimal('0.00'))
+        self.client.patch(f'/api/accounting/journal-entries/{je.id}/?opco={self.opco.id}', {'status': 'SUBMITTED'}, format='json')
+        je.refresh_from_db()
+        self.assertEqual(je.status, 'DRAFT')
+
+        # 10. ERP-169: Bank CSV rejects non-statement file and enforces ±30d date window
+        bad_csv = SimpleUploadedFile('not_stmt.csv', b'foo,bar\n1,2\n', content_type='text/csv')
+        res_bad_csv = self.client.post(f'/api/accounting/bank-reconciliation/import-csv/?opco={self.opco.id}', {
+            'account_id': cash_acc.id, 'file': bad_csv
+        })
+        self.assertEqual(res_bad_csv.status_code, 400)
+        GLEntry.objects.create(opco=self.opco, posting_date=datetime.date.today(), account=cash_acc, debit=Decimal('777.00'), credit=Decimal('0.00'), voucher_type='Payment Entry', voucher_no='BANK-2026')
+        old_csv = SimpleUploadedFile('stmt.csv', b'Date,Description,Amount\n2020-01-01,Old tx,777.00\n', content_type='text/csv')
+        res_old_csv = self.client.post(f'/api/accounting/bank-reconciliation/import-csv/?opco={self.opco.id}', {
+            'account_id': cash_acc.id, 'file': old_csv
+        })
+        self.assertEqual(res_old_csv.status_code, 200)
+        self.assertEqual(res_old_csv.data['matched_count'], 0)
+
 
 
 

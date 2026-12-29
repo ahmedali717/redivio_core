@@ -19,44 +19,7 @@ from .serializers import (
 )
 
 from apps.wms.models import StorageBin
-
-
-class OpcoAwareMixin:
-    """
-    ربط وتصفية السجلات للشركة النشطة فقط
-    """
-    def _get_opco_id(self):
-        opco_id = (
-            self.request.query_params.get('opco') or 
-            self.request.query_params.get('opco_id') or
-            (self.request.data.get('opco') if hasattr(self.request, 'data') and isinstance(self.request.data, dict) else None) or 
-            (self.request.data.get('opco_id') if hasattr(self.request, 'data') and isinstance(self.request.data, dict) else None) or
-            (self.request.tenant.id if hasattr(self.request, 'tenant') and self.request.tenant else None) or
-            self.request.session.get('active_opco_id')
-        )
-        if opco_id and str(opco_id).lower() not in ['null', 'undefined', '', 'none', 'all']:
-            try:
-                return int(opco_id)
-            except (ValueError, TypeError):
-                return opco_id
-        return None
-
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        opco_id = self._get_opco_id()
-        if opco_id:
-            try:
-                queryset = queryset.filter(opco_id=int(opco_id))
-            except (ValueError, TypeError):
-                pass
-        return queryset
-
-    def perform_create(self, serializer):
-        opco_id = self._get_opco_id()
-        if opco_id:
-            serializer.save(opco_id=int(opco_id))
-        else:
-            serializer.save()
+from apps.core.mixins import OpcoAwareMixin, get_request_opco_id
 
 
 class VendorViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
@@ -243,6 +206,12 @@ class QuotationComparisonViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def approve_and_generate_po(self, request, pk=None):
         comp = self.get_object()
+        # ERP-121: Prevent generating a second PO from the same comparison cleanly (400 instead of 500)
+        if comp.status == 'PO_GENERATED' or PurchaseOrder.objects.filter(comparison=comp).exists():
+            return Response(
+                {'error': 'A Purchase Order has already been generated from this quotation comparison.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         winning_sq_id = request.data.get('winning_quotation_id')
         if winning_sq_id:
             try:
@@ -252,16 +221,20 @@ class QuotationComparisonViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                 comp.status = 'APPROVED'
                 comp.save()
             except SupplierQuotation.DoesNotExist:
-                return Response({'error': 'عرض السعر غير موجود'}, status=404)
+                return Response({'error': 'Supplier quotation not found.'}, status=404)
 
-        po = comp.generate_purchase_order()
+        try:
+            po = comp.generate_purchase_order()
+        except ValueError as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         if po:
             return Response({
                 'status': 'PO Generated Successfully',
                 'po_id': po.id,
                 'po_number': po.po_number
             })
-        return Response({'error': 'لم يتم العثور على عرض سعر فائز معتمد'}, status=400)
+        return Response({'error': 'No approved winning supplier quotation found.'}, status=400)
 
 
 class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
@@ -286,10 +259,16 @@ class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
     def destroy(self, request, *args, **kwargs):
         po = self.get_object()
-        # ERP-120: Block deleting POs that have receipts or received quantities
+        # ERP-120 & ERP-153: Block deleting POs that have receipts, received quantities, or linked bills
         if po.status in ['PARTIAL_RECEIVED', 'RECEIVED'] or po.receipts.exists() or po.lines.filter(received_quantity__gt=0).exists():
             return Response(
                 {'error': f"Cannot delete Purchase Order {po.po_number} because stock has already been received against it."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        from apps.accounting.models import PurchaseInvoice
+        if PurchaseInvoice.objects.filter(purchase_order=po).exclude(status='CANCELLED').exists():
+            return Response(
+                {'error': f"Cannot delete Purchase Order {po.po_number} because a purchase bill is linked to it."},
                 status=status.HTTP_400_BAD_REQUEST
             )
         return super().destroy(request, *args, **kwargs)
@@ -324,8 +303,8 @@ class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             return Response({'error': str(e)}, status=400)
 
 
-class StockReceiptViewSet(viewsets.ModelViewSet):
-    queryset = StockReceipt.objects.all().order_by('-date')
+class StockReceiptViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
+    queryset = StockReceipt.objects.select_related('po', 'vendor', 'opco').order_by('-date')
     serializer_class = StockReceiptSerializer
 
     def create(self, request, *args, **kwargs):
@@ -401,8 +380,9 @@ class PurchaseReturnViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
             return Response({'error': 'الرف المصدر غير موجود'}, status=404)
 
 
-class PurchaseOrderLineViewSet(viewsets.ModelViewSet):
-    queryset = PurchaseOrderLine.objects.all()
+class PurchaseOrderLineViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
+    opco_field = 'po__opco_id'
+    queryset = PurchaseOrderLine.objects.select_related('po', 'material').all()
     serializer_class = PurchaseOrderLineSerializer
 
 
