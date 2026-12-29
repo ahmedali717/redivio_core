@@ -304,7 +304,7 @@ class PurchaseOrderViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
 
 class StockReceiptViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
-    queryset = StockReceipt.objects.select_related('po', 'vendor', 'opco').order_by('-date')
+    queryset = StockReceipt.objects.select_related('po', 'po__vendor', 'opco').order_by('-date')
     serializer_class = StockReceiptSerializer
 
     def create(self, request, *args, **kwargs):
