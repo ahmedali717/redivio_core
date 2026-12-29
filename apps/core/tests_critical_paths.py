@@ -649,7 +649,7 @@ class RedivioCriticalPathTests(TestCase):
         # 6. ERP-158: Outbound direct stock move > available blocked
         plant = Plant.objects.create(opco=self.opco, code='P29', name='WH 29')
         sbin = StorageBin.objects.create(plant=plant, code='BIN-29')
-        StockQuant.objects.create(opco=self.opco, material=mat, storage_bin=sbin, quantity=Decimal('5'))
+        StockQuant.objects.create(opco=self.opco, plant=plant, material=mat, storage_bin=sbin, quantity=Decimal('5'))
         bad_out = self.client.post(f'/api/moves/?opco={self.opco.id}', {
             'opco': self.opco.id, 'move_type': 'OUT',
             'items': [{'material_id': mat.id, 'quantity': 999, 'bin_id': sbin.id}]
