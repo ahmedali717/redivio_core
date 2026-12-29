@@ -555,7 +555,7 @@ class RedivioCriticalPathTests(TestCase):
         from apps.restaurant_pos.models import POSTerminal, POSSession, POSOrder, POSOrderLine
 
         # 1. ERP-148: Strict multi-tenant isolation when ?opco= is omitted or foreign ?opco= is passed
-        other_opco = OpCo.objects.create(name='Other Co', code='OTH', currency='EGP', plan='enterprise')
+        other_opco = OpCo.objects.create(name='Other Co', code='OTH', currency='EGP', plan='enterprise', owner=self.user)
         other_vendor = Vendor.objects.create(opco=other_opco, code='V-OTH', name='Other Vendor')
         other_po = PurchaseOrder.objects.create(opco=other_opco, vendor=other_vendor, status='APPROVED')
         StockReceipt.objects.create(opco=other_opco, po=other_po)
