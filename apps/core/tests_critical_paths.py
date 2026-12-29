@@ -565,10 +565,10 @@ class RedivioCriticalPathTests(TestCase):
         reg_client = APIClient()
         reg_client.force_authenticate(user=reg_user)
         # Omitting ?opco= must NOT return other_opco's receipts
-        grns_no_param = reg_client.get('/api/procurement/receipts/').json()
+        grns_no_param = reg_client.get('/api/stock-receipts/').json()
         self.assertEqual(len(grns_no_param), 0)
         # Passing foreign ?opco= must return empty list
-        grns_foreign = reg_client.get(f'/api/procurement/receipts/?opco={other_opco.id}').json()
+        grns_foreign = reg_client.get(f'/api/stock-receipts/?opco={other_opco.id}').json()
         self.assertEqual(len(grns_foreign), 0)
 
         # 2. ERP-149 & ERP-168: Block deleting delivered SO and block direct status jump to SHIPPED
@@ -620,7 +620,7 @@ class RedivioCriticalPathTests(TestCase):
         self.assertTrue(GLEntry.objects.filter(opco=self.opco, voucher_no=b1.data['invoice_number'], account__account_number='2131', debit=Decimal('200.00')).exists())
         self.assertFalse(GLEntry.objects.filter(opco=self.opco, voucher_no=b1.data['invoice_number'], account__account_number='1151').exists())
         # ERP-120: Received PO cannot be set to CANCELLED
-        cancel_po = self.client.patch(f'/api/procurement/purchase-orders/{po.id}/?opco={self.opco.id}', {'status': 'CANCELLED'}, format='json')
+        cancel_po = self.client.patch(f'/api/orders/{po.id}/?opco={self.opco.id}', {'status': 'CANCELLED'}, format='json')
         self.assertEqual(cancel_po.status_code, 400)
 
         # 5. ERP-156 & ERP-154: Split payment server validation + expected shift cash
@@ -650,7 +650,7 @@ class RedivioCriticalPathTests(TestCase):
         plant = Plant.objects.create(opco=self.opco, code='P29', name='WH 29')
         sbin = StorageBin.objects.create(plant=plant, code='BIN-29')
         StockQuant.objects.create(opco=self.opco, material=mat, storage_bin=sbin, quantity=Decimal('5'))
-        bad_out = self.client.post(f'/api/wms/moves/?opco={self.opco.id}', {
+        bad_out = self.client.post(f'/api/moves/?opco={self.opco.id}', {
             'opco': self.opco.id, 'move_type': 'OUT',
             'items': [{'material_id': mat.id, 'quantity': 999, 'bin_id': sbin.id}]
         }, format='json')
