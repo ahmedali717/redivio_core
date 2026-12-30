@@ -315,21 +315,94 @@ html.ui-brand.theme-light [data-module="rams"].brand-nav-active {
     color: var(--rv-purple-text) !important;
 }
 
-/* Brand Guidelines Color Normalization inside Brand UI: unify legacy #2563EB/#0066FF blue-600 buttons to flat Egyptian Blue #3360BC */
+/* Brand Guidelines Color Normalization inside Brand UI (Global Enforcement across ALL screens & modals):
+   Unify all legacy blues (#0066FF, #2563EB), neon gradients, and rainbow action buttons (purple/indigo/violet/cyan/teal/amber)
+   to flat official Egyptian Blue #3360BC + calm semantic Green (#17703A) for Approve & Red (#B3261E) for Delete. */
+html.ui-brand button[class*="bg-gradient-to-"],
+html.ui-brand a[class*="bg-gradient-to-"],
 html.ui-brand button.bg-blue-600,
 html.ui-brand a.bg-blue-600,
-html.ui-brand .bg-blue-600 {
+html.ui-brand .bg-blue-600,
+html.ui-brand button.bg-blue-500,
+html.ui-brand button.bg-blue-700,
+html.ui-brand button.bg-purple-600,
+html.ui-brand a.bg-purple-600,
+html.ui-brand button.bg-purple-700,
+html.ui-brand button.bg-indigo-600,
+html.ui-brand a.bg-indigo-600,
+html.ui-brand button.bg-indigo-700,
+html.ui-brand button.bg-violet-600,
+html.ui-brand button.bg-cyan-500,
+html.ui-brand button.bg-cyan-600,
+html.ui-brand button.bg-sky-600,
+html.ui-brand button.bg-teal-600 {
+    background-image: none !important;
     background-color: var(--rv-blue) !important;
+    color: #FFFFFF !important;
     box-shadow: none !important;
 }
+html.ui-brand button[class*="bg-gradient-to-"]:hover,
+html.ui-brand a[class*="bg-gradient-to-"]:hover,
 html.ui-brand button.bg-blue-600:hover,
-html.ui-brand a.bg-blue-600:hover {
+html.ui-brand a.bg-blue-600:hover,
+html.ui-brand button.bg-purple-600:hover,
+html.ui-brand a.bg-purple-600:hover,
+html.ui-brand button.bg-indigo-600:hover,
+html.ui-brand a.bg-indigo-600:hover,
+html.ui-brand button.bg-violet-600:hover,
+html.ui-brand button.bg-cyan-500:hover,
+html.ui-brand button.bg-cyan-600:hover,
+html.ui-brand button.bg-teal-600:hover {
     background-color: var(--rv-blue-hover) !important;
 }
-html.ui-brand.theme-light .text-blue-600 {
-    color: var(--rv-blue) !important;
+
+/* Calm flat semantic buttons (Approve / Confirm = calm green, Delete / Void = calm red, no heavy shadows) */
+html.ui-brand button.bg-emerald-600,
+html.ui-brand button.bg-green-600 {
+    background-image: none !important;
+    background-color: var(--rv-green-fill) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+html.ui-brand button.bg-rose-600,
+html.ui-brand button.bg-red-600 {
+    background-image: none !important;
+    background-color: var(--rv-red-fill) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+/* Harmonize loud rainbow accents (purple/indigo/violet/cyan tints & text) to Egyptian Blue tokens */
+html.ui-brand.theme-light .bg-purple-50,
+html.ui-brand.theme-light .bg-purple-100,
+html.ui-brand.theme-light .bg-indigo-50,
+html.ui-brand.theme-light .bg-indigo-100,
+html.ui-brand.theme-light .bg-violet-50,
+html.ui-brand.theme-light .bg-cyan-50 {
+    background-color: var(--rv-blue-tint) !important;
+}
+html.ui-brand.theme-light .border-purple-200,
+html.ui-brand.theme-light .border-purple-300,
+html.ui-brand.theme-light .border-purple-500,
+html.ui-brand.theme-light .border-indigo-200,
+html.ui-brand.theme-light .border-indigo-300,
+html.ui-brand.theme-light .border-cyan-200,
+html.ui-brand.theme-light .border-violet-200 {
+    border-color: rgba(51, 96, 188, 0.28) !important;
+}
+html.ui-brand.theme-light .text-blue-600,
+html.ui-brand.theme-light .text-purple-600,
+html.ui-brand.theme-light .text-purple-700,
+html.ui-brand.theme-light .text-indigo-600,
+html.ui-brand.theme-light .text-indigo-700,
+html.ui-brand.theme-light .text-violet-600,
+html.ui-brand.theme-light .text-cyan-500,
+html.ui-brand.theme-light .text-cyan-600 {
+    color: var(--rv-blue-text) !important;
 }
 html.ui-brand.theme-dark .text-blue-600,
+html.ui-brand.theme-dark .text-purple-400,
+html.ui-brand.theme-dark .text-indigo-400,
 html.ui-brand.theme-dark a[style*="#3360BC"],
 html.ui-brand.theme-dark button[style*="#3360BC"]:not([style*="background"]) {
     color: var(--rv-blue-text) !important;
