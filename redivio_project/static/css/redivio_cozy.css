@@ -187,6 +187,24 @@ html.ui-brand[dir="ltr"] form table th.text-right {
 html.ui-brand[dir="ltr"] form table th.text-left {
     text-align: right !important;
 }
+/* Global Language-Aware Table Header & Cell Alignment across ALL Brand UI tables (LTR = start/left, RTL = start/right) */
+html.ui-brand table thead th {
+    text-align: start;
+}
+html.ui-brand table thead th.text-center,
+html.ui-brand table tbody td.text-center {
+    text-align: center !important;
+}
+html.ui-brand[dir="ltr"] table.text-right:not([dir="rtl"]),
+html.ui-brand[dir="ltr"] table.text-right:not([dir="rtl"]) th:not(.text-center):not(.rv-num):not(.rv-col-amount):not(.rv-col-action),
+html.ui-brand[dir="ltr"] table.text-right:not([dir="rtl"]) td:not(.text-center):not(.rv-num):not(.rv-col-amount):not(.rv-col-action) {
+    text-align: left !important;
+}
+html.ui-brand[dir="rtl"] table.text-left:not([dir="ltr"]),
+html.ui-brand[dir="rtl"] table.text-left:not([dir="ltr"]) th:not(.text-center):not(.rv-num):not(.rv-col-amount):not(.rv-col-action),
+html.ui-brand[dir="rtl"] table.text-left:not([dir="ltr"]) td:not(.text-center):not(.rv-num):not(.rv-col-amount):not(.rv-col-action) {
+    text-align: right !important;
+}
 
 /* Global Light Mode Brand UI Safety: prevent invisible white-on-white KPI numbers & normalize neon cyan/emerald */
 html.ui-brand.theme-light .liquid-glass-card > div > div.text-white,

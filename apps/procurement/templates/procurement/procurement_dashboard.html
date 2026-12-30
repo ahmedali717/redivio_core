@@ -672,81 +672,81 @@
                             </div>
                         </div>
 
-                        <!-- 🌐 FULL PROCUREMENT LIFECYCLE STEPPER (دورة المشتريات الكاملة خطوة بخطوة) -->
-                        <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-white/10 shadow-sm">
-                            <h3 class="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-4 flex items-center gap-2">
-                                <i class="fas fa-project-diagram text-blue-600 dark:text-cyan-400"></i>
+                        <!-- 🌐 FULL PROCUREMENT LIFECYCLE STEPPER (Harmonized REDIVIO Brand Palette: #3360BC + Neutral Gray) -->
+                        <div class="rv-card p-6">
+                            <h3 class="text-xs font-bold uppercase tracking-wider brand-muted mb-4 flex items-center gap-2">
+                                <i class="fas fa-project-diagram" style="color: var(--rv-blue, #3360BC);"></i>
                                 <span>[[ isArabic ? 'مخطط تتبع دورة المشتريات وسلسلة الإمداد الكاملة' : 'Procurement Cycle Audit & Progression Pipeline' ]]</span>
                             </h3>
 
                             <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
                                 <!-- Step 1: PR -->
-                                <div class="p-4 rounded-2xl border-2 transition-all"
-                                     :class="selectedPR ? 'bg-blue-50/70 border-blue-500 text-blue-950 dark:bg-blue-900/20 dark:border-blue-500 dark:text-white' : 'bg-slate-50 border-slate-200 text-slate-400'">
+                                <div class="p-4 rounded-xl border transition-all"
+                                     :style="selectedPR ? 'background: var(--rv-blue-tint, #E8EFFC); border-color: var(--rv-blue, #3360BC);' : 'background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[10px] font-black uppercase tracking-wider">1. [[ isArabic ? 'طلب الشراء' : 'PR' ]]</span>
-                                        <i class="fas fa-check-circle text-blue-600 text-xs"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--rv-blue-text, #284F9E);">1. [[ isArabic ? 'طلب الشراء' : 'PR' ]]</span>
+                                        <i class="fas fa-check-circle text-xs" style="color: var(--rv-blue, #3360BC);"></i>
                                     </div>
-                                    <div class="font-mono font-black text-sm text-blue-700 dark:text-cyan-300">[[ selectedPR.requisition_number || selectedPR.pr_number ]]</div>
-                                    <span class="text-[10px] font-bold text-slate-500 mt-1 block">[[ selectedPR.status ]]</span>
+                                    <div class="font-mono font-bold text-sm" style="color: var(--rv-ink, #1D1F24);">[[ selectedPR.requisition_number || selectedPR.pr_number ]]</div>
+                                    <span class="text-[11px] font-medium brand-muted mt-1 block">[[ selectedPR.status ]]</span>
                                 </div>
 
                                 <!-- Step 2: RFQ -->
-                                <div class="p-4 rounded-2xl border-2 transition-all"
-                                     :class="getLinkedRFQsForPR(selectedPR.id).length > 0 ? 'bg-purple-50/70 border-purple-500 text-purple-950 dark:bg-purple-900/20 dark:border-purple-500 dark:text-white' : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-white/[0.02] dark:border-white/5'">
+                                <div class="p-4 rounded-xl border transition-all"
+                                     :style="getLinkedRFQsForPR(selectedPR.id).length > 0 ? 'background: var(--rv-blue-tint, #E8EFFC); border-color: var(--rv-blue, #3360BC);' : 'background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[10px] font-black uppercase tracking-wider">2. [[ isArabic ? 'طلب عروض الأسعار' : 'RFQ' ]]</span>
-                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).length > 0" class="fas fa-check-circle text-purple-600 text-xs"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider" :style="getLinkedRFQsForPR(selectedPR.id).length > 0 ? 'color: var(--rv-blue-text, #284F9E);' : 'color: var(--rv-soft, #5B5F68);'">2. [[ isArabic ? 'طلب عروض الأسعار' : 'RFQ' ]]</span>
+                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).length > 0" class="fas fa-check-circle text-xs" style="color: var(--rv-blue, #3360BC);"></i>
                                     </div>
                                     <div v-if="getLinkedRFQsForPR(selectedPR.id).length > 0">
-                                        <button v-for="r in getLinkedRFQsForPR(selectedPR.id)" :key="r.id" @click="closePRDetails(); openRFQDetails(r)" class="font-mono font-black text-sm text-purple-700 dark:text-purple-300 hover:underline block">
+                                        <button v-for="r in getLinkedRFQsForPR(selectedPR.id)" :key="r.id" @click="closePRDetails(); openRFQDetails(r)" class="font-mono font-bold text-sm hover:underline block" style="color: var(--rv-blue-text, #284F9E);">
                                             [[ r.rfq_number ]]
                                         </button>
-                                        <span class="text-[10px] font-bold text-purple-600 mt-1 block">[[ getLinkedRFQsForPR(selectedPR.id).length ]] [[ isArabic ? 'طلب أسعار مرتبط' : 'Linked RFQs' ]]</span>
+                                        <span class="text-[11px] font-medium brand-muted mt-1 block">[[ getLinkedRFQsForPR(selectedPR.id).length ]] [[ isArabic ? 'طلب أسعار مرتبط' : 'Linked RFQs' ]]</span>
                                     </div>
-                                    <div v-else class="text-xs font-bold text-slate-400 mt-1">[[ isArabic ? 'بانتظار التحويل لـ RFQ' : 'Pending RFQ' ]]</div>
+                                    <div v-else class="text-xs font-medium brand-muted mt-1">[[ isArabic ? 'بانتظار التحويل لـ RFQ' : 'Pending RFQ' ]]</div>
                                 </div>
 
                                 <!-- Step 3: Quotations -->
-                                <div class="p-4 rounded-2xl border-2 transition-all"
-                                     :class="(getLinkedRFQsForPR(selectedPR.id).some(r => (r.quotations && r.quotations.length > 0))) ? 'bg-indigo-50/70 border-indigo-500 text-indigo-950 dark:bg-indigo-900/20 dark:border-indigo-500 dark:text-white' : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-white/[0.02] dark:border-white/5'">
+                                <div class="p-4 rounded-xl border transition-all"
+                                     :style="(getLinkedRFQsForPR(selectedPR.id).some(r => (r.quotations && r.quotations.length > 0))) ? 'background: var(--rv-blue-tint, #E8EFFC); border-color: var(--rv-blue, #3360BC);' : 'background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[10px] font-black uppercase tracking-wider">3. [[ isArabic ? 'عروض الأسعار' : 'Quotes' ]]</span>
-                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).some(r => (r.quotations && r.quotations.length > 0))" class="fas fa-check-circle text-indigo-600 text-xs"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider" :style="(getLinkedRFQsForPR(selectedPR.id).some(r => (r.quotations && r.quotations.length > 0))) ? 'color: var(--rv-blue-text, #284F9E);' : 'color: var(--rv-soft, #5B5F68);'">3. [[ isArabic ? 'عروض الأسعار' : 'Quotes' ]]</span>
+                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).some(r => (r.quotations && r.quotations.length > 0))" class="fas fa-check-circle text-xs" style="color: var(--rv-blue, #3360BC);"></i>
                                     </div>
-                                    <div class="font-mono font-black text-sm text-indigo-700 dark:text-indigo-300">
+                                    <div class="font-mono font-bold text-sm" style="color: var(--rv-ink, #1D1F24);">
                                         [[ getLinkedRFQsForPR(selectedPR.id).reduce((acc, r) => acc + (r.quotations ? r.quotations.length : 0), 0) ]] [[ isArabic ? 'عروض موردين' : 'Quotes' ]]
                                     </div>
-                                    <span class="text-[10px] font-bold text-slate-500 mt-1 block">[[ isArabic ? 'المناقصة والتسعير' : 'Vendor Bidding' ]]</span>
+                                    <span class="text-[11px] font-medium brand-muted mt-1 block">[[ isArabic ? 'المناقصة والتسعير' : 'Vendor Bidding' ]]</span>
                                 </div>
 
                                 <!-- Step 4: Comparison Matrix -->
-                                <div class="p-4 rounded-2xl border-2 transition-all"
-                                     :class="getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id)) ? 'bg-amber-50/70 border-amber-500 text-amber-950 dark:bg-amber-900/20 dark:border-amber-500 dark:text-white' : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-white/[0.02] dark:border-white/5'">
+                                <div class="p-4 rounded-xl border transition-all"
+                                     :style="getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id)) ? 'background: var(--rv-blue-tint, #E8EFFC); border-color: var(--rv-blue, #3360BC);' : 'background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[10px] font-black uppercase tracking-wider">4. [[ isArabic ? 'الترسية والمفاضلة' : 'Matrix' ]]</span>
-                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id))" class="fas fa-check-circle text-amber-600 text-xs"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider" :style="getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id)) ? 'color: var(--rv-blue-text, #284F9E);' : 'color: var(--rv-soft, #5B5F68);'">4. [[ isArabic ? 'الترسية والمفاضلة' : 'Matrix' ]]</span>
+                                        <i v-if="getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id))" class="fas fa-check-circle text-xs" style="color: var(--rv-blue, #3360BC);"></i>
                                     </div>
-                                    <div class="font-bold text-sm text-amber-700 dark:text-amber-300">
+                                    <div class="font-bold text-sm" style="color: var(--rv-ink, #1D1F24);">
                                         [[ getLinkedRFQsForPR(selectedPR.id).some(r => (quotation_comparisons || []).some(c => c.rfq === r.id)) ? (isArabic ? 'مصفوفة معتمدة' : 'Evaluated') : (isArabic ? 'بانتظار المقارنة' : 'Pending Matrix') ]]
                                     </div>
-                                    <span class="text-[10px] font-bold text-slate-500 mt-1 block">[[ isArabic ? 'اختيار العرض الأنسب' : 'Best Offer Award' ]]</span>
+                                    <span class="text-[11px] font-medium brand-muted mt-1 block">[[ isArabic ? 'اختيار العرض الأنسب' : 'Best Offer Award' ]]</span>
                                 </div>
 
                                 <!-- Step 5: PO -->
-                                <div class="p-4 rounded-2xl border-2 transition-all"
-                                     :class="getLinkedPOsForPR(selectedPR.id).length > 0 ? 'bg-emerald-50/70 border-emerald-500 text-emerald-950 dark:bg-emerald-900/20 dark:border-emerald-500 dark:text-white' : 'bg-slate-50 border-slate-200 text-slate-400 dark:bg-white/[0.02] dark:border-white/5'">
+                                <div class="p-4 rounded-xl border transition-all"
+                                     :style="getLinkedPOsForPR(selectedPR.id).length > 0 ? 'background: var(--rv-blue-tint, #E8EFFC); border-color: var(--rv-blue, #3360BC);' : 'background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);'">
                                     <div class="flex items-center justify-between mb-1.5">
-                                        <span class="text-[10px] font-black uppercase tracking-wider">5. [[ isArabic ? 'أمر التوريد (PO)' : 'Purchase Order' ]]</span>
-                                        <i v-if="getLinkedPOsForPR(selectedPR.id).length > 0" class="fas fa-check-circle text-emerald-600 text-xs"></i>
+                                        <span class="text-[11px] font-bold uppercase tracking-wider" :style="getLinkedPOsForPR(selectedPR.id).length > 0 ? 'color: var(--rv-blue-text, #284F9E);' : 'color: var(--rv-soft, #5B5F68);'">5. [[ isArabic ? 'أمر التوريد (PO)' : 'Purchase Order' ]]</span>
+                                        <i v-if="getLinkedPOsForPR(selectedPR.id).length > 0" class="fas fa-check-circle text-xs" style="color: var(--rv-blue, #3360BC);"></i>
                                     </div>
                                     <div v-if="getLinkedPOsForPR(selectedPR.id).length > 0">
-                                        <button v-for="po in getLinkedPOsForPR(selectedPR.id)" :key="po.id" @click="closePRDetails(); editItem('po', po)" class="font-mono font-black text-sm text-emerald-700 dark:text-emerald-300 hover:underline block">
+                                        <button v-for="po in getLinkedPOsForPR(selectedPR.id)" :key="po.id" @click="closePRDetails(); editItem('po', po)" class="font-mono font-bold text-sm hover:underline block" style="color: var(--rv-blue-text, #284F9E);">
                                             [[ po.po_number ]]
                                         </button>
-                                        <span class="text-[10px] font-bold text-emerald-600 mt-1 block">[[ getLinkedPOsForPR(selectedPR.id).length ]] [[ isArabic ? 'أمر شراء صادر' : 'Issued POs' ]]</span>
+                                        <span class="text-[11px] font-medium brand-muted mt-1 block">[[ getLinkedPOsForPR(selectedPR.id).length ]] [[ isArabic ? 'أمر شراء صادر' : 'Issued POs' ]]</span>
                                     </div>
-                                    <div v-else class="text-xs font-bold text-slate-400 mt-1">[[ isArabic ? 'لم يصدر أمر شراء بعد' : 'No PO yet' ]]</div>
+                                    <div v-else class="text-xs font-medium brand-muted mt-1">[[ isArabic ? 'لم يصدر أمر شراء بعد' : 'No PO yet' ]]</div>
                                 </div>
                             </div>
                         </div>
@@ -771,21 +771,21 @@
                             </div>
                         </div>
 
-                        <!-- Linked Documents Section (إذا وجد RFQ أو PO مرتبط) -->
+                        <!-- Linked Documents Section (Harmonized Brand Palette) -->
                         <div v-if="getLinkedRFQsForPR(selectedPR.id).length > 0 || getLinkedPOsForPR(selectedPR.id).length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <!-- Linked RFQs -->
-                            <div v-if="getLinkedRFQsForPR(selectedPR.id).length > 0" class="p-5 bg-purple-50/50 dark:bg-purple-950/20 rounded-3xl border border-purple-200 dark:border-purple-800/40">
-                                <h4 class="text-xs font-black uppercase tracking-wider text-purple-800 dark:text-purple-300 mb-3 flex items-center gap-2">
-                                    <i class="fas fa-tags text-purple-600"></i>
-                                    <span>[[ isArabic ? 'طلبات عروض الأسعار المرتبطة (Linked RFQs):' : 'Linked RFQs:' ]]</span>
+                            <div v-if="getLinkedRFQsForPR(selectedPR.id).length > 0" class="rv-card p-5">
+                                <h4 class="text-xs font-bold uppercase tracking-wider brand-muted mb-3 flex items-center gap-2">
+                                    <i class="fas fa-tags" style="color: var(--rv-blue, #3360BC);"></i>
+                                    <span>[[ isArabic ? 'طلبات عروض الأسعار المرتبطة:' : 'Linked RFQs:' ]]</span>
                                 </h4>
                                 <div class="space-y-2">
-                                    <div v-for="r in getLinkedRFQsForPR(selectedPR.id)" :key="r.id" class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-purple-100 dark:border-purple-900/50 flex items-center justify-between">
+                                    <div v-for="r in getLinkedRFQsForPR(selectedPR.id)" :key="r.id" class="p-3 rounded-xl border flex items-center justify-between" style="background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);">
                                         <div>
-                                            <span class="font-mono font-black text-sm text-purple-700 dark:text-purple-400">[[ r.rfq_number ]]</span>
-                                            <span class="text-xs text-slate-600 dark:text-slate-300 block font-bold">[[ r.title || 'طلب تقديم عروض أسعار' ]]</span>
+                                            <span class="font-mono font-bold text-sm" style="color: var(--rv-blue-text, #284F9E);">[[ r.rfq_number ]]</span>
+                                            <span class="text-xs brand-muted block font-medium">[[ r.title || (isArabic ? 'طلب تقديم عروض أسعار' : 'Request for Quotation') ]]</span>
                                         </div>
-                                        <button type="button" @click="closePRDetails(); openRFQDetails(r)" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition-all">
+                                        <button type="button" @click="closePRDetails(); openRFQDetails(r)" class="rv-btn rv-btn-primary text-xs px-3 py-1.5">
                                             [[ isArabic ? 'فتح RFQ' : 'View RFQ' ]]
                                         </button>
                                     </div>
@@ -793,18 +793,18 @@
                             </div>
 
                             <!-- Linked POs -->
-                            <div v-if="getLinkedPOsForPR(selectedPR.id).length > 0" class="p-5 bg-emerald-50/50 dark:bg-emerald-950/20 rounded-3xl border border-emerald-200 dark:border-emerald-800/40">
-                                <h4 class="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 mb-3 flex items-center gap-2">
-                                    <i class="fas fa-file-signature text-emerald-600"></i>
-                                    <span>[[ isArabic ? 'أوامر الشراء والتوريد المصدرة (Linked POs):' : 'Linked Purchase Orders:' ]]</span>
+                            <div v-if="getLinkedPOsForPR(selectedPR.id).length > 0" class="rv-card p-5">
+                                <h4 class="text-xs font-bold uppercase tracking-wider brand-muted mb-3 flex items-center gap-2">
+                                    <i class="fas fa-file-signature" style="color: var(--rv-blue, #3360BC);"></i>
+                                    <span>[[ isArabic ? 'أوامر الشراء والتوريد المصدرة:' : 'Linked Purchase Orders:' ]]</span>
                                 </h4>
                                 <div class="space-y-2">
-                                    <div v-for="po in getLinkedPOsForPR(selectedPR.id)" :key="po.id" class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-emerald-100 dark:border-emerald-900/50 flex items-center justify-between">
+                                    <div v-for="po in getLinkedPOsForPR(selectedPR.id)" :key="po.id" class="p-3 rounded-xl border flex items-center justify-between" style="background: var(--rv-subtle, #FAF9F7); border-color: var(--rv-line, #EAE8E3);">
                                         <div>
-                                            <span class="font-mono font-black text-sm text-emerald-700 dark:text-emerald-400">[[ po.po_number ]]</span>
-                                            <span class="text-xs text-slate-600 dark:text-slate-300 block font-bold">[[ po.vendor_name || 'المورد' ]] • [[ formatCurrency ? formatCurrency(getPOTotalAmount(po)) : getPOTotalAmount(po) ]]</span>
+                                            <span class="font-mono font-bold text-sm" style="color: var(--rv-blue-text, #284F9E);">[[ po.po_number ]]</span>
+                                            <span class="text-xs brand-muted block font-medium">[[ po.vendor_name || (isArabic ? 'المورد' : 'Vendor') ]] · [[ formatCurrency ? formatCurrency(getPOTotalAmount(po)) : getPOTotalAmount(po) ]]</span>
                                         </div>
-                                        <button type="button" @click="closePRDetails(); editItem('po', po)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-all">
+                                        <button type="button" @click="closePRDetails(); editItem('po', po)" class="rv-btn rv-btn-primary text-xs px-3 py-1.5">
                                             [[ isArabic ? 'فتح أمر التوريد' : 'View PO' ]]
                                         </button>
                                     </div>
@@ -834,7 +834,7 @@
                             </div>
 
                             <div class="overflow-x-auto">
-                                <table class="w-full text-right text-sm" :dir="isArabic ? 'rtl' : 'ltr'">
+                                <table class="w-full text-sm" :class="isArabic ? 'text-right' : 'text-left'" :dir="isArabic ? 'rtl' : 'ltr'">
                                     <thead class="bg-slate-100 dark:bg-white/[0.04] text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/10">
                                         <tr>
                                             <th class="py-3 px-4 w-12 text-center">#</th>
@@ -1141,7 +1141,7 @@
                             </div>
 
                             <div class="overflow-x-auto">
-                                <table class="w-full text-right text-sm" :dir="isArabic ? 'rtl' : 'ltr'">
+                                <table class="w-full text-sm" :class="isArabic ? 'text-right' : 'text-left'" :dir="isArabic ? 'rtl' : 'ltr'">
                                     <thead class="bg-slate-100 dark:bg-white/[0.04] text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-white/10">
                                         <tr>
                                             <th class="py-3 px-4 w-12 text-center">#</th>
