@@ -75,7 +75,7 @@
         <div class="rv-card p-4 flex items-center justify-between">
             <div>
                 <span class="text-xs font-medium brand-muted block mb-1" v-text="isArabic ? 'إجمالي الأصناف' : 'Total items'"></span>
-                <div class="text-2xl font-semibold rv-num" style="color: var(--rv-ink);">[[ itemStats.totalCount ]]</div>
+                <div class="text-2xl font-bold tabular-nums" style="color: var(--rv-ink);">[[ itemStats.totalCount ]]</div>
                 <div class="text-xs brand-muted mt-1">
                     [[ itemStats.activeCount ]] [[ isArabic ? 'نشط' : 'active' ]] · [[ itemStats.totalCount - itemStats.activeCount ]] [[ isArabic ? 'معطل' : 'inactive' ]]
                 </div>
@@ -89,7 +89,7 @@
         <div class="rv-card p-4 flex items-center justify-between">
             <div>
                 <span class="text-xs font-medium brand-muted block mb-1" v-text="isArabic ? 'قيمة المخزون المقدرة' : 'Estimated valuation'"></span>
-                <div class="text-2xl font-semibold rv-num" style="color: var(--rv-ink);">
+                <div class="text-2xl font-bold tabular-nums" style="color: var(--rv-ink);">
                     [[ formatNumber(itemStats.totalValuation) ]] <span class="text-xs font-medium brand-muted">[[ getCurrency() ]]</span>
                 </div>
                 <div class="text-xs brand-muted mt-1" v-text="isArabic ? 'محسوبة بمتوسط التكلفة' : 'Valued at standard cost'"></div>
@@ -103,7 +103,7 @@
         <div class="rv-card p-4 flex items-center justify-between">
             <div>
                 <span class="text-xs font-medium block mb-1" :style="itemStats.lowStockCount > 0 ? 'color: var(--rv-red-text);' : 'color: var(--rv-soft);'" v-text="isArabic ? 'تنبيهات حد الطلب' : 'Low stock alerts'"></span>
-                <div class="text-2xl font-semibold rv-num" :style="itemStats.lowStockCount > 0 ? 'color: var(--rv-red-text);' : 'color: var(--rv-ink);'">
+                <div class="text-2xl font-bold tabular-nums" :style="itemStats.lowStockCount > 0 ? 'color: var(--rv-red-text);' : 'color: var(--rv-ink);'">
                     [[ itemStats.lowStockCount ]]
                 </div>
                 <div class="text-xs mt-1" :style="itemStats.lowStockCount > 0 ? 'color: var(--rv-red-text);' : 'color: var(--rv-soft);'" v-text="isArabic ? 'أصناف تحتاج إعادة طلب' : 'Items needing reorder'"></div>
@@ -119,7 +119,7 @@
              class="rv-card p-4 flex items-center justify-between cursor-pointer brand-hover transition-colors">
             <div>
                 <span class="text-xs font-medium brand-muted block mb-1" v-text="isArabic ? 'المجموعات المخزنية' : 'Item groups'"></span>
-                <div class="text-2xl font-semibold rv-num" style="color: var(--rv-ink);">[[ itemStats.categoriesCount ]]</div>
+                <div class="text-2xl font-bold tabular-nums" style="color: var(--rv-ink);">[[ itemStats.categoriesCount ]]</div>
                 <div class="text-xs mt-1 flex items-center gap-1" style="color: var(--rv-blue-text);">
                     <span>[[ isArabic ? 'إدارة المجموعات' : 'Manage groups' ]]</span>
                     <i class="fas" :class="isArabic ? 'fa-arrow-left text-[10px]' : 'fa-arrow-right text-[10px]'"></i>
@@ -200,7 +200,7 @@
     </div>
 
     <!-- 4. VIEW 1: LIQUID GLASS KANBAN CARDS -->
-    <div v-if="filteredMaterials && filteredMaterials.length && materialViewMode !== 'list'" class="flex-1 overflow-y-auto p-6">
+    <div v-if="filteredMaterials && filteredMaterials.length && materialViewMode !== 'list'" class="flex-1 overflow-y-auto p-6 pb-20">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <div v-for="item in filteredMaterials" :key="item.id" @click="editMaterial(item, $root)"
                  class="group liquid-glass-card rounded-[1.8rem] border border-white/[0.08] p-4 hover:border-cyan-400/40 hover:shadow-cyan-500/10 transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between active:scale-95 duration-300">
@@ -445,8 +445,8 @@
     </div>
 
     <!-- Footer Counter -->
-    <div class="px-6 py-4 border-t border-white/[0.08] flex items-center justify-between text-[10px] text-slate-300 font-bold uppercase tracking-widest">
-        <span>[[ isArabic ? 'إجمالي الأصناف المعروضة:' : 'Count:' ]] <strong class="text-white">[[ filteredMaterials.length ]]</strong></span>
-        <span class="text-cyan-400 font-bold">[[ isArabic ? 'نظام إدارة الأصناف الموحد - Redivio' : 'Unified Item Master' ]]</span>
+    <div class="px-6 py-3.5 border-t flex items-center justify-between text-xs font-medium" style="border-color: var(--rv-line, rgba(255,255,255,0.08)); color: var(--rv-soft, #94a3b8); background: var(--rv-surface, transparent);">
+        <span>[[ isArabic ? 'إجمالي الأصناف المعروضة:' : 'Count:' ]] <strong style="color: var(--rv-ink, #fff);">[[ filteredMaterials.length ]]</strong></span>
+        <span class="font-semibold" style="color: var(--rv-blue, #3360BC);">[[ isArabic ? 'نظام إدارة الأصناف الموحد - Redivio' : 'Unified Item Master' ]]</span>
     </div>
 </div>

@@ -270,20 +270,52 @@ html.ui-brand [data-module="rams"].brand-nav-active {
     background: var(--rv-purple-tint) !important;
     color: var(--rv-purple-text) !important;
 }
-/* ERP-167: Ensure active sidebar module text & icons inherit dark tint color in Light Mode (override theme.css #FFFFFF *) */
-html.ui-brand.theme-light .brand-nav-active,
+/* ERP-167 & Brand Guidelines Audit: Ensure active sidebar items use pale tint + high-contrast dark text in Light Mode */
+html.ui-brand.theme-light .brand-nav-active {
+    background-color: var(--rv-blue-tint) !important;
+    color: var(--rv-blue-text) !important;
+}
 html.ui-brand.theme-light .brand-nav-active *,
 html.ui-brand.theme-light [data-module].brand-nav-active,
 html.ui-brand.theme-light [data-module].brand-nav-active * {
     color: inherit !important;
 }
-html.ui-brand.theme-light .brand-nav-active {
+html.ui-brand.theme-light [data-module="rims"].brand-nav-active {
+    background-color: var(--rv-amber-tint) !important;
+    color: var(--rv-amber-text) !important;
+}
+html.ui-brand.theme-light [data-module="rpms"].brand-nav-active {
+    background-color: var(--rv-green-tint) !important;
+    color: var(--rv-green-text) !important;
+}
+html.ui-brand.theme-light [data-module="rcms"].brand-nav-active {
+    background-color: var(--rv-orange-tint) !important;
+    color: var(--rv-orange-text) !important;
+}
+html.ui-brand.theme-light [data-module="rams"].brand-nav-active {
+    background-color: var(--rv-purple-tint) !important;
+    color: var(--rv-purple-text) !important;
+}
+
+/* Brand Guidelines Color Normalization inside Brand UI: unify legacy #2563EB/#0066FF blue-600 buttons to flat Egyptian Blue #3360BC */
+html.ui-brand button.bg-blue-600,
+html.ui-brand a.bg-blue-600,
+html.ui-brand .bg-blue-600 {
+    background-color: var(--rv-blue) !important;
+    box-shadow: none !important;
+}
+html.ui-brand button.bg-blue-600:hover,
+html.ui-brand a.bg-blue-600:hover {
+    background-color: var(--rv-blue-hover) !important;
+}
+html.ui-brand.theme-light .text-blue-600 {
+    color: var(--rv-blue) !important;
+}
+html.ui-brand.theme-dark .text-blue-600,
+html.ui-brand.theme-dark a[style*="#3360BC"],
+html.ui-brand.theme-dark button[style*="#3360BC"]:not([style*="background"]) {
     color: var(--rv-blue-text) !important;
 }
-html.ui-brand.theme-light [data-module="rims"].brand-nav-active { color: var(--rv-amber-text) !important; }
-html.ui-brand.theme-light [data-module="rpms"].brand-nav-active { color: var(--rv-green-text) !important; }
-html.ui-brand.theme-light [data-module="rcms"].brand-nav-active { color: var(--rv-orange-text) !important; }
-html.ui-brand.theme-light [data-module="rams"].brand-nav-active { color: var(--rv-purple-text) !important; }
 
 /* 4. Shared Calmer Components */
 

@@ -21,8 +21,9 @@
 </script>
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/png" href="{% static 'brand/logo_r.png' %}">
     <title>REDIVIO ERP - {% block title %}Dashboard{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261229a">
+    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261230a">
     <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
     
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -32,7 +33,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <!-- Tailwind config compiled into static/css/tailwind.compiled.css (ERP-50) -->
     <link rel="stylesheet" href="{% static 'css/redivio_theme.css' %}?v=20261227b">
-    <link rel="stylesheet" href="{% static 'css/redivio_cozy.css' %}?v=20261229a">
+    <link rel="stylesheet" href="{% static 'css/redivio_cozy.css' %}?v=20261230a">
     {% block styles %}{% endblock %}
 </head>
 <body class="h-screen flex flex-col text-slate-100 liquid-glass-canvas antialiased selection:bg-cyan-500 selection:text-black">
@@ -44,10 +45,9 @@
         <div class="liquid-orb-1 absolute -bottom-40 left-1/4 w-[44rem] h-[44rem] bg-gradient-to-tr from-cyan-500/12 via-blue-600/12 to-transparent rounded-full filter blur-[95px]"></div>
     </div>
 
-    <!-- Global Premium Preloader -->
+    <!-- Global Preloader (Brand Guidelines p. 10: Flat & clean logo, no glow/shadow) -->
     <div id="global-preloader">
         <div class="preloader-logo-wrapper">
-            <div class="preloader-logo-glow"></div>
             <img src="{% static 'brand/logo_r.png' %}" class="preloader-logo" alt="REDIVIO Logo">
         </div>
     </div>

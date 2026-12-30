@@ -10,10 +10,10 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#0066FF',
-          hover: '#0052cc',
-          dark: '#003d99',
-          light: '#3385ff',
+          DEFAULT: '#3360BC',
+          hover: '#284F9E',
+          dark: '#1E3E7F',
+          light: '#4B75CA',
           cyan: '#00D2FF',
           electric: '#00D2FF',
         },

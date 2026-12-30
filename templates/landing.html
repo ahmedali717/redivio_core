@@ -3,9 +3,7 @@
 
 {% block content %}
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&display=swap');
-    
-    /* إجبار الصفحة على التنسيق العام بدون خلفية داكنة */
+    /* Brand Guidelines: Montserrat already loaded in auth_base.html (300/400/500/700) */
     body { 
         margin: 0;
         padding: 0;
@@ -76,15 +74,15 @@
     <div class="w-full max-w-6xl flex flex-col lg:flex-row items-center gap-16">
         
         <div class="lg:w-1/2">
-            <div class="flex items-center gap-3.5 mb-10">
-                <img src="{% static 'brand/logo_r.png' %}" class="w-12 h-12 object-contain">
-                <h2 class="text-slate-900 font-extrabold tracking-[0.22em] text-2xl select-none">REDI<span style="color: #3360BC;">V</span>IO <span class="font-medium" style="color: #3360BC;">ERP</span></h2>
+            <!-- Official REDIVIO Primary Wordmark (Brand Guidelines p. 3, 9, 10, 13) -->
+            <div class="mb-10 py-2">
+                <span class="text-black font-bold tracking-[0.08em] text-3xl select-none leading-none">REDI<span style="color: #3360BC;">V</span>IO</span>
             </div>
-            <h1 class="text-5xl lg:text-7xl font-black text-slate-900 mb-6 leading-[1.1] tracking-tight">
+            <h1 class="text-5xl lg:text-7xl font-bold text-black mb-6 leading-[1.1] tracking-tight">
                 Ease Your <br><span style="color: #3360BC;">Business Control</span>
             </h1>
-            <p class="text-slate-600 text-lg lg:text-xl max-w-md font-medium leading-relaxed">
-                Professional ecosystem for <span class="font-bold text-slate-900">Inventory</span>, <span class="font-bold text-slate-900">Commerce</span>, and <span class="font-bold text-slate-900">Financial analysis</span>.
+            <p class="text-slate-600 text-lg lg:text-xl max-w-md font-normal leading-relaxed">
+                Professional ecosystem for <span class="font-bold text-black">Inventory</span>, <span class="font-bold text-black">Commerce</span>, and <span class="font-bold text-black">Financial analysis</span>.
             </p>
         </div>
 
@@ -118,13 +116,13 @@
                         <i class="fas fa-arrow-left"></i> Back to Path Selection
                     </button>
                     <form @submit.prevent="login" class="space-y-5">
-                        <h2 class="text-3xl font-black text-slate-900 mb-6 tracking-tight">System Access</h2>
-                        <div x-show="error" x-text="error" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold text-xs text-center" style="display: none;"></div>
+                        <h2 class="text-3xl font-bold text-black mb-6 tracking-tight">System Access</h2>
+                        <div x-show="error" x-text="error" class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-medium text-xs text-center" style="display: none;"></div>
                         <input type="email" x-model="loginData.email" placeholder="Work Email" required
-                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-900 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
+                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-black placeholder-slate-400 font-normal focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
                         <input type="password" x-model="loginData.password" placeholder="Password" required
-                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-slate-900 placeholder-slate-400 font-medium focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
-                        <button type="submit" :disabled="loading" class="w-full bg-brand text-white font-bold p-4 rounded-xl hover:bg-brand-hover transition-all uppercase tracking-[0.15em] text-xs shadow-md disabled:opacity-50">
+                               class="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl text-black placeholder-slate-400 font-normal focus:border-brand focus:ring-4 focus:ring-brand/10 focus:bg-white outline-none transition-all">
+                        <button type="submit" :disabled="loading" class="w-full bg-brand text-white font-bold p-4 rounded-xl hover:bg-brand-hover transition-colors uppercase tracking-[0.15em] text-xs disabled:opacity-50" style="background-color: #3360BC;">
                             <span x-show="!loading">Verify Credentials</span>
                             <span x-show="loading" style="display: none;">Signing in...</span>
                         </button>
