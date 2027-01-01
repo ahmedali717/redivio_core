@@ -115,13 +115,13 @@
                 <span>[[ isArabic ? 'الأنشطة المجدولة القادمة' : 'Planned Activities' ]]</span>
             </h5>
             <div class="space-y-2">
-                <div v-for="act in activeActivities" :key="act.id" class="p-3 bg-white rounded-2xl border border-amber-200/80 shadow-xs flex items-center justify-between">
-                    <div class="flex items-center gap-3">
+                <div v-for="act in activeActivities" :key="act.id" class="p-3 bg-white rounded-2xl border border-amber-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
                         <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-xs shadow-2xs">
                             <i :class="act.activity_type === 'call' ? 'fas fa-phone' : act.activity_type === 'meeting' ? 'fas fa-users' : 'fas fa-check'"></i>
                         </div>
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="text-xs font-bold text-slate-800">[[ act.summary ]]</span>
                                 <span v-if="act.assigned_to_name" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
                                     <i class="fas fa-user-check text-[9px]"></i> [[ act.assigned_to_name ]]

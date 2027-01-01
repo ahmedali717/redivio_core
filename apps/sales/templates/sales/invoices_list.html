@@ -1,6 +1,5 @@
 <div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
     <!-- 🎨 BRAND UI CALMER DESIGN: Sales Invoices List -->
-    <template v-if="uiVersion === 'brand'">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'فواتير المبيعات' : 'Sales Invoices' ]]</h1>
             <button type="button" @click="fetchSalesInvoices()" class="rv-btn rv-btn--quiet">
@@ -8,6 +7,9 @@
                 <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
             </button>
         </div>
+
+        <!-- Overview: the figures of this page, first -->
+        <rv-overview :items="overview('invoices')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
         <div class="rv-card">
             <div v-if="!salesInvoices || salesInvoices.length === 0" class="rv-empty">
@@ -29,8 +31,8 @@
                     <tbody>
                         <tr v-for="inv in salesInvoices" :key="inv.id"
                             tabindex="0"
-                            @click="printInvoice(inv.id)"
-                            @keydown.enter="printInvoice(inv.id)">
+                            @click="designStyle === 'signature' ? openQuickInspect('invoice', inv) : printInvoice(inv.id)"
+                            @keydown.enter="designStyle === 'signature' ? openQuickInspect('invoice', inv) : printInvoice(inv.id)">
                             <td class="rv-col-hide-sm"><span class="rv-doc-no"><bdi>[[ inv.invoice_number ]]</bdi></span></td>
                             <td class="rv-col-who">
                                 <div class="rv-who" :title="inv.customer_name || (isArabic ? 'بدون عميل' : 'No customer')">
@@ -68,204 +70,6 @@
                 </table>
             </div>
         </div>
-    </template>
-
-    <!-- CLASSIC UI SALES INVOICES (Untouched) -->
-    <template v-else>
-    <!-- Header -->
-    <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold tracking-tight">[[ isArabic ? 'فواتير المبيعات' : 'Sales Invoices' ]]</h2>
-                <p class="text-xs brand-muted mt-0.5">
-                    [[ isArabic ? 'إدارة استحقاقات العملاء، اعتماد القيود لدفتر الأستاذ العام، وتسجيل السداد' : 'Manage customer receivables, post GL entries, and register payments' ]]
-                </p>
-            </div>
-        </div>
-        
-        <div class="flex items-center gap-2">
-            <button type="button" @click="fetchSalesInvoices()" class="brand-hover border border-gray-200 dark:border-white/10 px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors">
-                <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                <span>[[ isArabic ? 'تحديث' : 'Refresh' ]]</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- Summary KPI Cards (Unified 3-Color: Blue, Gray, White) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- 1. Total Receivables / Unpaid -->
-        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
-            <div>
-                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'المتبقي للتحصيل (مديونيات)' : 'Unpaid balance' ]]</h4>
-                <p class="text-2xl font-bold tabular-nums" style="color: #3360BC;">[[ formatNumber(totalUnpaidInvoices) ]] <span class="text-xs font-semibold">EGP</span></p>
-            </div>
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
-            </div>
-        </div>
-
-        <!-- 2. Total Paid / Collected -->
-        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
-            <div>
-                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'إجمالي ما تم تحصيله' : 'Total paid / collected' ]]</h4>
-                <p class="text-2xl font-bold tabular-nums">[[ formatNumber(totalPaidInvoices) ]] <span class="text-xs font-semibold brand-muted">EGP</span></p>
-            </div>
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(16,185,129,0.12); color: #059669;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-            </div>
-        </div>
-
-        <!-- 3. Invoices Count -->
-        <div class="brand-surface rounded-xl p-5 flex items-center justify-between">
-            <div>
-                <h4 class="text-xs font-medium brand-muted mb-1">[[ isArabic ? 'إجمالي الفواتير الصادرة' : 'Total invoices' ]]</h4>
-                <p class="text-2xl font-bold tabular-nums">[[ salesInvoices ? salesInvoices.length : 0 ]]</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
-            </div>
-        </div>
-    </div>
-
-    <!-- Invoices Table (Liquid Glass, Theme-Adaptive) -->
-    <div class="liquid-glass-card rounded-[2.5rem] p-6 relative overflow-hidden">
-        <div class="glass-sheen"></div>
-        <div class="relative z-10 overflow-x-auto">
-            <table class="w-full text-right border-separate border-spacing-y-2">
-                <thead class="text-[10px] uppercase font-black text-slate-400 tracking-wider">
-                    <tr>
-                        <th class="px-5 py-3">[[ isArabic ? 'رقم الفاتورة والمرجع' : 'Invoice & Ref' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'العميل' : 'Customer' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'تاريخ الاستحقاق' : 'Due Date' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'الإجمالي' : 'Total' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'المدفوع' : 'Paid' ]]</th>
-                        <th class="px-5 py-3 text-center">[[ isArabic ? 'حالة القيد المالي' : 'Posting Status' ]]</th>
-                        <th class="px-5 py-3 text-center">[[ isArabic ? 'حالة السداد' : 'Payment Status' ]]</th>
-                        <th class="px-5 py-3 text-left">[[ isArabic ? 'الإجراءات' : 'Actions' ]]</th>
-                    </tr>
-                </thead>
-                <tbody class="text-xs font-medium">
-                    <tr v-if="!salesInvoices || salesInvoices.length === 0">
-                        <td colspan="8" class="text-center py-12 text-slate-400 font-bold">
-                            <i class="fas fa-file-invoice text-3xl mb-3 text-slate-500 block"></i>
-                            [[ isArabic ? 'لا توجد فواتير مبيعات مسجلة حتى الآن' : 'No sales invoices recorded yet' ]]
-                        </td>
-                    </tr>
-                    <tr v-for="inv in salesInvoices" :key="inv.id" 
-                        class="bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] border border-[var(--subcard-border)] rounded-2xl transition-all">
-                        
-                        <!-- Invoice Number & Linked SO -->
-                        <td class="px-5 py-4 rounded-r-2xl">
-                            <div class="font-black text-[var(--heading-color)] text-sm font-mono flex items-center gap-2">
-                                [[ inv.invoice_number ]]
-                            </div>
-                            <div class="mt-1 flex items-center gap-2">
-                                <button v-if="inv.sales_order" @click="openInvoiceSalesOrder(inv.sales_order)" 
-                                    :title="isArabic ? 'الانتقال إلى أمر البيع الأصلي' : 'View Originating Sales Order'"
-                                    class="text-[10px] font-black text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 cursor-pointer">
-                                    <span>SO: #[[ inv.sales_order ]]</span>
-                                    <i class="fas fa-arrow-up-right-from-square text-[8px]"></i>
-                                </button>
-                                <span v-else class="text-[10px] text-slate-400 font-bold">SO: Direct</span>
-                            </div>
-                        </td>
-
-                        <!-- Customer -->
-                        <td class="px-5 py-4 font-bold text-[var(--text-primary)]">
-                            <div class="flex items-center gap-2">
-                                <div class="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-[10px]">
-                                    <i class="fas fa-user"></i>
-                                </div>
-                                <span>[[ inv.customer_name || (isArabic ? 'عميل تجاري' : 'Commercial Customer') ]]</span>
-                            </div>
-                        </td>
-
-                        <!-- Due Date -->
-                        <td class="px-5 py-4 font-mono text-slate-400 text-xs">
-                            [[ inv.due_date || inv.date ]]
-                        </td>
-
-                        <!-- Total -->
-                        <td class="px-5 py-4 font-black text-[var(--heading-color)] tech-font text-sm">
-                            [[ formatNumber(inv.total_amount) ]] <span class="text-[10px] font-normal text-slate-400">[[ inv.currency || 'EGP' ]]</span>
-                        </td>
-
-                        <!-- Paid -->
-                        <td class="px-5 py-4 font-black text-blue-400 tech-font">
-                            [[ formatNumber(inv.paid_amount || 0) ]] <span class="text-[10px] font-normal text-slate-400">[[ inv.currency || 'EGP' ]]</span>
-                        </td>
-
-                        <!-- Posting Status (Odoo GL Post) -->
-                        <td class="px-5 py-4 text-center">
-                            <span v-if="inv.extra_data && inv.extra_data.is_posted" 
-                                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-500/15 text-blue-400 border border-blue-500/30">
-                                <i class="fas fa-circle-check text-[9px]"></i>
-                                [[ isArabic ? 'مرحلة بالدفتر' : 'Posted' ]]
-                            </span>
-                            <span v-else 
-                                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-500/10 text-slate-400 border border-slate-500/20">
-                                <i class="fas fa-clock text-[9px]"></i>
-                                [[ isArabic ? 'مسودة' : 'Draft' ]]
-                            </span>
-                        </td>
-
-                        <!-- Payment Status -->
-                        <td class="px-5 py-4 text-center">
-                            <span :class="getStatusClass(inv.status)" 
-                                  class="text-[10px] px-3 py-1 rounded-full font-black uppercase tracking-wider border">
-                                [[ translateStatus(inv.status) ]]
-                            </span>
-                        </td>
-
-                        <!-- Actions (Odoo Workflow) -->
-                        <td class="px-5 py-4 text-left rounded-l-2xl">
-                            <div class="flex items-center justify-end gap-2">
-                                <!-- 1. Post to GL (Odoo Confirm/Post button) -->
-                                <button v-if="!inv.extra_data || !inv.extra_data.is_posted" 
-                                        @click="postSalesInvoice(inv.id)" 
-                                        :title="isArabic ? 'اعتماد الفاتورة وترحيل قيود اليومية آلياً لدفتر الأستاذ العام' : 'Post to General Ledger'"
-                                        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-[10px] uppercase shadow-md shadow-blue-600/20 flex items-center gap-1.5 transition-all">
-                                    <i class="fas fa-stamp text-[10px]"></i>
-                                    <span>[[ isArabic ? 'اعتماد وترحيل' : 'Post to GL' ]]</span>
-                                </button>
-
-                                <!-- 2. Register Payment (Odoo Payment) -->
-                                <button v-if="inv.status !== 'PAID'" 
-                                        type="button"
-                                        @click="openPaymentModal(inv)" 
-                                        :title="isArabic ? 'تسجيل سند قبض وسداد الفاتورة' : 'Register Payment'"
-                                        style="background-color: #059669; color: #FFFFFF !important;"
-                                        class="px-3 py-1.5 rounded-xl hover:opacity-90 font-black text-[10px] uppercase flex items-center gap-1.5 transition-all shadow-sm">
-                                    <i class="fas fa-money-bill-wave text-[10px]" style="color: #FFFFFF !important;"></i>
-                                    <span style="color: #FFFFFF !important;">[[ isArabic ? 'سداد' : 'Pay' ]]</span>
-                                </button>
-
-                                <!-- 3. View GL Ledger -->
-                                <button @click="openInvoiceGL(inv)" 
-                                        :title="isArabic ? 'عرض حركات الأستاذ العام المرتبطة' : 'View GL Entries'" 
-                                        class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] border border-[var(--subcard-border)] text-blue-400 hover:text-white hover:bg-blue-600 flex items-center justify-center text-xs transition-all">
-                                    <i class="fas fa-scale-balanced"></i>
-                                </button>
-
-                                <!-- 4. Print Tax Invoice -->
-                                <button @click="printInvoice(inv.id)" 
-                                        :title="isArabic ? 'طباعة الفاتورة الضريبية' : 'Print Invoice'"
-                                        class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] border border-[var(--subcard-border)] text-slate-400 hover:text-[var(--heading-color)] flex items-center justify-center text-xs transition-all">
-                                    <i class="fas fa-print"></i>
-                                </button>
-                            </div>
-                        </td>
-
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    </template>
-
     <!-- 💳 Record Payment Modal (Liquid Glass, Dark/Light Mode Adaptive) -->
     <div v-if="modalType === 'payment' && showModal" 
          class="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/70 backdrop-blur-md animate-in fade-in duration-300">
@@ -277,7 +81,7 @@
                 </div>
                 <h3 class="text-white text-2xl font-black tracking-tight">[[ isArabic ? 'تحصيل دفعة مالية (سند قبض)' : 'Register Payment' ]]</h3>
                 <p class="text-blue-200 text-xs font-semibold mt-1">Invoice: #[[ forms.payment.invoice_number ]]</p>
-                <button @click="showModal = false" class="absolute top-6 right-6 text-white/60 hover:text-white transition-colors">
+                <button @click="showModal = false" class="rv-ico absolute top-6 right-6 text-white/60 hover:text-white transition-colors">
                     <i class="fas fa-times text-lg"></i>
                 </button>
             </div>

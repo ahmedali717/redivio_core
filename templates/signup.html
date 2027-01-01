@@ -9,7 +9,7 @@
     }
     .robot-float {
         animation: float-robot 3s ease-in-out infinite;
-        filter: drop-shadow(0 10px 15px rgba(59, 130, 246, 0.4));
+        
     }
     @keyframes pop-in {
         0% { opacity: 0; transform: scale(0.8) translateX(-10px); }
@@ -33,7 +33,7 @@
 <div class="w-full max-w-7xl h-auto lg:h-[92vh] relative z-10 flex flex-col gap-6 lg:gap-6" :class="lang === 'ar' ? 'lg:flex-row-reverse' : 'lg:flex-row'" x-data="signupForm()" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     
     <div class="lg:w-5/12 relative p-8 lg:p-10 rounded-3xl flex flex-col justify-between overflow-hidden text-white shadow-xl"
-         style="background: linear-gradient(145deg, #0F172A 0%, #1E3A8A 55%, #3360BC 100%);"
+         style="background: #3360BC;"
          :dir="lang === 'ar' ? 'rtl' : 'ltr'">
         
         <div class="relative z-10 flex items-center gap-3 mb-8 lg:mb-0">

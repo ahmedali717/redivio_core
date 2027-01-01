@@ -12,7 +12,7 @@
                 </h2>
                 <div class="flex items-center gap-2 mt-1 flex-wrap" v-if="forms.material.sku || forms.material.name">
                     <p class="text-xs font-mono font-bold text-slate-500">[[ forms.material.sku ]]<span v-if="forms.material.sku && forms.material.name"> · </span>[[ forms.material.name ]]</p>
-                    <span v-if="forms.material.on_hand !== undefined" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-black border border-emerald-200">
+                    <span v-if="forms.material.on_hand !== undefined" class="rv-plain text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-black border border-emerald-200">
                         <i class="fas fa-box"></i> [[ forms.material.on_hand ]] [[ forms.material.base_uom ]]
                     </span>
                     <span v-if="forms.material.default_vendor_name || (vendors.find(v => v.id === forms.material.default_vendor) || {}).name" class="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-black border border-blue-200">
@@ -157,17 +157,17 @@
                                         <div class="absolute inset-0 bg-black/55 opacity-0 group-hover/gal:opacity-100 flex items-center justify-center gap-1.5 transition-opacity">
                                             <button type="button" @click.stop="setGalleryImageAsMain(gIdx)"
                                                     :title="isArabic ? 'تعيين كصورة رئيسية' : 'Set as Main Photo'"
-                                                    class="w-6 h-6 rounded-md bg-amber-500 hover:bg-amber-400 text-white flex items-center justify-center text-[10px] shadow">
+                                                    class="rv-ico w-6 h-6 rounded-md bg-amber-500 hover:bg-amber-400 text-white flex items-center justify-center text-[10px] shadow">
                                                 <i class="fas fa-star"></i>
                                             </button>
                                             <button type="button" @click.stop="openMaterialLightbox(gIdx + (imagePreview ? 1 : 0))"
                                                     :title="isArabic ? 'معاينة' : 'Preview'"
-                                                    class="w-6 h-6 rounded-md bg-white/25 hover:bg-white/40 text-white flex items-center justify-center text-[10px]">
+                                                    class="rv-ico w-6 h-6 rounded-md bg-white/25 hover:bg-white/40 text-white flex items-center justify-center text-[10px]">
                                                 <i class="fas fa-expand"></i>
                                             </button>
                                             <button type="button" @click.stop="forms.material.extra_images.splice(gIdx, 1)"
                                                     :title="isArabic ? 'حذف' : 'Remove'"
-                                                    class="w-6 h-6 rounded-md bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center text-[10px] shadow">
+                                                    class="rv-ico w-6 h-6 rounded-md bg-rose-500 hover:bg-rose-400 text-white flex items-center justify-center text-[10px] shadow">
                                                 <i class="fas fa-times"></i>
                                             </button>
                                         </div>
@@ -240,7 +240,7 @@
                                     <option value="">[[ isArabic ? '-- بدون فئة --' : '-- No Category --' ]]</option>
                                     <option v-for="c in categories" :key="c.id" :value="c.id">[[ c.name ]]</option>
                                 </select>
-                                <button type="button" @click="openCategoryModal()" class="px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-all font-bold text-xs" :title="isArabic ? 'إضافة فئة جديدة' : 'Add Category'">
+                                <button type="button" @click="openCategoryModal()" class="rv-ico px-2.5 py-1.5 bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-all font-bold text-xs" :title="isArabic ? 'إضافة فئة جديدة' : 'Add Category'">
                                     <i class="fas fa-plus"></i>
                                 </button>
                             </div>
@@ -253,7 +253,7 @@
                                     <option value="">[[ isArabic ? '-- بدون مجموعة --' : '-- No Group --' ]]</option>
                                     <option v-for="sg in sale_groups" :key="sg.id" :value="sg.id">[[ sg.name ]]</option>
                                 </select>
-                                <button @click="addSaleGroup" type="button" class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all font-bold text-xs" :title="isArabic ? 'إضافة مجموعة جديدة' : 'Add Group'">
+                                <button @click="addSaleGroup" type="button" class="rv-ico px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all font-bold text-xs" :title="isArabic ? 'إضافة مجموعة جديدة' : 'Add Group'">
                                     <i class="fas fa-plus"></i>
                                 </button>
                             </div>
@@ -558,7 +558,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
+                                    <span class="rv-plain text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
                                         [[ isArabic ? 'إجمالي التكلفة:' : 'Total Cost:' ]] [[ getBomTotalCost(bom).toFixed(2) ]] [[ getCurrency() ]]
                                     </span>
                                     <button type="button" @click="applyBomCostToMaterial(bom)"
@@ -572,7 +572,7 @@
                                     </button>
                                     <button type="button" @click="removeBomAlternative(bIdx)"
                                             :title="isArabic ? 'حذف قائمة المواد' : 'Delete BOM'"
-                                            class="px-2 py-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                                            class="rv-ico px-2 py-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
                                         <i class="fas fa-trash-alt text-xs"></i>
                                     </button>
                                 </div>
@@ -619,7 +619,7 @@
                                             <td class="px-2 py-2 text-center">
                                                 <button type="button" @click="removeBomComponentRow(bIdx, rIdx)"
                                                         :title="isArabic ? 'حذف المكوّن' : 'Remove Component'"
-                                                        class="text-slate-300 hover:text-red-500 transition-colors p-1">
+                                                        class="rv-ico text-slate-300 hover:text-red-500 transition-colors p-1">
                                                     <i class="fas fa-trash-alt"></i>
                                                 </button>
                                             </td>
@@ -670,7 +670,7 @@
                             </button>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
+                            <span class="rv-plain text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg font-mono">
                                 [[ isArabic ? 'إجمالي التكلفة:' : 'Total Cost:' ]] [[ getBomTotalCost(bom).toFixed(2) ]] [[ getCurrency() ]]
                             </span>
                             <button type="button" @click="applyBomCostToMaterial(bom)" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg text-[11px] font-bold">
@@ -679,7 +679,7 @@
                             <button type="button" @click="addBomComponentRow(bIdx)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold">
                                 <i class="fas fa-plus mr-1"></i> [[ isArabic ? 'إضافة منتج' : 'Add Component' ]]
                             </button>
-                            <button type="button" @click="removeBomAlternative(bIdx)" class="px-2 py-1 text-slate-400 hover:text-red-600 rounded-lg">
+                            <button type="button" @click="removeBomAlternative(bIdx)" class="rv-ico px-2 py-1 text-slate-400 hover:text-red-600 rounded-lg">
                                 <i class="fas fa-trash-alt text-xs"></i>
                             </button>
                         </div>
@@ -713,7 +713,7 @@
                                     <td class="px-3 py-2 text-center font-mono text-slate-600">[[ parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0).toFixed(2) ]]</td>
                                     <td class="px-3 py-2 text-center font-mono font-black text-slate-800">[[ (parseFloat(getBomComponentInfo(row.component_material_id)?.standard_price ?? row.unit_cost ?? 0) * parseFloat(row.bom_qty || 0)).toFixed(2) ]]</td>
                                     <td class="px-2 py-2 text-center">
-                                        <button type="button" @click="removeBomComponentRow(bIdx, rIdx)" class="text-slate-300 hover:text-red-500 p-1"><i class="fas fa-trash-alt"></i></button>
+                                        <button type="button" @click="removeBomComponentRow(bIdx, rIdx)" class="rv-ico text-slate-300 hover:text-red-500 p-1"><i class="fas fa-trash-alt"></i></button>
                                     </td>
                                 </tr>
                             </tbody>
@@ -775,7 +775,7 @@
                                                class="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono font-bold text-center focus:border-amber-500 focus:ring-1 focus:ring-amber-500 bg-slate-50">
                                     </td>
                                     <td class="px-3 py-3 align-middle text-center">
-                                        <button type="button" @click="removeComponentRow(cIdx)" class="text-slate-300 hover:text-red-500 transition-colors p-1" :title="isArabic ? 'حذف هذا السطر' : 'Delete Row'">
+                                        <button type="button" @click="removeComponentRow(cIdx)" class="rv-ico text-slate-300 hover:text-red-500 transition-colors p-1" :title="isArabic ? 'حذف هذا السطر' : 'Delete Row'">
                                             <i class="fas fa-trash-alt"></i>
                                         </button>
                                     </td>
@@ -821,7 +821,7 @@
                                         [[ v.name ]] ([[ v.code ]])
                                     </option>
                                 </select>
-                                <button type="button" @click="openVendorModal()" class="px-3 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-xl transition-all font-bold text-xs" :title="isArabic ? 'إضافة مورد جديد' : 'Add Vendor'">
+                                <button type="button" @click="openVendorModal()" class="rv-ico px-3 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white rounded-xl transition-all font-bold text-xs" :title="isArabic ? 'إضافة مورد جديد' : 'Add Vendor'">
                                     <i class="fas fa-plus"></i>
                                 </button>
                             </div>
@@ -925,7 +925,7 @@
                                         </select>
                                     </td>
                                     <td class="px-4 py-2 text-center">
-                                        <button @click="forms.material.recipe_lines.splice(idx, 1)" class="text-red-200 hover:text-red-600 transition-colors">
+                                        <button @click="forms.material.recipe_lines.splice(idx, 1)" class="rv-ico text-red-200 hover:text-red-600 transition-colors">
                                             <i class="fas fa-minus-circle"></i>
                                         </button>
                                     </td>
@@ -982,7 +982,7 @@
                                         <input type="number" step="0.01" v-model="line.extra_price" class="w-24 bg-slate-50 border border-slate-100 rounded p-1 text-center text-xs font-black focus:border-amber-300 outline-none">
                                     </td>
                                     <td class="px-4 py-2 text-center">
-                                        <button @click="forms.material.combo_lines.splice(idx, 1)" class="text-amber-200 hover:text-amber-600 transition-colors">
+                                        <button @click="forms.material.combo_lines.splice(idx, 1)" class="rv-ico text-amber-200 hover:text-amber-600 transition-colors">
                                             <i class="fas fa-minus-circle"></i>
                                         </button>
                                     </td>
@@ -1038,7 +1038,7 @@
                                         <input type="number" step="0.01" v-model="line.sales_price" class="w-24 bg-slate-50 border border-slate-100 rounded p-1 text-center text-xs font-black focus:border-fuchsia-300 outline-none">
                                     </td>
                                     <td class="px-4 py-2 text-center">
-                                        <button @click="forms.material.variants.splice(idx, 1)" class="text-fuchsia-200 hover:text-fuchsia-600 transition-colors">
+                                        <button @click="forms.material.variants.splice(idx, 1)" class="rv-ico text-fuchsia-200 hover:text-fuchsia-600 transition-colors">
                                             <i class="fas fa-minus-circle"></i>
                                         </button>
                                     </td>
@@ -1116,7 +1116,7 @@
                                     </td>
                                     <td class="px-4 py-3 text-center align-top">
                                         <button @click="forms.material.company_assignments.splice(index, 1)" 
-                                                class="text-slate-300 hover:text-red-500 transition-colors">
+                                                class="rv-ico text-slate-300 hover:text-red-500 transition-colors">
                                             <i class="fas fa-trash-alt"></i>
                                         </button>
                                     </td>
@@ -1180,7 +1180,7 @@
                                     <button v-if="['admin', 'administrator', 'manager'].includes((user.role || '').toLowerCase()) || user.is_superuser"
                                             @click="openStockAdjustment(st)"
                                             type="button"
-                                            class="text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 p-1.5 rounded-lg transition-all flex items-center justify-center shadow-sm"
+                                            class="rv-ico text-blue-600 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 p-1.5 rounded-lg transition-all flex items-center justify-center shadow-sm"
                                             :title="isArabic ? 'تعديل رصيد الرف' : 'Adjust Bin Stock'">
                                         <i class="fas fa-pencil-alt text-[10px]"></i>
                                     </button>
@@ -1221,7 +1221,7 @@
                     <i class="fas fa-sliders-h text-blue-600"></i>
                     [[ isArabic ? 'تعديل رصيد المخزون' : 'Adjust Stock Balance' ]]
                 </h3>
-                <button @click="showStockAdjustModal = false" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <button @click="showStockAdjustModal = false" class="rv-ico text-slate-400 hover:text-slate-600 transition-colors">
                     <i class="fas fa-times text-sm"></i>
                 </button>
             </div>

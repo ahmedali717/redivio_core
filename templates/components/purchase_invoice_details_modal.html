@@ -16,8 +16,7 @@
                     <div class="flex items-center gap-2">
                         <h3 class="text-xl font-black text-slate-900 font-mono">[[ selectedPurchaseInvoice.invoice_number ]]</h3>
                         <span :class="{
-                            'bg-rose-100 text-rose-800 border-rose-200': selectedPurchaseInvoice.status === 'UNPAID',
-                            'bg-amber-100 text-amber-800 border-amber-200': selectedPurchaseInvoice.status === 'PARTIAL',
+                            'bg-amber-100 text-amber-800 border-amber-200': ['UNPAID', 'PARTIAL'].includes(selectedPurchaseInvoice.status),
                             'bg-emerald-100 text-emerald-800 border-emerald-200': selectedPurchaseInvoice.status === 'PAID',
                             'bg-slate-200 text-slate-700 border-slate-300 line-through': selectedPurchaseInvoice.status === 'CANCELLED'
                         }" class="px-3 py-0.5 rounded-full text-xs font-black uppercase border">
@@ -61,7 +60,7 @@
                 </button>
 
                 <button @click="closePurchaseInvoiceDetails()" 
-                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer">
+                        class="rv-ico w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-all cursor-pointer">
                     <i class="fas fa-times text-sm"></i>
                 </button>
             </div>
@@ -116,7 +115,7 @@
                 <i class="fas fa-receipt"></i>
                 <span>[[ isArabic ? '2. القيم المالية وسندات السداد' : '2. Financial Summary & Payments' ]]</span>
                 <span v-if="selectedPurchaseInvoice.payment_entries && selectedPurchaseInvoice.payment_entries.length" 
-                      class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-black">
+                      class="rv-plain px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-black">
                     [[ selectedPurchaseInvoice.payment_entries.length ]]
                 </span>
             </button>
@@ -255,7 +254,7 @@
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <span class="font-mono font-black text-xs text-slate-900">[[ pay.entry_number ]]</span>
-                                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">[[ pay.payment_method ]]</span>
+                                        <span class="rv-plain text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">[[ pay.payment_method ]]</span>
                                     </div>
                                     <span class="text-[10px] text-slate-400 font-mono block mt-0.5">[[ pay.posting_date ]]</span>
                                 </div>

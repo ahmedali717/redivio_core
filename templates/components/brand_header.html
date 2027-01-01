@@ -4,7 +4,7 @@
         <!-- Sidebar Pin / Auto-Collapse Toggle Button (2D Lucide PanelLeft) -->
         <button type="button" @click="toggleBrandSidebar()"
                 :title="brandSidebarCollapsed ? (isArabic ? 'تثبيت القائمة الجانبية مفتوحة' : 'Pin sidebar open') : (isArabic ? 'تفعيل الإخفاء التلقائي للقائمة' : 'Enable auto-hide sidebar')"
-                class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors brand-hover"
+                class="rv-ico w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors brand-hover"
                 :style="!brandSidebarCollapsed ? 'background: rgba(51,96,188,0.10); color: #3360BC; border-color: rgba(51,96,188,0.35);' : ''"
                 :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
             <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -17,7 +17,8 @@
         <button type="button" @click="navigateTo('dashboard')"
                 class="flex items-center gap-2 shrink-0 focus:outline-none group"
                 :title="isArabic ? 'العودة للرئيسية' : 'Go to Home'">
-            <span class="text-xl font-extrabold tracking-[0.06em] select-none leading-none"
+            <img src="/static/brand/redivio_icon.png" class="rv-mark rv-only-light" alt=""><img src="/static/brand/redivio_icon_dark.png" class="rv-mark rv-only-dark" alt="">
+            <span class="rv-wordmark text-xl font-extrabold tracking-[0.06em] select-none leading-none"
                   :class="theme === 'dark' ? 'text-white' : 'text-black'">
                 REDI<span style="color: #3360BC;">V</span>IO
             </span>
@@ -75,17 +76,14 @@
         </div>
     </div>
 
-    <!-- Right: UI Switcher, OpCo Switcher, Bell, Theme Toggle, User Avatar Menu -->
+    <!-- Right: Design Toggle, OpCo Switcher, Bell, Theme Toggle, User Avatar Menu -->
     <div class="flex items-center gap-2 shrink-0">
-        <!-- Instant Design Switcher (Brand <-> Classic) -->
-        <button type="button" @click="toggleUiVersion()"
-                :title="isArabic ? 'التبديل مؤقتاً للتصميم الكلاسيكي' : 'Switch to Classic UI'"
-                class="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors brand-hover"
-                :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-700'">
-            <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
-            </svg>
-            <span>[[ isArabic ? 'التصميم الكلاسيكي' : 'Classic UI' ]]</span>
+        <!-- 1-Click Live Design Switcher (Signature <-> Calm) -->
+        <button type="button" @click="toggleDesignStyle()"
+                class="rv-design-pill"
+                :title="isArabic ? 'التبديل بين التصميم المميز والتصميم الهادئ' : 'Switch between Redivio Signature and Calm designs'">
+            <span class="rv-design-dot"></span>
+            <span v-text="designStyle === 'signature' ? (isArabic ? 'المميز' : 'Signature') : (isArabic ? 'الهادئ' : 'Calm')"></span>
         </button>
 
         <!-- OpCo / Entity Switcher -->
@@ -124,9 +122,9 @@
 
         <!-- Notifications Bell (2D Lucide Bell) -->
         <div class="relative notif-area-container">
-            <button type="button" @click="showNotificationsDropdown = !showNotificationsDropdown"
+            <button type="button" @click="toggleNotifications()"
                     :title="isArabic ? 'الإشعارات والمهام' : 'Notifications & Tasks'"
-                    class="w-9 h-9 rounded-lg border flex items-center justify-center relative transition-colors brand-hover"
+                    class="rv-ico w-9 h-9 rounded-lg border flex items-center justify-center relative transition-colors brand-hover"
                     :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
                 <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
@@ -138,30 +136,59 @@
                 </span>
             </button>
 
-            <div v-if="showNotificationsDropdown"
-                 :class="isArabic ? 'left-0' : 'right-0'"
-                 class="brand-surface absolute top-full mt-2 w-80 max-w-[90vw] rounded-xl shadow-xl z-50 overflow-hidden">
-                <div class="px-4 py-3 border-b flex items-center justify-between"
-                     :class="theme === 'dark' ? 'border-white/10' : 'border-gray-100'">
-                    <span class="text-xs font-bold">[[ isArabic ? 'الإشعارات والمهام' : 'Notifications' ]]</span>
-                    <span class="text-[11px] brand-muted">[[ totalNotificationsCount ]]</span>
+            <div v-if="showNotificationsDropdown" :class="isArabic ? 'left-0' : 'right-0'"
+                 class="rv-bell brand-surface absolute top-full mt-2 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div class="rv-bell-head">
+                    <button type="button" class="rv-bell-tab" :class="activeNotificationTab === 'tasks' && 'is-on'" :aria-pressed="activeNotificationTab === 'tasks'" @click="activeNotificationTab = 'tasks'">
+                        [[ isArabic ? 'مهامي' : 'My tasks' ]] <b>[[ myPendingActivities.length ]]</b>
+                    </button>
+                    <button type="button" class="rv-bell-tab" :class="activeNotificationTab === 'system' && 'is-on'" :aria-pressed="activeNotificationTab === 'system'" @click="activeNotificationTab = 'system'">
+                        [[ isArabic ? 'التنبيهات' : 'Alerts' ]] <b>[[ notifications.length ]]</b>
+                    </button>
+                    <button type="button" class="rv-ico rv-bell-refresh" @click="fetchMyActivities()" :title="isArabic ? 'تحديث' : 'Refresh'" :aria-label="isArabic ? 'تحديث' : 'Refresh'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.700L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.700L3 16"/><path d="M3 21v-5h5"/></svg>
+                    </button>
                 </div>
-                <div class="max-h-72 overflow-y-auto divide-y" :class="theme === 'dark' ? 'divide-white/5' : 'divide-gray-100'">
-                    <div v-for="(notif, idx) in (notifications || []).slice(0, 8)" :key="idx" class="p-3 text-xs">
-                        <p class="font-semibold">[[ notif.title || notif.message ]]</p>
-                        <p v-if="notif.description" class="text-[11px] brand-muted mt-0.5">[[ notif.description ]]</p>
-                    </div>
-                    <div v-if="!notifications || notifications.length === 0" class="p-6 text-center text-xs brand-muted">
-                        [[ isArabic ? 'لا توجد إشعارات جديدة' : 'All caught up!' ]]
-                    </div>
-                </div>
+
+                <!-- My tasks: activities scheduled for me on orders and bills -->
+                <ul v-if="activeNotificationTab === 'tasks'" class="rv-bell-list">
+                    <li v-for="act in myPendingActivities" :key="act.id">
+                        <p class="rv-bell-title">[[ act.summary ]]</p>
+                        <p class="rv-bell-meta">
+                            <bdi>[[ (isArabic && act.document_title) || act.document_ref ]]</bdi>
+                            <span>[[ taskDay(act.due_date) ]]</span>
+                            <span v-if="act.is_overdue" class="rv-bell-late">[[ isArabic ? 'متأخر' : 'Overdue' ]]</span>
+                        </p>
+                        <p v-if="act.note" class="rv-bell-note">[[ act.note ]]</p>
+                        <div class="rv-bell-acts">
+                            <button type="button" class="rv-btn" @click.stop="markActivityDone(act.id)">[[ isArabic ? 'تم الإنجاز' : 'Mark Done' ]]</button>
+                            <button type="button" class="rv-btn rv-btn--quiet" @click.stop="openActivityDocument(act)">[[ isArabic ? 'فتح المستند' : 'Open Document' ]]</button>
+                        </div>
+                    </li>
+                    <li v-if="!myPendingActivities.length" class="rv-bell-none">[[ isArabic ? 'لا توجد مهام معلقة لك حالياً' : 'No Pending Tasks' ]]</li>
+                </ul>
+
+                <ul v-else class="rv-bell-list">
+                    <li v-for="(notif, idx) in notifications" :key="idx">
+                        <p class="rv-bell-title">[[ notif.title || notif.message ]]</p>
+                        <p v-if="notif.title && notif.message" class="rv-bell-note">[[ notif.message ]]</p>
+                        <p v-if="notif.description" class="rv-bell-note">[[ notif.description ]]</p>
+                        <p v-if="notif.time" class="rv-bell-meta"><span>[[ notif.time ]]</span></p>
+                        <div class="rv-bell-acts">
+                            <button type="button" class="rv-btn" @click.stop="handleNotificationAction('done', idx)">[[ isArabic ? 'تم' : 'Done' ]]</button>
+                            <button type="button" class="rv-btn rv-btn--quiet" @click.stop="handleNotificationAction('postpone', idx)">[[ isArabic ? 'تأجيل' : 'Later' ]]</button>
+                            <button type="button" class="rv-btn rv-btn--quiet" @click.stop="handleNotificationAction('delete', idx)">[[ isArabic ? 'حذف' : 'Delete' ]]</button>
+                        </div>
+                    </li>
+                    <li v-if="!notifications.length" class="rv-bell-none">[[ isArabic ? 'لا توجد إشعارات جديدة' : 'All caught up!' ]]</li>
+                </ul>
             </div>
         </div>
 
         <!-- Light / Dark Theme Toggle (2D Lucide Sun / Moon) -->
         <button type="button" @click="toggleTheme()"
                 :title="theme === 'dark' ? (isArabic ? 'الوضع الفاتح' : 'Switch to light mode') : (isArabic ? 'الوضع الداكن' : 'Switch to dark mode')"
-                class="w-9 h-9 rounded-lg border flex items-center justify-center transition-colors brand-hover"
+                class="rv-ico w-9 h-9 rounded-lg border flex items-center justify-center transition-colors brand-hover"
                 :class="theme === 'dark' ? 'border-white/10 text-gray-300' : 'border-gray-200 text-gray-600'">
             <svg v-if="theme === 'dark'" class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
@@ -202,14 +229,6 @@
                             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                         </svg>
                         <span>[[ isArabic ? 'الإعدادات' : 'Settings' ]]</span>
-                    </button>
-
-                    <button type="button" @click="toggleUiVersion(); showUserMenu = false"
-                            class="w-full px-3 py-2 rounded-lg flex items-center gap-2.5 brand-hover transition-colors">
-                        <svg class="w-4 h-4 shrink-0" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
-                        </svg>
-                        <span>[[ isArabic ? 'التبديل للتصميم الكلاسيكي' : 'Switch to Classic UI' ]]</span>
                     </button>
 
                     <form action="{% url 'set_language' %}" method="post" class="w-full">

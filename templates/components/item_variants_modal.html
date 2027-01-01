@@ -19,7 +19,7 @@
                     </p>
                 </div>
             </div>
-            <button @click="closeVariantsManagerModal" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors border-0 cursor-pointer">
+            <button @click="closeVariantsManagerModal" class="rv-ico w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors border-0 cursor-pointer">
                 <i class="fas fa-times text-sm"></i>
             </button>
         </div>
@@ -186,14 +186,14 @@
                         <div class="flex items-center gap-1.5">
                             <!-- Edit Button -->
                             <button @click="editVariantItem(variant)" 
-                                    class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center transition-all border-0 cursor-pointer shadow-sm"
+                                    class="rv-ico w-9 h-9 rounded-xl bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center transition-all border-0 cursor-pointer shadow-sm"
                                     :title="isArabic ? 'تعديل المتغير' : 'Edit Variant'">
                                 <i class="fas fa-pencil-alt text-xs"></i>
                             </button>
                             
                             <!-- Delete Button -->
                             <button @click="deleteVariantItem(variant.id)" 
-                                    class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all border-0 cursor-pointer shadow-sm"
+                                    class="rv-ico w-9 h-9 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center transition-all border-0 cursor-pointer shadow-sm"
                                     :title="isArabic ? 'حذف المتغير' : 'Delete Variant'">
                                 <i class="fas fa-trash-alt text-xs"></i>
                             </button>

@@ -26,22 +26,6 @@
         </div>
     </div>
 
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI to prevent duplicate navigation) -->
-    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
-        <button @click="salesTab = 'dashboard'" :class="salesTab === 'dashboard' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-chart-line"></i> <span v-text="isArabic ? 'نظرة عامة / القمع' : 'Overview & Pipeline'"></span>
-        </button>
-        <button @click="salesTab = 'orders'" :class="salesTab === 'orders' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-invoice"></i> <span v-text="isArabic ? 'أوامر البيع (Sales Orders)' : 'Sales Orders'"></span>
-        </button>
-        <button @click="salesTab = 'customers'" :class="salesTab === 'customers' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-users"></i> <span v-text="isArabic ? 'قائمة العملاء' : 'Customers List'"></span>
-        </button>
-        <button @click="salesTab = 'invoices'" :class="salesTab === 'invoices' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-invoice-dollar"></i> <span v-text="isArabic ? 'فواتير المبيعات' : 'Sales Invoices'"></span>
-        </button>
-    </div>
-
     <!-- 📊 3. Actionable Alert KPI Cards (Crisp White Elevated Surfaces) -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         
@@ -51,7 +35,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-file-signature"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">[[ isArabic ? 'مطلوب إجراء' : 'Action Required' ]]</span>
+                <span class="rv-health" :class="'rv-is-' + rvTodo(soStats ? soStats.draftCount : 0).tone">[[ rvTodo(soStats ? soStats.draftCount : 0).word ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums" v-text="soStats ? soStats.draftCount : 0"></h3>
@@ -69,7 +53,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-truck-ramp-box"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">[[ isArabic ? 'للمراجعة' : 'Review' ]]</span>
+                <span class="rv-health" :class="'rv-is-' + rvTodo(soStats ? soStats.confirmedCount : 0, 'low', 'Review', 'للمراجعة').tone">[[ rvTodo(soStats ? soStats.confirmedCount : 0, 'low', 'Review', 'للمراجعة').word ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums" v-text="soStats ? soStats.confirmedCount : 0"></h3>
@@ -87,7 +71,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-trophy"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">[[ isArabic ? 'ممتاز' : 'Optimal' ]]</span>
+                <span class="rv-health" :class="'rv-is-' + rvScore(((salesOrders && salesOrders.length) ? Math.round((salesOrders.filter(o => !['DRAFT', 'CANCELLED'].includes((o.status || '').toUpperCase())).length / salesOrders.length) * 100) : 0), (salesOrders || []).length > 0).tone">[[ rvScore(((salesOrders && salesOrders.length) ? Math.round((salesOrders.filter(o => !['DRAFT', 'CANCELLED'].includes((o.status || '').toUpperCase())).length / salesOrders.length) * 100) : 0), (salesOrders || []).length > 0).word ]]</span>
             </div>
             <div class="mt-3">
                 <div class="flex items-baseline gap-1">
@@ -96,7 +80,7 @@
                 </div>
                 <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1" v-text="isArabic ? 'نسبة تأكيد أوامر البيع' : 'Order Conversion Rate'"></p>
                 <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 mt-4 rounded-full overflow-hidden">
-                    <div class="bg-blue-600 h-full rounded-full transition-all duration-500" :style="{ width: ((salesOrders && salesOrders.length) ? Math.round((salesOrders.filter(o => !['DRAFT', 'CANCELLED'].includes((o.status || '').toUpperCase())).length / salesOrders.length) * 100) : 0) + '%' }"></div>
+                    <div class="rv-bar bg-blue-600 h-full rounded-full transition-all duration-500" :class="'rv-is-' + rvScore(((salesOrders && salesOrders.length) ? Math.round((salesOrders.filter(o => !['DRAFT', 'CANCELLED'].includes((o.status || '').toUpperCase())).length / salesOrders.length) * 100) : 0)).tone" :style="{ width: ((salesOrders && salesOrders.length) ? Math.round((salesOrders.filter(o => !['DRAFT', 'CANCELLED'].includes((o.status || '').toUpperCase())).length / salesOrders.length) * 100) : 0) + '%' }"></div>
                 </div>
             </div>
         </div>
@@ -118,18 +102,22 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400" v-text="isArabic ? 'معدل التحويل عبر المراحل' : 'Conversion Flow'"></p>
             </div>
             
-            <div class="flex flex-col gap-2.5 my-6">
-                <div class="w-full bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3 flex justify-between items-center">
-                     <span class="text-xs font-bold text-slate-600 dark:text-slate-400">[[ isArabic ? 'مسودات' : 'Quotes' ]]</span>
-                     <span class="font-black text-slate-900 dark:text-white tabular-nums">[[ soStats ? soStats.draftCount : 0 ]]</span>
+            <!-- A funnel: the shape shows the order of the steps, the numbers show how many orders are in each -->
+            <div class="rv-funnel my-6">
+                <div class="rv-funnel-step rv-funnel-1">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H100L90 100H10Z"/></svg>
+                    <span>[[ isArabic ? 'مسودات' : 'Quotes' ]]</span>
+                    <b>[[ soStats ? soStats.draftCount : 0 ]]</b>
                 </div>
-                <div class="w-11/12 mx-auto bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-3 flex justify-between items-center">
-                     <span class="text-xs font-bold text-blue-700 dark:text-blue-400">[[ isArabic ? 'مؤكدة' : 'Confirmed' ]]</span>
-                     <span class="font-black text-blue-700 dark:text-blue-400 tabular-nums">[[ soStats ? soStats.confirmedCount : 0 ]]</span>
+                <div class="rv-funnel-step rv-funnel-2">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 0H90L80 100H20Z"/></svg>
+                    <span>[[ isArabic ? 'مؤكدة' : 'Confirmed' ]]</span>
+                    <b>[[ soStats ? soStats.confirmedCount : 0 ]]</b>
                 </div>
-                <div class="w-5/6 mx-auto bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex justify-between items-center">
-                     <span class="text-xs font-bold text-slate-600 dark:text-slate-400">[[ isArabic ? 'مكتملة' : 'Fulfilled' ]]</span>
-                     <span class="font-black text-slate-900 dark:text-white tabular-nums">[[ soStats ? soStats.shippedCount : 0 ]]</span>
+                <div class="rv-funnel-step rv-funnel-3">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0H80L70 100H30Z"/></svg>
+                    <span>[[ isArabic ? 'مكتملة' : 'Fulfilled' ]]</span>
+                    <b>[[ soStats ? soStats.shippedCount : 0 ]]</b>
                 </div>
             </div>
             
@@ -208,7 +196,7 @@
 
                                     <button @click.stop="printSO(so.id)" 
                                         :title="isArabic ? 'طباعة أمر البيع' : 'Print'"
-                                        class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs transition-colors">
+                                        class="rv-ico w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs transition-colors">
                                         <i class="fas fa-print"></i>
                                     </button>
                                 </div>

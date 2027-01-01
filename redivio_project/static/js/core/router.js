@@ -68,7 +68,7 @@ export const routerComputed = {
                 cost_sheets: ar ? 'دراسات التكلفة' : 'Cost Sheets',
                 fabrication: ar ? 'التصنيع' : 'Fabrication',
                 loading_notes: ar ? 'إشعارات التحميل' : 'Loading Notes',
-                custody: ar ? 'العهد' : 'Custody',
+                custody: ar ? 'عهد المواقع' : 'Site Custody',
                 payment_requests: ar ? 'طلبات الصرف' : 'Payment Requests',
                 ipc: ar ? 'المستخلصات' : 'IPCs',
                 abstracts: ar ? 'المستخلصات' : 'Abstracts',
@@ -89,7 +89,8 @@ export const routerComputed = {
                 kitchen: ar ? 'شاشة المطبخ (KDS)' : 'Kitchen (KDS)',
                 settings: ar ? 'إعدادات نقاط البيع' : 'POS Settings',
                 items: ar ? 'الأصناف' : 'Items',
-                recipes: ar ? 'الوصفات' : 'Recipes'
+                direct_move: ar ? 'الحركة المباشرة' : 'Direct Stock Move',
+                recipes: ar ? 'الوصفات والمكونات' : 'Recipes & BOM'
             };
             const pKey = this.posTab || 'dashboard';
             return [home, { label: ar ? 'نقاط البيع · POS' : 'Point of Sale', view: 'restaurant_pos_module', tab: 'dashboard' }, { label: pTabs[pKey] || pKey, view: 'restaurant_pos_module', tab: pKey }];

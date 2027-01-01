@@ -1,7 +1,6 @@
 <div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
 
     <!-- 🎨 BRAND UI CALMER DESIGN: Sales Orders List (Spec Page 6) -->
-    <template v-if="uiVersion === 'brand'">
         <!-- 1. Title left, one blue button right. No subtitle. -->
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'أوامر البيع' : 'Sales Orders' ]]</h1>
@@ -16,6 +15,9 @@
                 </button>
             </div>
         </div>
+
+        <!-- Overview: the figures of this page, first -->
+        <rv-overview :items="overview('orders')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
         <!-- 2. Tabs with counts ("what needs doing" first, "done" last), then search -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -82,8 +84,8 @@
                     <tbody>
                         <tr v-for="so in filteredSalesOrders" :key="so.id"
                             tabindex="0"
-                            @click="editItem('salesorder', so)"
-                            @keydown.enter="editItem('salesorder', so)">
+                            @click="designStyle === 'signature' ? openQuickInspect('so', so) : editItem('salesorder', so)"
+                            @keydown.enter="designStyle === 'signature' ? openQuickInspect('so', so) : editItem('salesorder', so)">
                             <td class="rv-col-hide-sm">
                                 <span class="rv-doc-no"><bdi>[[ so.so_number ]]</bdi></span>
                             </td>
@@ -122,164 +124,6 @@
                 </table>
             </div>
         </div>
-    </template>
-
-    <!-- CLASSIC UI HEADER & STATS (Untouched) -->
-    <template v-if="uiVersion !== 'brand'">
-    <!-- Top Header -->
-    <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold tracking-tight">[[ isArabic ? "أوامر البيع" : "Sales Orders" ]]</h2>
-                <p class="text-xs brand-muted mt-0.5">
-                    [[ isArabic ? "دورة المبيعات: أمر البيع ← التسليم المخزني ← الفوترة والترحيل المالي" : "Sales lifecycle: Quotation → Delivery → Invoice & GL" ]]
-                </p>
-            </div>
-        </div>
-        
-        <!-- Action Buttons & View Mode Toggle -->
-        <div class="flex items-center gap-2.5">
-            <!-- View Switcher -->
-            <div class="p-1 rounded-lg flex items-center gap-1 border border-gray-200 dark:border-white/10">
-                <button type="button" @click="soViewMode = 'list'" 
-                    :style="soViewMode === 'list' ? 'background-color: #3360BC; color: #fff;' : ''"
-                    :class="soViewMode === 'list' ? 'font-semibold' : 'brand-muted'"
-                    class="px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition-colors">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
-                    <span class="hidden sm:inline">[[ isArabic ? "قائمة" : "List" ]]</span>
-                </button>
-                <button type="button" @click="soViewMode = 'kanban'" 
-                    :style="soViewMode === 'kanban' ? 'background-color: #3360BC; color: #fff;' : ''"
-                    :class="soViewMode === 'kanban' ? 'font-semibold' : 'brand-muted'"
-                    class="px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 transition-colors">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>
-                    <span class="hidden sm:inline">[[ isArabic ? "كانبان" : "Kanban" ]]</span>
-                </button>
-            </div>
-
-            <!-- New Order Button -->
-            <button type="button" @click="openModal('salesorder')"
-                style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
-                class="text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 text-xs">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                <span>[[ isArabic ? "أمر بيع جديد" : "New sales order" ]]</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- 📊 Odoo / ERP Style KPI Stat Cards (Unified 3-Color: Blue, Gray, White) -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- 1. Total Sales Value -->
-        <div @click="soStatusFilter = 'ALL'" 
-            :class="soStatusFilter === 'ALL' ? 'ring-2 ring-blue-500 shadow-md' : 'hover:translate-y-[-2px]'"
-            class="liquid-glass-card rounded-[2rem] p-5 cursor-pointer transition-all relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between mb-2">
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">[[ isArabic ? "إجمالي العقود والأوامر" : "Total Orders" ]]</span>
-                <span class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xs shadow-xs">
-                    <i class="fas fa-receipt"></i>
-                </span>
-            </div>
-            <div class="relative z-10 text-xl font-black text-[var(--heading-color)] tech-font tracking-tight">[[ formatNumber(soStats.totalValue) ]]</div>
-            <div class="relative z-10 flex items-center gap-2 mt-2">
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-500">[[ soStats.totalCount ]] [[ isArabic ? "أمر" : "Orders" ]]</span>
-                <span class="text-[10px] text-slate-400 font-semibold">[[ isArabic ? "شامل الكل" : "All statuses" ]]</span>
-            </div>
-        </div>
-
-        <!-- 2. Draft / Quotations -->
-        <div @click="soStatusFilter = (soStatusFilter === 'DRAFT' ? 'ALL' : 'DRAFT')" 
-            :class="soStatusFilter === 'DRAFT' ? 'ring-2 ring-slate-400 shadow-md' : 'hover:translate-y-[-2px]'"
-            class="liquid-glass-card rounded-[2rem] p-5 cursor-pointer transition-all relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between mb-2">
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">[[ isArabic ? "عروض أسعار / مسودات" : "Draft Quotations" ]]</span>
-                <span class="w-8 h-8 rounded-xl bg-slate-500/10 border border-slate-500/20 text-slate-600 dark:text-slate-400 flex items-center justify-center text-xs shadow-xs">
-                    <i class="fas fa-file-signature"></i>
-                </span>
-            </div>
-            <div class="relative z-10 text-xl font-black text-[var(--heading-color)] tech-font tracking-tight">[[ formatNumber(soStats.draftValue) ]]</div>
-            <div class="relative z-10 flex items-center gap-2 mt-2">
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-400">[[ soStats.draftCount ]] [[ isArabic ? "مسودة" : "Draft" ]]</span>
-                <span class="text-[10px] text-slate-400 font-semibold">[[ isArabic ? "تحتاج اعتماد" : "Pending" ]]</span>
-            </div>
-        </div>
-
-        <!-- 3. Confirmed / Processing -->
-        <div @click="soStatusFilter = (soStatusFilter === 'CONFIRMED' ? 'ALL' : 'CONFIRMED')" 
-            :class="soStatusFilter === 'CONFIRMED' ? 'ring-2 ring-blue-500 shadow-md' : 'hover:translate-y-[-2px]'"
-            class="liquid-glass-card rounded-[2rem] p-5 cursor-pointer transition-all relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between mb-2">
-                <span class="text-[10px] font-black uppercase tracking-wider text-blue-500">[[ isArabic ? "معتمدة للتجهيز والصرف" : "Confirmed Orders" ]]</span>
-                <span class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xs shadow-xs">
-                    <i class="fas fa-boxes-packing"></i>
-                </span>
-            </div>
-            <div class="relative z-10 text-xl font-black text-blue-600 dark:text-blue-400 tech-font tracking-tight">[[ formatNumber(soStats.confirmedValue) ]]</div>
-            <div class="relative z-10 flex items-center gap-2 mt-2">
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-500">[[ soStats.confirmedCount ]] [[ isArabic ? "قيد الصرف" : "To Deliver" ]]</span>
-                <span class="text-[10px] text-slate-400 font-semibold">[[ isArabic ? "بالمستودع" : "In Warehouse" ]]</span>
-            </div>
-        </div>
-
-        <!-- 4. Shipped / Fulfilled -->
-        <div @click="soStatusFilter = (soStatusFilter === 'SHIPPED' ? 'ALL' : 'SHIPPED')" 
-            :class="soStatusFilter === 'SHIPPED' ? 'ring-2 ring-slate-400 shadow-md' : 'hover:translate-y-[-2px]'"
-            class="liquid-glass-card rounded-[2rem] p-5 cursor-pointer transition-all relative overflow-hidden group">
-            <div class="glass-sheen"></div>
-            <div class="relative z-10 flex items-center justify-between mb-2">
-                <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">[[ isArabic ? "تم الشحن والتسليم" : "Shipped / Delivered" ]]</span>
-                <span class="w-8 h-8 rounded-xl bg-slate-500/10 border border-slate-500/20 text-slate-600 dark:text-slate-400 flex items-center justify-center text-xs shadow-xs">
-                    <i class="fas fa-truck-ramp-box"></i>
-                </span>
-            </div>
-            <div class="relative z-10 text-xl font-black text-[var(--heading-color)] tech-font tracking-tight">[[ formatNumber(soStats.shippedValue) ]]</div>
-            <div class="relative z-10 flex items-center gap-2 mt-2">
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-500/10 text-slate-400">[[ soStats.shippedCount ]] [[ isArabic ? "مكتمل" : "Fulfilled" ]]</span>
-                <span class="text-[10px] text-slate-400 font-semibold">[[ isArabic ? "تم الاستلام" : "Completed" ]]</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Search & Quick Filters Bar -->
-    <div class="liquid-glass-card rounded-2xl p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div class="relative flex-1">
-            <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-slate-400 text-xs" :class="isArabic ? 'right-4' : 'left-4'"></i>
-            <input type="text" v-model="soSearch"
-                :placeholder="isArabic ? 'بحث برقم الأمر، اسم العميل، أو الكود...' : 'Search order #, customer name...'"
-                class="w-full h-10 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl text-xs font-medium text-[var(--text-primary)] placeholder-slate-400 focus:outline-none focus:border-blue-500/50 transition-all"
-                :class="isArabic ? 'pr-10 pl-4' : 'pl-10 pr-4'">
-        </div>
-
-        <div class="flex items-center gap-2 overflow-x-auto">
-            <button @click="soStatusFilter = 'ALL'" 
-                :class="soStatusFilter === 'ALL' ? 'bg-blue-600 text-white font-bold' : 'bg-[var(--subcard-bg)] text-slate-400 hover:text-[var(--heading-color)]'"
-                class="px-3 py-1.5 rounded-xl text-xs transition-all">
-                [[ isArabic ? 'الكل' : 'All' ]]
-            </button>
-            <button @click="soStatusFilter = 'DRAFT'" 
-                :class="soStatusFilter === 'DRAFT' ? 'bg-blue-600 text-white font-bold' : 'bg-[var(--subcard-bg)] text-slate-400 hover:text-[var(--heading-color)]'"
-                class="px-3 py-1.5 rounded-xl text-xs transition-all">
-                [[ isArabic ? 'مسودة' : 'Draft' ]]
-            </button>
-            <button @click="soStatusFilter = 'CONFIRMED'" 
-                :class="soStatusFilter === 'CONFIRMED' ? 'bg-blue-600 text-white font-bold' : 'bg-[var(--subcard-bg)] text-slate-400 hover:text-[var(--heading-color)]'"
-                class="px-3 py-1.5 rounded-xl text-xs transition-all">
-                [[ isArabic ? 'معتمد' : 'Confirmed' ]]
-            </button>
-            <button @click="soStatusFilter = 'SHIPPED'" 
-                :class="soStatusFilter === 'SHIPPED' ? 'bg-blue-600 text-white font-bold' : 'bg-[var(--subcard-bg)] text-slate-400 hover:text-[var(--heading-color)]'"
-                class="px-3 py-1.5 rounded-xl text-xs transition-all">
-                [[ isArabic ? 'تم الشحن' : 'Shipped' ]]
-            </button>
-        </div>
-    </div>
-    </template>
-
     <!-- 📋 VIEW 1: KANBAN PIPELINE (ODOO STYLE) -->
     <div v-if="soViewMode === 'kanban'" class="grid grid-cols-1 md:grid-cols-3 gap-6 animate-in fade-in duration-300">
         
@@ -324,7 +168,7 @@
                                 class="px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-[10px] flex items-center gap-1 transition-all">
                                 <i class="fas fa-check text-[9px]"></i> [[ isArabic ? "اعتماد" : "Confirm" ]]
                             </button>
-                            <button @click="editItem('salesorder', so)" class="w-7 h-7 rounded-lg bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
+                            <button @click="editItem('salesorder', so)" class="rv-ico w-7 h-7 rounded-lg bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
                                 <i class="fas fa-eye"></i>
                             </button>
                         </div>
@@ -388,7 +232,7 @@
                             <!-- 1. Warehouse Delivery (صرف مخزني) -->
                             <button @click="startDelivery(so)" 
                                 :title="isArabic ? 'إنشاء إذن صرف مخزني في المستودع' : 'Dispatch / Delivery'"
-                                class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-xs transition-colors">
+                                class="rv-ico w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-xs transition-colors">
                                 <i class="fas fa-truck-ramp-box text-xs text-slate-200"></i>
                             </button>
                             <!-- 2. Create Invoice (إصدار فاتورة Odoo) -->
@@ -399,7 +243,7 @@
                                 <span>[[ isArabic ? 'إصدار فاتورة' : 'Invoice' ]]</span>
                             </button>
                             <!-- 3. View Details -->
-                            <button @click="editItem('salesorder', so)" class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
+                            <button @click="editItem('salesorder', so)" class="rv-ico w-8 h-8 rounded-xl bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
                                 <i class="fas fa-eye"></i>
                             </button>
                         </div>
@@ -450,7 +294,7 @@
                                 <i class="fas fa-file-invoice text-[10px]"></i>
                                 <span>[[ isArabic ? 'الفاتورة' : 'Invoice' ]]</span>
                             </button>
-                            <button @click="printSO(so.id)" class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
+                            <button @click="printSO(so.id)" class="rv-ico w-8 h-8 rounded-xl bg-[var(--subcard-bg)] text-slate-400 hover:text-white flex items-center justify-center text-xs">
                                 <i class="fas fa-print"></i>
                             </button>
                         </div>
@@ -459,292 +303,6 @@
             </div>
         </div>
 
-    </div>
-
-    <!-- 📋 VIEW 2: CLASSIC EXPANDABLE LIST VIEW (Classic UI only) -->
-    <div v-if="uiVersion !== 'brand' && soViewMode === 'list'" class="space-y-3 animate-in fade-in duration-300">
-        <div v-if="filteredSalesOrders.length === 0" class="liquid-glass-card rounded-[2rem] p-12 text-center text-slate-400">
-            <i class="fas fa-cart-arrow-down text-4xl mb-3 text-slate-500"></i>
-            <p class="font-bold text-sm">[[ isArabic ? "لا توجد أوامر بيع مطابقة للبحث" : "No sales orders found matching your search" ]]</p>
-        </div>
-
-        <div v-for="so in filteredSalesOrders" :key="so.id"
-            class="liquid-glass-card rounded-[2rem] overflow-hidden transition-all">
-            <div @click="so.showDetails = !so.showDetails"
-                class="p-5 flex flex-wrap md:flex-nowrap items-center justify-between gap-4 cursor-pointer hover:bg-[var(--subcard-hover-bg)] transition-colors">
-                
-                <!-- Order Number & Toggle -->
-                <div class="flex items-center gap-3.5 min-w-[170px]">
-                    <div class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] border border-[var(--subcard-border)] flex items-center justify-center text-blue-400">
-                        <i :class="so.showDetails ? 'fa-chevron-down' : (isArabic ? 'fa-chevron-left' : 'fa-chevron-right')"
-                            class="fas text-xs transition-all"></i>
-                    </div>
-                    <div>
-                        <div class="font-black text-[var(--heading-color)] text-sm font-mono flex items-center gap-2">
-                            [[ so.so_number ]]
-                            <span v-if="so.reference" class="text-[10px] font-normal text-slate-400 font-sans">([[ so.reference ]])</span>
-                        </div>
-                        <div class="text-[10px] font-bold text-slate-400">[[ formatDate(so.date) ]]</div>
-                    </div>
-                </div>
-
-                <!-- Customer -->
-                <div class="flex-1 min-w-[200px]">
-                    <div class="text-[9px] text-slate-400 uppercase font-black tracking-widest mb-0.5">[[ isArabic ? "العميل" : "Customer" ]]</div>
-                    <div class="font-bold text-[var(--heading-color)] text-sm flex items-center gap-1.5">
-                        <i class="fas fa-user-circle text-blue-400 text-xs"></i>
-                        [[ so.customer_name ]]
-                    </div>
-                </div>
-
-                <!-- Grand Total -->
-                <div class="min-w-[130px]">
-                    <div class="text-[9px] text-slate-400 uppercase font-black tracking-widest mb-0.5">[[ isArabic ? "الإجمالي" : "Total" ]]</div>
-                    <div class="font-black text-[var(--heading-color)] text-sm tracking-tight tech-font">[[ formatNumber(so.grand_total) ]]</div>
-                </div>
-
-                <!-- Status Badge -->
-                <div class="min-w-[100px] flex justify-center">
-                    <span :class="getStatusClass(so.status)"
-                        class="text-[10px] px-3 py-1 rounded-full font-black uppercase tracking-wider border">
-                        [[ so.status ]]
-                    </span>
-                </div>
-
-                <!-- Action Buttons (Odoo Standard) -->
-                <div class="flex items-center gap-2" @click.stop>
-                    <button v-if="so.status === 'DRAFT' || so.status === 'draft'" @click="updateSOStatus(so.id, 'CONFIRMED')"
-                        :title="isArabic ? 'تأكيد واعتماد أمر البيع' : 'Confirm Order'"
-                        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md">
-                        <i class="fas fa-check text-xs"></i>
-                        <span class="mr-1">[[ isArabic ? 'اعتماد' : 'Confirm' ]]</span>
-                    </button>
-
-                    <!-- Warehouse Delivery (صرف مخزني) - ERP-99: hide once SHIPPED -->
-                    <button v-if="so.status === 'CONFIRMED'" @click="startDelivery(so)"
-                        :title="isArabic ? 'إنشاء إذن صرف مخزني في المستودع' : 'Dispatch / Delivery'"
-                        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm">
-                        <i class="fas fa-truck-ramp-box text-xs text-blue-500"></i>
-                        <span>[[ isArabic ? 'صرف مخزني' : 'Delivery' ]]</span>
-                    </button>
-
-                    <!-- Create Invoice (إصدار فاتورة مبيعات) - ERP-99: hide when fully invoiced -->
-                    <button v-if="(so.status === 'CONFIRMED' || so.status === 'SHIPPED') && hasUnbilledLines(so)" @click="generateInvoice(so)"
-                        :title="isArabic ? 'إصدار فاتورة مبيعات وترحيلها' : 'Create Sales Invoice'"
-                        class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-blue-600/20">
-                        <i class="fas fa-file-invoice-dollar text-xs"></i>
-                        <span>[[ isArabic ? 'إصدار فاتورة' : 'Invoice' ]]</span>
-                    </button>
-
-                    <button @click="printSO(so.id)"
-                        :title="isArabic ? 'طباعة' : 'Print'"
-                        class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] border border-[var(--subcard-border)] text-slate-400 hover:text-white flex items-center justify-center text-xs transition-colors">
-                        <i class="fas fa-print"></i>
-                    </button>
-
-                    <button @click="editItem('salesorder', so)"
-                        :title="isArabic ? 'عرض وتعديل التفاصيل' : 'View & Edit Details'"
-                        class="w-8 h-8 rounded-xl bg-[var(--subcard-bg)] border border-[var(--subcard-border)] text-blue-400 hover:text-white flex items-center justify-center text-xs transition-all">
-                        <i class="fas fa-eye"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Expanded Details (Line Items, Linked Deliveries & Linked Invoices) -->
-            <div v-if="so.showDetails" class="bg-[var(--subcard-bg)] border-t border-[var(--subcard-border)] p-6 animate-in fade-in duration-200">
-                <div class="overflow-hidden rounded-2xl border border-[var(--subcard-border)] bg-[var(--card-bg)] shadow-sm">
-                    <table class="w-full text-sm text-right border-separate border-spacing-0">
-                        <thead class="text-[10px] uppercase font-black text-slate-400 border-b border-[var(--subcard-border)]">
-                            <tr>
-                                <th class="px-5 py-3 border-b border-[var(--subcard-border)]">[[ isArabic ? "الصنف / البند" : "Material / Item" ]]</th>
-                                <th class="px-5 py-3 text-center border-b border-[var(--subcard-border)]">[[ isArabic ? "الكمية المطلوبة" : "Ordered Qty" ]]</th>
-                                <th class="px-5 py-3 text-center border-b border-[var(--subcard-border)]">[[ isArabic ? "الكمية المسلمة" : "Delivered Qty" ]]</th>
-                                <th class="px-5 py-3 text-center border-b border-[var(--subcard-border)]">[[ isArabic ? "المتبقي" : "Remaining" ]]</th>
-                                <th class="px-5 py-3 text-center border-b border-[var(--subcard-border)]">[[ isArabic ? "سعر الوحدة" : "Unit Price" ]]</th>
-                                <th class="px-5 py-3 text-left border-b border-[var(--subcard-border)]">[[ isArabic ? "الإجمالي" : "Total" ]]</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-[var(--subcard-border)] text-xs font-medium">
-                            <tr v-for="line in so.lines" :key="line.id" class="hover:bg-[var(--subcard-hover-bg)] transition-colors">
-                                <td class="px-5 py-3 font-bold text-[var(--heading-color)]">
-                                    [[ line.material_name ]]
-                                    <span v-if="line.material_sku" class="text-[10px] text-slate-400 font-mono block">[[ line.material_sku ]]</span>
-                                </td>
-                                <td class="px-5 py-3 text-center text-slate-400 font-mono">[[ line.quantity ]] <span class="text-[10px] text-slate-500 font-sans" v-if="line.uom">([[ line.uom ]])</span></td>
-                                <td class="px-5 py-3 text-center font-bold text-blue-400 font-mono">[[ line.shipped_quantity ]]</td>
-                                <td class="px-5 py-3 text-center font-bold font-mono" :class="line.remaining_quantity > 0 ? 'text-slate-300' : 'text-slate-500'">
-                                    [[ line.remaining_quantity ]]
-                                </td>
-                                <td class="px-5 py-3 text-center font-mono text-slate-400">[[ formatNumber(line.unit_price || line.price) ]]</td>
-                                <td class="px-5 py-3 text-left font-black text-[var(--heading-color)] font-mono">[[ formatNumber(line.total) ]]</td>
-                            </tr>
-                            <tr v-if="!so.lines || so.lines.length === 0">
-                                <td colspan="6" class="px-5 py-8 text-center text-slate-400 font-bold">
-                                    <i class="fas fa-box-open text-2xl mb-2 opacity-50 block"></i>
-                                    [[ isArabic ? "لا توجد بنود مسجلة لهذا الأمر حالياً" : "No line items recorded for this order" ]]
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <!-- 📦 1. Linked Warehouse Delivery Notes (أذون الصرف المخزني) -->
-                    <div class="border-t border-[var(--subcard-border)] p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <i class="fas fa-truck-ramp-box text-blue-500"></i>
-                                [[ isArabic ? "أذون الصرف والتسليم المرتبطة بالمستودع (WMS)" : "Linked Warehouse Delivery Notes" ]]
-                            </h4>
-                            <span class="text-[10px] font-bold text-slate-400">
-                                [[ (so.deliveries || []).length ]] [[ isArabic ? "إذن صرف" : "Delivery Note(s)" ]]
-                            </span>
-                        </div>
-
-                        <div v-if="so.deliveries && so.deliveries.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            <div v-for="del in so.deliveries" :key="del.id" 
-                                class="p-3.5 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] rounded-2xl hover:border-blue-500/40 transition-all flex flex-col justify-between gap-3">
-                                <div class="flex items-start justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-xs font-black">
-                                            DN
-                                        </div>
-                                        <div>
-                                            <div class="text-xs font-black text-[var(--heading-color)] font-mono">[[ del.delivery_number ]]</div>
-                                            <div class="text-[10px] text-slate-400">[[ formatDate(del.date) ]]</div>
-                                        </div>
-                                    </div>
-                                    <span class="px-2 py-0.5 rounded-md text-[9px] font-black bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                                        [[ (del.items || []).length ]] [[ isArabic ? "صنف" : "items" ]]
-                                    </span>
-                                </div>
-
-                                <div v-if="del.driver_name || del.vehicle_plate" class="text-[10px] text-slate-400 flex items-center gap-2 border-t border-[var(--subcard-border)] pt-2">
-                                    <i class="fas fa-id-card text-blue-400"></i>
-                                    <span>[[ del.driver_name || '-' ]]</span>
-                                    <span v-if="del.vehicle_plate" class="font-mono">([[ del.vehicle_plate ]])</span>
-                                </div>
-
-                                <!-- Action Buttons (Odoo Standard) -->
-                                <div class="flex items-center gap-2 pt-1">
-                                    <button @click.stop="openDeliveryNoteModal(del, so)" 
-                                        :title="isArabic ? 'معاينة إذن الصرف المخزني (WH/OUT)' : 'View Delivery Order'"
-                                        class="flex-1 py-1.5 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer">
-                                        <i class="fas fa-eye text-xs"></i>
-                                        <span>[[ isArabic ? "معاينة إذن الصرف" : "View" ]]</span>
-                                    </button>
-                                    <button @click.stop="printDelivery(del.id)" 
-                                        :title="isArabic ? 'طباعة إذن الصرف' : 'Print Delivery Note'"
-                                        class="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all border border-slate-200 dark:border-slate-700 cursor-pointer">
-                                        <i class="fas fa-print text-xs"></i>
-                                        <span>[[ isArabic ? "طباعة" : "Print" ]]</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div v-else class="p-4 bg-[var(--subcard-bg)] border border-dashed border-[var(--subcard-border)] rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-400 flex items-center justify-center text-xs">
-                                    <i class="fas fa-boxes-packing"></i>
-                                </div>
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400">[[ isArabic ? "لم يتم إنشاء أذون صرف مخزني لهذا الأمر بعد" : "No delivery notes issued yet for this order" ]]</p>
-                                    <p class="text-[10px] text-slate-500">[[ isArabic ? "يمكنك إنشاء إذن صرف وتسجيل حركة الصرف في المستودع فوراً" : "Dispatch items from warehouse to fulfill this order" ]]</p>
-                                </div>
-                            </div>
-                            <button v-if="so.status === 'CONFIRMED'"
-                                @click.stop="startDelivery(so)"
-                                class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2">
-                                <i class="fas fa-truck-ramp-box"></i>
-                                <span>[[ isArabic ? "إنشاء إذن صرف الآن" : "Create Delivery Note" ]]</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- 💵 2. Linked Sales Invoices & GL Journal Entries (فواتير المبيعات والمالية) -->
-                    <div class="border-t border-[var(--subcard-border)] p-5">
-                        <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                                <i class="fas fa-file-invoice-dollar text-blue-500"></i>
-                                [[ isArabic ? "فواتير المبيعات الصادرة والقيود المحاسبية (Finance & GL)" : "Linked Sales Invoices & Accounting GL" ]]
-                            </h4>
-                            <span class="text-[10px] font-bold text-slate-400">
-                                [[ (so.invoices || []).length ]] [[ isArabic ? "فاتورة" : "Invoice(s)" ]]
-                            </span>
-                        </div>
-
-                        <!-- If invoices exist -->
-                        <div v-if="so.invoices && so.invoices.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            <div v-for="inv in so.invoices" :key="inv.id" 
-                                class="p-3.5 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] rounded-2xl hover:border-blue-500/40 transition-all flex flex-col justify-between gap-3">
-                                <div class="flex items-start justify-between">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-xs font-black">
-                                            <i class="fas fa-receipt"></i>
-                                        </div>
-                                        <div>
-                                            <div class="text-xs font-black text-[var(--heading-color)] font-mono">[[ inv.invoice_number ]]</div>
-                                            <div class="text-[10px] text-slate-400">[[ formatDate(inv.date) ]]</div>
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-col items-end gap-1">
-                                        <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider"
-                                            :class="inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : (inv.status === 'PARTIAL' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' : 'bg-rose-500/10 text-rose-500 border border-rose-500/20')">
-                                            [[ inv.status ]]
-                                        </span>
-                                        <span v-if="inv.is_posted" class="text-[9px] font-bold text-blue-500 flex items-center gap-1">
-                                            <i class="fas fa-check-double text-[8px]"></i>[[ isArabic ? "مرحل للدفتر العام" : "GL Posted" ]]
-                                        </span>
-                                        <span v-else class="text-[9px] font-bold text-slate-400 flex items-center gap-1">
-                                            <i class="fas fa-clock text-[8px]"></i>[[ isArabic ? "مسودة غير مرحلة" : "Unposted" ]]
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-between pt-2 border-t border-[var(--subcard-border)] text-xs font-mono">
-                                    <span class="text-slate-400 text-[10px]">[[ isArabic ? "الإجمالي" : "Total" ]]:</span>
-                                    <span class="font-black text-[var(--heading-color)]">[[ formatNumber(inv.total_amount) ]]</span>
-                                </div>
-
-                                <!-- Invoice Action Buttons (Odoo Standard) -->
-                                <div class="flex items-center gap-2 pt-1">
-                                    <button @click.stop="openSalesInvoiceModal(inv, so)" 
-                                        :title="isArabic ? 'معاينة فاتورة العميل المحاسبية (Customer Invoice)' : 'View Customer Invoice'"
-                                        class="flex-1 py-1.5 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer">
-                                        <i class="fas fa-eye text-xs"></i>
-                                        <span>[[ isArabic ? "معاينة الفاتورة" : "View" ]]</span>
-                                    </button>
-                                    <button @click.stop="printInvoice(inv.id)" 
-                                        :title="isArabic ? 'طباعة الفاتورة' : 'Print Invoice'"
-                                        class="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all border border-slate-200 dark:border-slate-700 cursor-pointer">
-                                        <i class="fas fa-print text-xs"></i>
-                                        <span>[[ isArabic ? "طباعة" : "Print" ]]</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- If no invoices yet -->
-                        <div v-else class="p-4 bg-[var(--subcard-bg)] border border-dashed border-[var(--subcard-border)] rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
-                            <div class="flex items-center gap-3">
-                                <div class="w-8 h-8 rounded-xl bg-slate-500/10 text-slate-400 flex items-center justify-center text-xs">
-                                    <i class="fas fa-receipt"></i>
-                                </div>
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400">[[ isArabic ? "لم يتم إصدار فاتورة مبيعات لهذا الأمر بعد" : "No invoice generated yet for this order" ]]</p>
-                                    <p class="text-[10px] text-slate-500">[[ isArabic ? "يمكنك إصدار الفاتورة وترحيلها محاسبياً بضغطة واحدة" : "Generate invoice and post to General Ledger in one click" ]]</p>
-                                </div>
-                            </div>
-                            <button v-if="so.status === 'CONFIRMED' || so.status === 'SHIPPED'"
-                                @click.stop="generateInvoice(so)"
-                                class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2">
-                                <i class="fas fa-file-invoice-dollar"></i>
-                                <span>[[ isArabic ? "إصدار فاتورة الآن" : "Generate Invoice" ]]</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- 🚚 ODOO STANDARD FORM VIEW: Warehouse Delivery Order (WH/OUT - stock.picking) -->
@@ -810,7 +368,7 @@
                     </button>
 
                     <button @click="closeDeliveryNoteModal()"
-                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-500/10 hover:text-rose-500 dark:bg-slate-800 text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
+                        class="rv-ico w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-500/10 hover:text-rose-500 dark:bg-slate-800 text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
                         title="Close">
                         <i class="fas fa-times text-sm"></i>
                     </button>
@@ -903,7 +461,7 @@
                                 <td class="px-5 py-3.5 text-center text-slate-400 font-mono">[[ it.material_sku || '-' ]]</td>
                                 <td class="px-5 py-3.5 text-center font-bold text-slate-700 dark:text-slate-300 font-mono">[[ it.quantity ]]</td>
                                 <td class="px-5 py-3.5 text-center font-black font-mono">
-                                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span class="rv-plain px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                         [[ it.quantity ]]
                                     </span>
                                 </td>
@@ -1033,7 +591,7 @@
                     </button>
 
                     <button @click="closeSalesInvoiceModal()"
-                        class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-500/10 hover:text-rose-500 dark:bg-slate-800 text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
+                        class="rv-ico w-9 h-9 rounded-xl bg-slate-100 hover:bg-rose-500/10 hover:text-rose-500 dark:bg-slate-800 text-slate-400 flex items-center justify-center transition-colors cursor-pointer"
                         title="Close">
                         <i class="fas fa-times text-sm"></i>
                     </button>
@@ -1213,7 +771,7 @@
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                                     <td class="px-5 py-3.5 font-bold text-slate-800 dark:text-white">
                                         <div class="flex items-center gap-2">
-                                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">4100</span>
+                                            <span class="rv-plain px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">4100</span>
                                             <span>إيرادات مبيعات البضائع (Sales Operating Revenue)</span>
                                         </div>
                                     </td>
@@ -1227,7 +785,7 @@
                                 <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                                     <td class="px-5 py-3.5 font-bold text-slate-800 dark:text-white">
                                         <div class="flex items-center gap-2">
-                                            <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-[10px]">2200</span>
+                                            <span class="rv-plain px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-[10px]">2200</span>
                                             <span>أمانات ضريبة القيمة المضافة المحصلة (VAT Output Tax)</span>
                                         </div>
                                     </td>

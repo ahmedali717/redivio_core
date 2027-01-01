@@ -1,6 +1,5 @@
 <div class="animate-in slide-in-from-bottom-4 duration-300 space-y-5">
     <!-- 🎨 BRAND UI CALMER DESIGN: Customers List -->
-    <template v-if="uiVersion === 'brand'">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h1 class="text-2xl font-semibold" style="color: var(--rv-ink);">[[ isArabic ? 'العملاء' : 'Customers' ]]</h1>
             <button type="button" @click="openModal('customer')" class="rv-btn">
@@ -8,6 +7,9 @@
                 <span>[[ isArabic ? 'عميل جديد' : 'New customer' ]]</span>
             </button>
         </div>
+
+        <!-- Overview: the figures of this page, first -->
+        <rv-overview :items="overview('customers')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="rv-tabs">
@@ -72,96 +74,4 @@
                 </table>
             </div>
         </div>
-    </template>
-
-    <!-- CLASSIC UI CUSTOMERS LIST (Untouched) -->
-    <template v-else>
-    <div class="brand-surface rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: rgba(51,96,188,0.10); color: #3360BC;">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold tracking-tight">[[ isArabic ? 'العملاء' : 'Customers' ]]</h2>
-                <p class="text-xs brand-muted mt-0.5">
-                    [[ isArabic ? 'إدارة قاعدة بيانات العملاء، الحدود الائتمانية، وكشوفات الحساب' : 'Manage customer accounts, credit limits, and balances' ]]
-                </p>
-            </div>
-        </div>
-        <button type="button" @click="openModal('customer')"
-                style="background-color: #3360BC;" onmouseover="this.style.backgroundColor='#284F9E'" onmouseout="this.style.backgroundColor='#3360BC'"
-                class="text-white px-4 py-2 rounded-lg font-semibold shadow-sm transition-colors flex items-center justify-center gap-1.5 text-xs">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-            <span>[[ isArabic ? 'عميل جديد' : 'New customer' ]]</span>
-        </button>
-    </div>
-
-    <div class="liquid-glass-card rounded-[2.5rem] p-6 relative overflow-hidden">
-        <div class="glass-sheen"></div>
-        <div class="w-full relative mb-6 z-10">
-            <i class="fas fa-search absolute top-1/2 -translate-y-1/2 text-slate-400 text-xs" :class="isArabic ? 'right-4' : 'left-4'"></i>
-            <input type="text" v-model="customerSearch" 
-                   :placeholder="isArabic ? 'ابحث عن عميل بالاسم أو الكود أو الرقم الضريبي...' : 'Search customers by name, code, or Tax ID...'" 
-                   class="w-full h-11 bg-[var(--input-bg)] border border-[var(--input-border)] rounded-2xl text-xs font-medium text-[var(--text-primary)] placeholder-slate-400 focus:outline-none focus:border-blue-500/50 transition-all"
-                   :class="isArabic ? 'pr-10 pl-4' : 'pl-10 pr-4'">
-        </div>
-
-        <div class="relative z-10 overflow-x-auto">
-            <table class="w-full text-right border-separate border-spacing-y-2">
-                <thead class="text-[10px] uppercase font-black text-slate-400 tracking-wider">
-                    <tr>
-                        <th class="px-5 py-3">[[ isArabic ? 'العميل والكود' : 'Customer & Code' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'الرقم الضريبي' : 'Tax ID' ]]</th>
-                        <th class="px-5 py-3">[[ isArabic ? 'الرصيد / المديونية' : 'Balance' ]]</th>
-                        <th class="px-5 py-3 text-center">[[ isArabic ? 'رقم الهاتف' : 'Phone' ]]</th>
-                        <th class="px-5 py-3 text-left">[[ isArabic ? 'إجراءات' : 'Actions' ]]</th>
-                    </tr>
-                </thead>
-                <tbody class="text-xs font-medium">
-                    <tr v-if="!filteredCustomers || filteredCustomers.length === 0">
-                        <td colspan="5" class="text-center py-10 text-slate-400 font-bold">
-                            <i class="fas fa-users-slash text-2xl mb-2 text-slate-500 block"></i>
-                            [[ isArabic ? 'لا يوجد عملاء مطابقين للبحث' : 'No customers found' ]]
-                        </td>
-                    </tr>
-                    <tr v-for="c in filteredCustomers" :key="c.id" 
-                        class="bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] border border-[var(--subcard-border)] rounded-2xl transition-all">
-                        <td class="px-5 py-3.5 rounded-r-2xl">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-blue-600/15 border border-blue-500/30 text-blue-400 flex items-center justify-center font-black text-xs">
-                                    [[ c.name ? c.name.charAt(0).toUpperCase() : 'C' ]]
-                                </div>
-                                <div>
-                                    <div class="font-bold text-[var(--heading-color)]">[[ c.name ]]</div>
-                                    <div class="text-[10px] text-slate-400 font-mono">Code: [[ c.code ]]</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td class="px-5 py-3.5 font-mono text-xs text-slate-400">[[ c.tax_id || '---' ]]</td>
-                        <td class="px-5 py-3.5 font-black text-sm tech-font" :class="c.balance > 0 ? 'text-blue-500 dark:text-cyan-400' : 'text-slate-400'">
-                            [[ formatNumber(c.balance) ]] ج.م
-                        </td>
-                        <td class="px-5 py-3.5 text-center text-slate-400 font-mono text-xs">[[ c.phone || '---' ]]</td>
-                        <td class="px-5 py-3.5 text-left rounded-l-2xl">
-                            <div class="flex items-center justify-end gap-1.5">
-                                <button @click="openCustomerLedger(c)" :title="isArabic ? 'كشف حساب العميل في الأستاذ العام' : 'Customer GL Statement'" 
-                                    class="w-8 h-8 rounded-xl text-blue-400 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] hover:bg-blue-600 hover:text-white transition-all flex items-center justify-center">
-                                    <i class="fas fa-scale-balanced text-xs"></i>
-                                </button>
-                                <button @click="editItem('customer', c)" 
-                                    class="w-8 h-8 rounded-xl text-slate-400 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] hover:text-white hover:bg-slate-700 transition-all flex items-center justify-center">
-                                    <i class="fas fa-edit text-xs"></i>
-                                </button>
-                                <button @click="confirmDelete('customer', c.id)" 
-                                    class="w-8 h-8 rounded-xl text-slate-400 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] hover:text-red-400 hover:bg-red-500/10 transition-all flex items-center justify-center">
-                                    <i class="fas fa-trash-alt text-xs"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-    </template>
 </div>

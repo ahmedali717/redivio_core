@@ -1,4 +1,4 @@
-<div class="flex-1 flex flex-col h-full bg-slate-100 relative" v-cloak>
+<div class="rv-bare flex-1 flex flex-col h-full bg-slate-100 relative" v-cloak>
     <!-- TOP PANEL: Floor Tabs and Edit Toggle -->
     <div class="bg-white p-4 flex flex-wrap items-center justify-between border-b border-slate-200 shadow-sm shrink-0 gap-4">
         <div class="flex items-center gap-3">
@@ -21,16 +21,16 @@
             </button>
             
             <!-- Add Floor Button -->
-            <button @click="openFloorModal()" class="w-9 h-9 bg-slate-100 text-slate-600 hover:bg-red-500 hover:text-white rounded-xl flex items-center justify-center transition-all border border-slate-200" :title="isArabic ? 'إضافة دور جديد' : 'Add Floor'">
+            <button @click="openFloorModal()" class="rv-ico w-9 h-9 bg-slate-100 text-slate-600 hover:bg-red-500 hover:text-white rounded-xl flex items-center justify-center transition-all border border-slate-200" :title="isArabic ? 'إضافة دور جديد' : 'Add Floor'">
                 <i class="fas fa-plus"></i>
             </button>
             
             <!-- Floor Edit Actions -->
             <span v-if="activeFloorId" class="flex gap-1">
-                <button @click="openFloorModal(activeFloorId)" class="w-8 h-8 bg-slate-50 text-slate-400 hover:text-slate-600 rounded-lg flex items-center justify-center border border-slate-100" :title="isArabic ? 'تعديل الدور' : 'Edit Floor'">
+                <button @click="openFloorModal(activeFloorId)" class="rv-ico w-8 h-8 bg-slate-50 text-slate-400 hover:text-slate-600 rounded-lg flex items-center justify-center border border-slate-100" :title="isArabic ? 'تعديل الدور' : 'Edit Floor'">
                     <i class="fas fa-pen text-xs"></i>
                 </button>
-                <button @click="deleteFloor(activeFloorId)" class="w-8 h-8 bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-lg flex items-center justify-center transition-colors" :title="isArabic ? 'حذف الدور' : 'Delete Floor'">
+                <button @click="deleteFloor(activeFloorId)" class="rv-ico w-8 h-8 bg-red-50 text-red-400 hover:bg-red-500 hover:text-white rounded-lg flex items-center justify-center transition-colors" :title="isArabic ? 'حذف الدور' : 'Delete Floor'">
                     <i class="fas fa-trash-alt text-xs"></i>
                 </button>
             </span>
@@ -54,6 +54,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mt-4" :items="overview('floors')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
     <!-- MAIN GRID CANVAS -->
     <div class="flex-1 p-6 relative overflow-hidden flex flex-col items-center justify-center">
@@ -140,7 +143,7 @@
                         <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">[[ selectedLayoutTable.floor_name ]]</p>
                     </div>
                 </div>
-                <button @click="showTableActionModal = false" class="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-100 flex items-center justify-center transition-colors">
+                <button @click="showTableActionModal = false" class="rv-ico w-8 h-8 rounded-lg bg-slate-50 text-slate-400 hover:bg-slate-100 flex items-center justify-center transition-colors">
                     <i class="fas fa-times"></i>
                 </button>
             </div>

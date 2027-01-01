@@ -107,7 +107,7 @@
                     <div v-for="(val, key) in forms.account.extra_data" :key="key" class="flex items-center gap-2 mb-2">
                         <span class="text-[10px] font-bold text-slate-500 w-1/3 truncate">[[ key ]]:</span>
                         <input type="text" v-model="forms.account.extra_data[key]" class="flex-1 border p-1.5 rounded-lg text-xs font-bold">
-                        <button type="button" @click="delete forms.account.extra_data[key]" class="text-slate-300 hover:text-red-500 text-xs">
+                        <button type="button" @click="delete forms.account.extra_data[key]" class="rv-ico text-slate-300 hover:text-red-500 text-xs">
                             <i class="fas fa-times-circle"></i>
                         </button>
                     </div>
@@ -216,7 +216,7 @@
                                         <input type="text" v-model="line.remark" placeholder="بيان السطر..." class="w-full border p-2 rounded-lg text-xs">
                                     </td>
                                     <td class="p-2 text-center">
-                                        <button type="button" @click="removeJournalEntryLine(idx)" class="text-slate-300 hover:text-red-500 p-1">
+                                        <button type="button" @click="removeJournalEntryLine(idx)" class="rv-ico text-slate-300 hover:text-red-500 p-1">
                                             <i class="fas fa-trash text-xs"></i>
                                         </button>
                                     </td>

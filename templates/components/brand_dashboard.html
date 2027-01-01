@@ -100,41 +100,45 @@
             </div>
         </div>
 
-        <!-- Unified Sales Summary Strip -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="brand-surface rounded-xl p-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'إجمالي المبيعات (كل القنوات)' : 'Total unified sales' ]]</span>
-                    <span class="w-2 h-2 rounded-full bg-[#3360BC]"></span>
+        <!-- Sales panel: total and its line on one side, the three figures that go with it on the other -->
+        <div class="rv-hero brand-surface rounded-xl">
+            <div class="rv-hero-main">
+                <div class="rv-hero-figures">
+                    <div>
+                        <span class="text-xs font-medium brand-muted">[[ isArabic ? 'إجمالي المبيعات (كل القنوات)' : 'Total unified sales' ]]</span>
+                        <p class="rv-figure tabular-nums">[[ formatCurrency(executiveInsights.summary?.total_sales || 0) ]]</p>
+                        <span class="text-xs brand-muted">[[ executiveInsights.summary?.total_orders || 0 ]] [[ isArabic ? 'عملية بيع' : 'orders' ]]</span>
+                    </div>
+                    <div v-if="salesLine && salesLine.before !== null" class="rv-chart rv-before">
+                        <span class="text-xs font-medium">[[ salesLine.names[2] ]]</span>
+                        <p class="rv-figure tabular-nums">[[ formatCurrency(salesLine.before) ]]</p>
+                        <span v-if="salesLine.change !== null" class="rv-change" :class="{ 'is-up': salesLine.change >= 0 }"><bdi dir="ltr">[[ salesLine.change >= 0 ? '↑' : '↓' ]] [[ Math.abs(salesLine.change).toFixed(1) ]]%</bdi></span>
+                    </div>
                 </div>
-                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.total_sales || 0) ]]</p>
-                <span class="text-[11px] brand-muted">[[ executiveInsights.summary?.total_orders || 0 ]] [[ isArabic ? 'عملية بيع' : 'orders' ]]</span>
+                <rv-line v-if="salesLine" :key="executiveInsights.period" :label="isArabic ? 'إجمالي المبيعات (كل القنوات)' : 'Total unified sales'" :format="formatCurrency"
+                         :current="salesLine.current" :previous="salesLine.previous" :names="salesLine.names"></rv-line>
             </div>
-            <div class="brand-surface rounded-xl p-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'متوسط قيمة الطلب (AOV)' : 'Average order value' ]]</span>
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <div class="rv-hero-side">
+                <div>
+                    <span class="text-xs font-medium brand-muted">[[ isArabic ? 'متوسط قيمة الطلب (AOV)' : 'Average order value' ]]</span>
+                    <p class="rv-figure rv-figure--sm tabular-nums">[[ formatCurrency(executiveInsights.summary?.avg_order_value || 0) ]]</p>
+                    <span class="text-xs brand-muted">[[ isArabic ? 'لكل عملية بيع' : 'per order' ]]</span>
                 </div>
-                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.avg_order_value || 0) ]]</p>
-                <span class="text-[11px] brand-muted">[[ isArabic ? 'لكل عملية بيع' : 'per order' ]]</span>
-            </div>
-            <div class="brand-surface rounded-xl p-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'نسبة التحصيل' : 'Collection rate' ]]</span>
-                    <span class="text-[11px] font-bold text-emerald-600 tabular-nums">[[ (executiveInsights.summary?.collection_rate_pct || 0).toFixed(1) ]]%</span>
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium brand-muted">[[ isArabic ? 'نسبة التحصيل' : 'Collection rate' ]]</span>
+                        <span class="text-xs font-bold text-emerald-600 tabular-nums">[[ (executiveInsights.summary?.collection_rate_pct || 0).toFixed(1) ]]%</span>
+                    </div>
+                    <p class="rv-figure rv-figure--sm tabular-nums">[[ formatCurrency(executiveInsights.summary?.collected_total || 0) ]]</p>
+                    <div class="w-full h-1.5 rounded-full mt-2 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
+                        <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" :style="{ width: Math.min(100, executiveInsights.summary?.collection_rate_pct || 0) + '%' }"></div>
+                    </div>
                 </div>
-                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.collected_total || 0) ]]</p>
-                <div class="w-full h-1.5 rounded-full mt-2 overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
-                    <div class="h-full rounded-full bg-emerald-500 transition-all duration-500" :style="{ width: Math.min(100, executiveInsights.summary?.collection_rate_pct || 0) + '%' }"></div>
+                <div>
+                    <span class="text-xs font-medium brand-muted">[[ isArabic ? 'مستحقات قيد التحصيل' : 'Outstanding receivables' ]]</span>
+                    <p class="rv-figure rv-figure--sm tabular-nums">[[ formatCurrency(executiveInsights.summary?.outstanding_total || 0) ]]</p>
+                    <span class="text-xs brand-muted">[[ isArabic ? 'فواتير آجلة + COD معلق' : 'Unpaid invoices + pending COD' ]]</span>
                 </div>
-            </div>
-            <div class="brand-surface rounded-xl p-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-[11px] font-medium brand-muted">[[ isArabic ? 'مستحقات قيد التحصيل' : 'Outstanding receivables' ]]</span>
-                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                </div>
-                <p class="text-xl font-bold tracking-tight mt-1.5 tabular-nums">[[ formatCurrency(executiveInsights.summary?.outstanding_total || 0) ]]</p>
-                <span class="text-[11px] brand-muted">[[ isArabic ? 'فواتير آجلة + COD معلق' : 'Unpaid invoices + pending COD' ]]</span>
             </div>
         </div>
 
@@ -148,23 +152,14 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'إجمالي المبيعات الشهرية عبر كافة القنوات' : 'Monthly revenue across all active channels' ]]</p>
                     </div>
                     <div class="flex items-center gap-3 text-[10px] font-semibold brand-muted">
-                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:#3360BC"></i> B2B</span>
-                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-emerald-500"></i> POS</span>
-                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block bg-purple-500"></i> Web</span>
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:var(--rv-c1)"></i> B2B</span>
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:var(--rv-c2)"></i> POS</span>
+                        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block" style="background:var(--rv-c3)"></i> Web</span>
                     </div>
                 </div>
-                <div class="grid grid-cols-6 gap-3 items-end h-40 pt-4">
-                    <div v-for="m in (executiveInsights.monthly_trend || [])" :key="m.key" class="flex flex-col items-center h-full justify-end group">
-                        <span class="text-[10px] font-bold tabular-nums mb-1 opacity-80 group-hover:opacity-100 transition-opacity truncate max-w-full" style="color:#3360BC;">
-                            [[ m.total > 0 ? formatNumber(m.total) : '0' ]]
-                        </span>
-                        <div class="w-full max-w-[38px] rounded-t-lg transition-all duration-500 relative overflow-hidden"
-                             :title="(isArabic ? m.label_ar : m.label_en) + ': ' + formatCurrency(m.total)"
-                             :style="{ height: Math.max(6, m.height_pct || 0) + '%', background: m.total > 0 ? 'linear-gradient(180deg, #3360BC 0%, #5A82D6 100%)' : (theme === 'dark' ? 'rgba(255,255,255,0.08)' : '#E5E7EB') }">
-                        </div>
-                        <span class="text-[11px] font-semibold brand-muted mt-2">[[ isArabic ? m.label_ar : m.label_en ]]</span>
-                    </div>
-                </div>
+                <rv-columns :label="isArabic ? 'اتجاه المبيعات (آخر 6 أشهر)' : 'Revenue trend (Last 6 months)'" :format="formatCurrency"
+                            :rows="(executiveInsights.monthly_trend || []).map(m => ({ key: m.key, name: isArabic ? m.label_ar : m.label_en, total: m.total, text: m.total > 0 ? formatNumber(m.total) : '0',
+                                parts: [{ name: 'B2B', value: m.b2b }, { name: 'POS', value: m.pos }, { name: 'Web', value: m.ecommerce }] }))"></rv-columns>
             </div>
 
             <!-- Sales by Channel Mix (5 cols) -->
@@ -173,23 +168,27 @@
                     <h3 class="text-sm font-bold">[[ isArabic ? 'توزيع المبيعات حسب القناة' : 'Sales by channel' ]]</h3>
                     <p class="text-[11px] brand-muted mb-4">[[ isArabic ? 'حصة كل قناة بيع من إجمالي الإيرادات' : 'Revenue share & order volume per sales channel' ]]</p>
                 </div>
+                <div class="rv-chans-row">
+                <rv-channels :label="isArabic ? 'توزيع المبيعات حسب القناة' : 'Sales by channel'" :format="formatCurrency"
+                          :parts="(executiveInsights.by_channel || []).map(ch => ({ kind: ch.key, name: isArabic ? ch.label_ar : ch.label_en, value: ch.amount }))"></rv-channels>
                 <div class="space-y-4">
-                    <div v-for="ch in (executiveInsights.by_channel || [])" :key="ch.key">
+                    <div v-for="(ch, ci) in (executiveInsights.by_channel || [])" :key="ch.key">
                         <div class="flex items-center justify-between text-xs mb-1">
                             <span class="font-semibold flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: ch.color }"></span>
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: ['var(--rv-c1)', 'var(--rv-c2)', 'var(--rv-c3)'][ci % 3] }"></span>
                                 <span>[[ isArabic ? ch.label_ar : ch.label_en ]]</span>
                             </span>
                             <span class="font-bold tabular-nums">[[ formatCurrency(ch.amount) ]]</span>
                         </div>
                         <div class="w-full h-2 rounded-full overflow-hidden" :class="theme === 'dark' ? 'bg-white/10' : 'bg-gray-100'">
-                            <div class="h-full rounded-full transition-all duration-500" :style="{ width: Math.min(100, ch.share_pct || 0) + '%', backgroundColor: ch.color }"></div>
+                            <div class="h-full rounded-full transition-all duration-500" :style="{ width: Math.min(100, ch.share_pct || 0) + '%', backgroundColor: ['var(--rv-c1)', 'var(--rv-c2)', 'var(--rv-c3)'][ci % 3] }"></div>
                         </div>
                         <div class="flex items-center justify-between text-[10px] brand-muted mt-1">
                             <span>[[ ch.orders ]] [[ isArabic ? 'طلب' : 'orders' ]]</span>
                             <span class="font-bold tabular-nums">[[ (ch.share_pct || 0).toFixed(1) ]]%</span>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
@@ -245,7 +244,7 @@
                         <div class="flex items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
-                                      :style="idx === 0 ? 'background:#10B981;color:#fff' : 'background:rgba(16,185,129,0.12);color:#059669'">[[ idx + 1 ]]</span>
+                                      :style="idx === 0 ? 'background:#3360BC;color:#fff' : 'background:var(--rv-blue-tint);color:var(--rv-blue-text)'">[[ idx + 1 ]]</span>
                                 <div class="min-w-0">
                                     <p class="font-semibold truncate">[[ c.name ]]</p>
                                     <p class="text-[10px] brand-muted truncate">[[ c.orders_count ]] [[ isArabic ? 'طلب' : (c.orders_count === 1 ? 'order' : 'orders') ]] · [[ (c.share_pct || 0).toFixed(1) ]]%</p>
@@ -277,7 +276,7 @@
                         <div class="flex items-center justify-between gap-2 text-xs">
                             <div class="flex items-center gap-2 min-w-0">
                                 <span class="w-5 h-5 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
-                                      :style="idx === 0 ? 'background:#8B5CF6;color:#fff' : 'background:rgba(139,92,246,0.12);color:#7C3AED'">[[ idx + 1 ]]</span>
+                                      :style="idx === 0 ? 'background:#3360BC;color:#fff' : 'background:var(--rv-blue-tint);color:var(--rv-blue-text)'">[[ idx + 1 ]]</span>
                                 <div class="min-w-0">
                                     <p class="font-semibold truncate">[[ b.name ]]</p>
                                     <p class="text-[10px] brand-muted truncate">[[ b.code ]] · [[ b.orders_count ]] [[ isArabic ? 'طلب' : 'orders' ]] · [[ (b.share_pct || 0).toFixed(1) ]]%</p>
@@ -318,7 +317,7 @@
                      class="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-3">
                     <div class="flex items-start gap-3 min-w-0">
                         <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-                              :style="item.tone === 'amber' ? 'background: rgba(217,119,6,0.12); color: #B45309;' : 'background: rgba(51,96,188,0.10); color: #3360BC;'">
+                              :style="item.tone === 'amber' ? 'background: var(--rv-gray-tint); color: var(--rv-ink);' : 'background: rgba(51,96,188,0.10); color: #3360BC;'">
                             <!-- Receive PO 2D Icon -->
                             <svg v-if="item.type === 'receive_po'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>
@@ -403,13 +402,13 @@
     </div>
 
     <!-- Modules Grid (Global 2D Lucide Stroke Icons) -->
-    <div>
+    <div class="rv-mods-wrap">
         <h2 class="text-sm font-bold mb-3.5">[[ isArabic ? 'الموديولات' : 'Modules' ]]</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rv-mods">
             <!-- RIMS -->
             <div v-if="canAccess('inventory_module') && isModulePurchased('inventory_module')"
                  @click="navigateTo('inventory_module', 'levels')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -421,7 +420,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المخزون والمستودعات' : 'Inventory' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ (materials_list || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'الأصناف' : 'Items' ]]</p>
@@ -437,7 +436,7 @@
             <!-- RPMS -->
             <div v-if="canAccess('procurement_module') && isModulePurchased('procurement_module')"
                  @click="navigateTo('procurement_module')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -449,7 +448,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المشتريات' : 'Procurement' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ brandOverviewStats.openPOsCount ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'أوامر مفتوحة' : 'Open POs' ]]</p>
@@ -465,7 +464,7 @@
             <!-- RCMS -->
             <div v-if="canAccess('sales_module') && isModulePurchased('sales_module')"
                  @click="navigateTo('sales_module', 'dashboard')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -477,7 +476,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المبيعات والعملاء' : 'Sales & CRM' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ brandOverviewStats.openSOsCount ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'أوامر مفتوحة' : 'Open SOs' ]]</p>
@@ -493,7 +492,7 @@
             <!-- RAMS -->
             <div v-if="canAccess('accounting_module') && isModulePurchased('accounting_module')"
                  @click="navigateTo('accounting_module', 'dashboard')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -505,13 +504,13 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المالية والمحاسبة' : 'Finance' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ (salesInvoices || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'الفواتير' : 'Invoices' ]]</p>
                     </div>
                     <div>
-                        <p class="text-lg font-bold truncate">[[ formatCurrency(brandOverviewStats.receivables) ]]</p>
+                        <p class="text-lg font-bold">[[ formatCurrency(brandOverviewStats.receivables) ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المستحقات' : 'Receivables' ]]</p>
                     </div>
                 </div>
@@ -521,7 +520,7 @@
             <!-- Contracting -->
             <div v-if="canAccess('contracting_module') && isModulePurchased('contracting_module')"
                  @click="navigateTo('contracting_module', 'dashboard')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -533,7 +532,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المشاريع والعقود' : 'Projects & contracts' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ ((projects && projects.length ? projects : contractingProjects) || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'المشاريع' : 'Projects' ]]</p>
@@ -549,7 +548,7 @@
             <!-- POS -->
             <div v-if="canAccess('restaurant_pos_module') && isModulePurchased('restaurant_pos_module')"
                  @click="navigateTo('restaurant_pos_module', 'cashier')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -561,7 +560,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'نقاط البيع' : 'Point of sale' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ (posOrderHistory || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'الطلبات' : 'Orders' ]]</p>
@@ -576,7 +575,7 @@
 
             <!-- E-Commerce & Omnichannel -->
             <div @click="navigateTo('ecommerce_module', 'overview')"
-                 class="brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
+                 class="rv-mod brand-surface rounded-xl p-5 cursor-pointer hover:border-[#3360BC]/50 transition-all flex flex-col justify-between">
                 <div class="flex items-center gap-3">
                     <span class="w-9 h-9 rounded-lg flex items-center justify-center" style="background: rgba(51,96,188,0.10); color: #3360BC;">
                         <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -588,7 +587,7 @@
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'أمازون، نون، شوبيفاي' : 'Amazon, Noon, Shopify' ]]</p>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-3 my-4 tabular-nums">
+                <div class="rv-mod-figures tabular-nums">
                     <div>
                         <p class="text-lg font-bold">[[ (ecommerceChannels || []).length ]]</p>
                         <p class="text-[11px] brand-muted">[[ isArabic ? 'القنوات' : 'Channels' ]]</p>

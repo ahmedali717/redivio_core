@@ -146,11 +146,11 @@
                             </div>
                             <div class="flex items-center gap-1" @click.stop>
                                 <button @click="submitJournalEntry(jv.id)" :title="isArabic ? 'اعتماد وترحيل للأستاذ العام' : 'Post to GL'"
-                                    class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-colors">
+                                    class="rv-ico w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-colors">
                                     <i class="fas fa-check"></i>
                                 </button>
                                 <button @click="editJournalEntry(jv)" :title="isArabic ? 'تعديل' : 'Edit'"
-                                    class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
+                                    class="rv-ico w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
                                     <i class="fas fa-edit"></i>
                                 </button>
                             </div>
@@ -194,15 +194,15 @@
                             </div>
                             <div class="flex items-center gap-1" @click.stop>
                                 <button v-if="jv.status === 'SUBMITTED'" @click="openJournalEntryGL(jv)" :title="isArabic ? 'عرض حركة القيد في الأستاذ العام' : 'View in GL'"
-                                    class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-colors">
+                                    class="rv-ico w-7 h-7 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-colors">
                                     <i class="fas fa-scale-balanced"></i>
                                 </button>
                                 <button @click="cancelJournalEntry(jv.id)" :title="isArabic ? 'إلغاء وعكس القيد' : 'Cancel Entry'"
-                                    class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-xs transition-colors">
+                                    class="rv-ico w-7 h-7 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-xs transition-colors">
                                     <i class="fas fa-undo"></i>
                                 </button>
                                 <button @click="editJournalEntry(jv)" :title="isArabic ? 'عرض' : 'View'"
-                                    class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
+                                    class="rv-ico w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-colors">
                                     <i class="fas fa-eye"></i>
                                 </button>
                             </div>
@@ -257,22 +257,22 @@
                 <div class="flex items-center gap-1.5" @click.stop>
                     <button v-if="jv.status === 'DRAFT'" @click="submitJournalEntry(jv.id)"
                         :title="isArabic ? 'ترحيل للأستاذ العام' : 'Post Entry'"
-                        class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
+                        class="rv-ico w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
                         <i class="fas fa-check"></i>
                     </button>
                     <button v-if="jv.status === 'SUBMITTED'" @click="openJournalEntryGL(jv)"
                         :title="isArabic ? 'عرض حركة القيد في الأستاذ العام' : 'View in GL'"
-                        class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
+                        class="rv-ico w-8 h-8 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
                         <i class="fas fa-scale-balanced"></i>
                     </button>
                     <button v-if="jv.status === 'SUBMITTED'" @click="cancelJournalEntry(jv.id)"
                         :title="isArabic ? 'إلغاء وعكس القيد' : 'Cancel Entry'"
-                        class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
+                        class="rv-ico w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-xs transition-all shadow-sm">
                         <i class="fas fa-undo"></i>
                     </button>
                     <button @click="editJournalEntry(jv)"
                         :title="isArabic ? 'عرض وتعديل التفاصيل' : 'View & Edit'"
-                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-all shadow-sm">
+                        class="rv-ico w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs transition-all shadow-sm">
                         <i class="fas fa-eye"></i>
                     </button>
                 </div>

@@ -125,6 +125,61 @@
 
     <!-- 🛍️ RETAIL & E-COMMERCE FINANCE INSIGHTS (Unit Economics, COD Settlements, 30-Day Cash Flow, VAT) -->
     <div v-if="activeReportTab === 'retail_insights'" class="space-y-4">
+            <!-- 4 KPI Summary Cards -->
+            <div v-if="accountingReports.retailInsights" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي هامش القنوات" : "Net Channel Margin" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs"><i class="fas fa-chart-line"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.total_net_profit) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-bold mt-1" :class="accountingReports.retailInsights.kpis.blended_margin_pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'">
+                        [[ accountingReports.retailInsights.kpis.blended_margin_pct ]]% [[ isArabic ? "هامش صافي من" : "margin on" ]] [[ formatNumber(accountingReports.retailInsights.kpis.total_gmv) ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "تسويات COD والمنصات المعلقة" : "Pending COD & Payouts" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fas fa-truck-fast"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-1">
+                        [[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? "طلب بانتظار التحصيل" : "orders awaiting settlement" ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "السيولة المتوقعة (30 يوم)" : "30-Day Projected Cash" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#3360BC] dark:text-blue-400 flex items-center justify-center text-xs"><i class="fas fa-wallet"></i></span>
+                    </div>
+                    <div class="text-xl font-black font-mono" :class="accountingReports.retailInsights.kpis.projected_30d_cash >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                        [[ isArabic ? "الرصيد الحالي + التحصيلات − الموردين" : "Current cash + AR/COD − AP" ]]
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي ضريبة القيمة المضافة" : "Net VAT Payable" ]]</span>
+                        <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xs"><i class="fas fa-file-invoice-dollar"></i></span>
+                    </div>
+                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
+                        [[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                        [[ isArabic ? "ضريبة المبيعات − ضريبة المشتريات" : "Output VAT − Input VAT" ]]
+                    </div>
+                </div>
+            </div>
+
         <!-- Date Range Strip -->
         <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
             <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -226,61 +281,6 @@
                             <span class="font-semibold text-slate-600 dark:text-slate-300">[[ isArabic ? "قيمة المخزون الدفترية" : "Inventory Book Value" ]]</span>
                             <span class="font-mono font-black text-purple-600 dark:text-purple-400">[[ formatNumber(accountingReports.retailInsights.financial_kpis.inventory_value) ]] [[ getCurrency() ]]</span>
                         </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4 KPI Summary Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي هامش القنوات" : "Net Channel Margin" ]]</span>
-                        <span class="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs"><i class="fas fa-chart-line"></i></span>
-                    </div>
-                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
-                        [[ formatNumber(accountingReports.retailInsights.kpis.total_net_profit) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
-                    </div>
-                    <div class="text-[11px] font-bold mt-1" :class="accountingReports.retailInsights.kpis.blended_margin_pct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'">
-                        [[ accountingReports.retailInsights.kpis.blended_margin_pct ]]% [[ isArabic ? "هامش صافي من" : "margin on" ]] [[ formatNumber(accountingReports.retailInsights.kpis.total_gmv) ]]
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "تسويات COD والمنصات المعلقة" : "Pending COD & Payouts" ]]</span>
-                        <span class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs"><i class="fas fa-truck-fast"></i></span>
-                    </div>
-                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
-                        [[ formatNumber(accountingReports.retailInsights.kpis.pending_cod_total) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
-                    </div>
-                    <div class="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-1">
-                        [[ accountingReports.retailInsights.kpis.pending_cod_count ]] [[ isArabic ? "طلب بانتظار التحصيل" : "orders awaiting settlement" ]]
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "السيولة المتوقعة (30 يوم)" : "30-Day Projected Cash" ]]</span>
-                        <span class="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-[#3360BC] dark:text-blue-400 flex items-center justify-center text-xs"><i class="fas fa-wallet"></i></span>
-                    </div>
-                    <div class="text-xl font-black font-mono" :class="accountingReports.retailInsights.kpis.projected_30d_cash >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'">
-                        [[ formatNumber(accountingReports.retailInsights.kpis.projected_30d_cash) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                        [[ isArabic ? "الرصيد الحالي + التحصيلات − الموردين" : "Current cash + AR/COD − AP" ]]
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 shadow-2xs">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">[[ isArabic ? "صافي ضريبة القيمة المضافة" : "Net VAT Payable" ]]</span>
-                        <span class="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xs"><i class="fas fa-file-invoice-dollar"></i></span>
-                    </div>
-                    <div class="text-xl font-black text-slate-900 dark:text-white font-mono">
-                        [[ formatNumber(accountingReports.retailInsights.kpis.net_vat_payable) ]] <span class="text-[11px] font-bold text-slate-400">[[ getCurrency() ]]</span>
-                    </div>
-                    <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                        [[ isArabic ? "ضريبة المبيعات − ضريبة المشتريات" : "Output VAT − Input VAT" ]]
                     </div>
                 </div>
             </div>
@@ -440,7 +440,7 @@
                                 <td class="px-3 py-2.5 font-semibold text-slate-700 dark:text-slate-300">[[ o.channel_name ]]</td>
                                 <td class="px-3 py-2.5 text-slate-600 dark:text-slate-400">[[ o.customer_name ]]</td>
                                 <td class="px-3 py-2.5 text-center">
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">[[ o.payment_method ]]</span>
+                                    <span class="rv-plain px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400">[[ o.payment_method ]]</span>
                                 </td>
                                 <td class="px-3 py-2.5 text-end font-mono font-semibold text-slate-800 dark:text-slate-200">[[ formatNumber(o.grand_total) ]]</td>
                                 <td class="px-3 py-2.5 text-end font-mono text-rose-600 dark:text-rose-400">[[ formatNumber(o.platform_commission) ]]</td>
@@ -471,7 +471,7 @@
                 <input type="text" v-model="reportSearch" 
                     :placeholder="isArabic ? 'البحث برقم الحساب أو الاسم أو النوع...' : 'Search by account code, name...'"
                     class="w-full bg-slate-50 border border-slate-200/90 rounded-xl py-1.5 pl-9 pr-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all">
-                <button v-if="reportSearch" @click="reportSearch = ''" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <button v-if="reportSearch" @click="reportSearch = ''" class="rv-ico absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                     <i class="fas fa-times-circle text-xs"></i>
                 </button>
             </div>
@@ -630,7 +630,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                     <!-- Compact Chevron Button (w-4 h-4, text-[9px]) -->
                     <button v-if="acc.hasChildren" @click="toggleReportNode(acc.id)"
-                        class="w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all cursor-pointer shrink-0">
+                        class="rv-ico w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-all cursor-pointer shrink-0">
                         <i class="fas fa-chevron-left text-[9px] transition-transform duration-200"
                             :class="[acc.isExpanded ? '-rotate-90 text-amber-600 font-black' : (isArabic ? '' : 'rotate-180')]"></i>
                     </button>
@@ -678,7 +678,7 @@
                     </span>
 
                     <!-- Group Badge (Micro size) -->
-                    <span v-if="acc.is_group || acc.hasChildren" class="text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase tracking-tight shrink-0"
+                    <span v-if="acc.is_group || acc.hasChildren" class="rv-plain text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase tracking-tight shrink-0"
                         :class="acc.level === 0 ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-200'">
                         [[ isArabic ? "مجموعة" : "Group" ]]
                         <span v-if="acc.childrenCount" class="font-mono">([[ acc.childrenCount ]])</span>
@@ -722,7 +722,7 @@
                     <!-- Quick Drill-Down to General Ledger -->
                     <button v-if="!acc.is_group && !acc.hasChildren" @click.stop="openAccountLedger(acc)"
                         :title="isArabic ? 'عرض كشف حساب الأستاذ العام' : 'View General Ledger'"
-                        class="w-6 h-6 rounded bg-slate-50 text-slate-400 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors cursor-pointer opacity-0 group-hover:opacity-100">
+                        class="rv-ico w-6 h-6 rounded bg-slate-50 text-slate-400 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors cursor-pointer opacity-0 group-hover:opacity-100">
                         <i class="fas fa-book-open"></i>
                     </button>
                 </div>
@@ -748,7 +748,7 @@
                         <td class="p-2 font-mono font-bold text-slate-600 text-[10px]">[[ r.account_number ]]</td>
                         <td class="p-2 font-bold text-slate-800 text-xs">
                             [[ r.account_name ]]
-                            <span v-if="r.is_group" class="text-[8px] bg-amber-50 text-amber-700 border border-amber-200 px-1 py-0.2 rounded ml-1">[[ isArabic ? 'مجموعة' : 'Group' ]]</span>
+                            <span v-if="r.is_group" class="rv-plain text-[8px] bg-amber-50 text-amber-700 border border-amber-200 px-1 py-0.2 rounded ml-1">[[ isArabic ? 'مجموعة' : 'Group' ]]</span>
                         </td>
                         <td class="p-2 text-slate-500 text-[10px]">[[ r.root_type ]]</td>
                         <td v-if="activeReportTab === 'trial_balance'" class="p-2 text-center font-mono font-bold text-xs" :class="r.debit > 0 ? 'text-blue-600' : 'text-slate-300'">[[ formatNumber(r.debit) ]]</td>

@@ -61,7 +61,7 @@
         <div class="glass-sheen"></div>
         <div class="p-6 border-b border-white/10 flex items-center justify-between bg-white/[0.03] backdrop-blur-xl relative z-10">
             <div class="flex items-center gap-4">
-                <button @click="activeOperation = null" class="w-11 h-11 liquid-glass-btn rounded-2xl flex items-center justify-center text-slate-300 hover:text-white border border-white/10 hover:border-cyan-400/40 transition-all shadow-sm">
+                <button @click="activeOperation = null" class="rv-ico w-11 h-11 liquid-glass-btn rounded-2xl flex items-center justify-center text-slate-300 hover:text-white border border-white/10 hover:border-cyan-400/40 transition-all shadow-sm">
                     <i class="fas fa-arrow-right"></i>
                 </button>
                 <div>
@@ -99,7 +99,7 @@
                             class="flex-1 bg-white border-2 border-slate-100 rounded-2xl py-4 px-5 font-bold focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none" 
                             placeholder="Scan or type SKU...">
                         <button @click="startCameraScan" 
-                                class="bg-slate-900 text-white w-14 rounded-2xl shadow-lg hover:bg-emerald-600 transition-all active:scale-95">
+                                class="rv-ico bg-slate-900 text-white w-14 rounded-2xl shadow-lg hover:bg-emerald-600 transition-all active:scale-95">
                             <i class="fas fa-camera"></i>
                         </button>
                     </div>
@@ -108,7 +108,7 @@
 
             <div v-show="isScanning" class="relative group animate-in zoom-in-95 duration-300">
                 <button @click="stopScanner" 
-                        class="absolute top-4 right-4 z-[100] bg-red-500 text-white w-10 h-10 rounded-full shadow-lg flex items-center justify-center border-2 border-white">
+                        class="rv-ico absolute top-4 right-4 z-[100] bg-red-500 text-white w-10 h-10 rounded-full shadow-lg flex items-center justify-center border-2 border-white">
                     <i class="fas fa-times"></i>
                 </button>
                 <div id="reader" class="w-full max-w-sm mx-auto rounded-3xl overflow-hidden border-4 border-emerald-500/20 bg-black shadow-2xl min-h-[300px]"></div>
@@ -185,7 +185,7 @@
     <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-300 mx-4">
         <div class="bg-emerald-500 p-6 text-center relative">
             <h3 class="text-white text-xl font-black tracking-tight">[[ isArabic ? 'تم التقاط الصنف بنجاح' : 'Item Scanned' ]]</h3>
-            <button @click="closeQtyModal" class="absolute top-6 right-6 text-white/80 hover:text-white transition-colors">
+            <button @click="closeQtyModal" class="rv-ico absolute top-6 right-6 text-white/80 hover:text-white transition-colors">
                 <i class="fas fa-times text-xl"></i>
             </button>
         </div>

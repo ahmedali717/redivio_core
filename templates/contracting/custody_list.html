@@ -1,7 +1,7 @@
 <!-- ========================================================= -->
 <!-- 🏗️ RCMS: عهد المواقع والمصروفات النثرية (Site Custody) -->
 <!-- ========================================================= -->
-<div class="liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
+<div class="rv-bare liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & ACTIONS -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-[var(--subcard-border)]">
@@ -29,6 +29,9 @@
             </button>
         </div>
     </div>
+
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mb-6" :items="overview('custody')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
     <!-- 2. KANBAN CARDS -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -22,15 +22,15 @@
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? 'سارية الصلاحية' : 'Active' ]]</div>
-            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-green-text);">[[ batchData.summary.active_count ]]</div>
+            <div class="text-2xl font-semibold rv-num" :style="{ color: parseFloat(batchData.summary.active_count) ? 'var(--rv-green-text)' : 'var(--rv-ink)' }">[[ batchData.summary.active_count ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? 'تنتهي خلال 30 يوم' : 'Expiring ≤ 30d' ]]</div>
-            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-amber-text);">[[ batchData.summary.expiring_soon_count ]]</div>
+            <div class="text-2xl font-semibold rv-num" :style="{ color: parseFloat(batchData.summary.expiring_soon_count) ? 'var(--rv-amber-text)' : 'var(--rv-ink)' }">[[ batchData.summary.expiring_soon_count ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? 'منتهية الصلاحية' : 'Expired' ]]</div>
-            <div class="text-2xl font-semibold rv-num" style="color: var(--rv-red-text);">[[ batchData.summary.expired_count ]]</div>
+            <div class="text-2xl font-semibold rv-num" :style="{ color: parseFloat(batchData.summary.expired_count) ? 'var(--rv-red-text)' : 'var(--rv-ink)' }">[[ batchData.summary.expired_count ]]</div>
         </div>
     </div>
 

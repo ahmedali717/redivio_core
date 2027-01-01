@@ -22,6 +22,9 @@
         </button>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview :items="overview('ledger')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- Filters Bar -->
     <div class="liquid-glass-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 relative overflow-hidden">
         <div class="glass-sheen"></div>

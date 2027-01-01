@@ -1,7 +1,7 @@
 <!-- ========================================================= -->
 <!-- 🏗️ RCMS: محفظة الشيكات وأوراق القبض والدفع (Checks Portfolio) -->
 <!-- ========================================================= -->
-<div class="liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
+<div class="rv-bare liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & ACTIONS -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-[var(--subcard-border)]">
@@ -30,6 +30,9 @@
         </div>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mb-6" :items="overview('checks')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- 2. SEARCH & QUICK FILTER PILLS -->
     <div class="bg-[var(--subcard-bg)] rounded-2xl p-3 border border-[var(--subcard-border)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-6">
         <div class="relative flex-1 max-w-md">
@@ -38,7 +41,7 @@
                    :placeholder="isArabic ? 'بحث برقم الشيك، البنك، المستفيد أو الساحب...' : 'Search by check #, bank, party...'"
                    :class="isArabic ? 'pr-9 pl-8' : 'pl-9 pr-8'"
                    class="w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl py-2 text-xs font-bold text-[var(--text-primary)] placeholder-slate-400 focus:border-blue-500 outline-none transition-all">
-            <button v-if="checkSearch" @click="checkSearch = ''" class="absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
+            <button v-if="checkSearch" @click="checkSearch = ''" class="rv-ico absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
                 <i class="fas fa-xmark"></i>
             </button>
         </div>
@@ -103,15 +106,15 @@
                                   :class="{
                                       'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700': ch.status === 'HELD',
                                       'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800': ch.status === 'DEPOSITED',
-                                      'bg-blue-600 text-white border-blue-600': ch.status === 'COLLECTED',
-                                      'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-600 line-through': ch.status === 'BOUNCED'
+                                      'rv-health rv-is-ok': ch.status === 'COLLECTED',
+                                      'rv-health rv-is-out': ch.status === 'BOUNCED'
                                   }">
                                 [[ ch.status === 'HELD' ? (isArabic ? 'بالخزينة' : 'In Treasury') : (ch.status === 'DEPOSITED' ? (isArabic ? 'برسم التحصيل' : 'Deposited') : (ch.status === 'COLLECTED' ? (isArabic ? 'محصل' : 'Collected') : (ch.status === 'BOUNCED' ? (isArabic ? 'مرتد' : 'Bounced') : ch.status))) ]]
                             </span>
                         </td>
                         <td class="p-3.5 text-center">
                             <button @click="openModal('contracting_check', ch)"
-                                    class="p-1.5 rounded-lg bg-[var(--subcard-bg)] hover:bg-blue-600 text-[var(--text-secondary)] hover:text-white transition-all text-xs border border-[var(--subcard-border)]"
+                                    class="rv-ico p-1.5 rounded-lg bg-[var(--subcard-bg)] hover:bg-blue-600 text-[var(--text-secondary)] hover:text-white transition-all text-xs border border-[var(--subcard-border)]"
                                     :title="isArabic ? 'تعديل' : 'Edit'">
                                 <i class="fas fa-pen-to-square"></i>
                             </button>

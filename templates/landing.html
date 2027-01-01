@@ -27,7 +27,7 @@
     .cursor-glow {
         position: fixed;
         width: 800px; height: 800px;
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, transparent 70%);
+        background: radial-gradient(circle, rgba(51, 96, 188, 0.10) 0%, transparent 70%);
         border-radius: 50%;
         pointer-events: none;
         z-index: 0;
@@ -36,19 +36,18 @@
 
     /* تصميم اللوحة الزجاجية - النسخة الفاتحة */
     .glass-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 1.75rem;
-        box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(15, 23, 42, 0.04);
+        background: var(--rv-surface);
+        border: 1px solid var(--rv-line);
+        border-radius: 16px;
     }
 
 
     /* تصميم الأزرار الفاتحة بنظام أزرق مدمج */
     .btn-custom {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        color: #475569;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        background: var(--rv-surface);
+        border: 1px solid var(--rv-field);
+        color: var(--rv-soft);
+        transition: border-color 0.2s ease, background-color 0.2s ease;
         cursor: pointer;
         display: block;
         width: 100%;
@@ -57,11 +56,9 @@
 
     /* تأثير اللمعان عند التفعيل أو الماوس */
     .btn-custom:hover, .btn-active {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        border-color: #3b82f6 !important;
-        transform: translateY(-2px);
-        box-shadow: 0 15px 30px rgba(59, 130, 246, 0.15);
+        background: var(--rv-blue-tint) !important;
+        color: var(--rv-ink) !important;
+        border-color: var(--rv-blue) !important;
     }
 </style>
 

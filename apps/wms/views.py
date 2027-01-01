@@ -124,6 +124,12 @@ def wms_stats(request):
     total_bins = StorageBin.objects.filter(plant__opco_id=active_opco_id).count()
     occupied_bins = quants.filter(quantity__gt=0).values('storage_bin').distinct().count()
     capacity_pct = int((occupied_bins / total_bins * 100)) if total_bins > 0 else 0
+    # The first 60 bins by code, for the drawn rack on Stock Levels (read only)
+    full_ids = set(quants.filter(quantity__gt=0).values_list('storage_bin', flat=True))
+    bins = [
+        {"code": b.code, "plant": b.plant.name, "full": b.id in full_ids}
+        for b in StorageBin.objects.filter(plant__opco_id=active_opco_id).select_related('plant').order_by('plant__name', 'code')[:60]
+    ]
 
     # 5. الأصناف الراكدة (Stagnant Items > 90 days)
     from django.utils import timezone
@@ -172,6 +178,7 @@ def wms_stats(request):
         "capacity": capacity_pct,
         "total_bins": total_bins,
         "occupied_bins": occupied_bins,
+        "bins": bins,
         "pending_operations": sorted(operations, key=lambda x: x['ref'], reverse=True)
     })
 

@@ -47,19 +47,25 @@ export function ecommerceState() {
             qty: 1
         },
         ecommercePlatformCatalog: [
-            { code: 'AMAZON', badge: 'AMZ', protocol: 'SP-API', bg: 'rgba(245,158,11,0.14)', fg: '#D97706', nameEn: 'Amazon', nameAr: 'أمازون', descEn: 'Seller Central SP-API (Egypt, KSA, UAE, Global)', descAr: 'ربط مباشر مع Amazon Seller Central (مصر، السعودية، الإمارات)' },
-            { code: 'NOON', badge: 'NOON', protocol: 'Partners API', bg: 'rgba(234,179,8,0.16)', fg: '#CA8A04', nameEn: 'Noon Partners', nameAr: 'نون بارتنرز', descEn: 'FBN & FBP stock and order sync for MENA', descAr: 'مزامنة الطلبات والمخزون مع منصة نون' },
-            { code: 'SHOPIFY', badge: 'SHP', protocol: 'Admin REST', bg: 'rgba(16,185,129,0.14)', fg: '#059669', nameEn: 'Shopify', nameAr: 'شوبيفاي', descEn: 'Real-time orders, webhooks & inventory push', descAr: 'ربط فوري للطلبات والمخزون عبر Shopify Admin API' },
-            { code: 'WOOCOMMERCE', badge: 'WOO', protocol: 'REST v3', bg: 'rgba(139,92,246,0.14)', fg: '#7C3AED', nameEn: 'WooCommerce', nameAr: 'ووكومرس', descEn: 'WordPress stores with Consumer Key/Secret', descAr: 'ربط متاجر ووردبريس ووكومرس بسهولة' },
-            { code: 'SALLA', badge: 'SAL', protocol: 'OAuth API', bg: 'rgba(6,182,212,0.14)', fg: '#0891B2', nameEn: 'Salla', nameAr: 'سلة', descEn: 'Direct GCC store integration via Salla API', descAr: 'ربط مباشر مع متاجر منصة سلة' },
-            { code: 'ZID', badge: 'ZID', protocol: 'Partner API', bg: 'rgba(99,102,241,0.14)', fg: '#4F46E5', nameEn: 'Zid', nameAr: 'زد', descEn: 'Sync catalog and orders with Zid stores', descAr: 'مزامنة المنتجات والطلبات مع منصة زد' },
-            { code: 'JUMIA', badge: 'JUM', protocol: 'Vendor API', bg: 'rgba(249,115,22,0.14)', fg: '#EA580C', nameEn: 'Jumia', nameAr: 'جوميا', descEn: 'Jumia Seller Center Egypt & Africa', descAr: 'ربط مباشر مع مركز بائعي جوميا' },
-            { code: 'REDIVIO_STORE', badge: 'RED', protocol: 'Native', bg: 'rgba(51,96,188,0.14)', fg: '#3360BC', nameEn: 'Redivio Store', nameAr: 'متجر Redivio', descEn: 'Built-in storefront directly linked to RIMS', descAr: 'متجر إلكتروني مدمج متصل مباشرة بالمخزون والمحاسبة' }
+            { code: 'AMAZON', protocol: 'SP-API', nameEn: 'Amazon', nameAr: 'أمازون', descEn: 'Seller Central SP-API (Egypt, KSA, UAE, Global)', descAr: 'ربط مباشر مع Amazon Seller Central (مصر، السعودية، الإمارات)' },
+            { code: 'NOON', protocol: 'Partners API', nameEn: 'Noon Partners', nameAr: 'نون بارتنرز', descEn: 'FBN & FBP stock and order sync for MENA', descAr: 'مزامنة الطلبات والمخزون مع منصة نون' },
+            { code: 'SHOPIFY', protocol: 'Admin REST', nameEn: 'Shopify', nameAr: 'شوبيفاي', descEn: 'Real-time orders, webhooks & inventory push', descAr: 'ربط فوري للطلبات والمخزون عبر Shopify Admin API' },
+            { code: 'WOOCOMMERCE', protocol: 'REST v3', nameEn: 'WooCommerce', nameAr: 'ووكومرس', descEn: 'WordPress stores with Consumer Key/Secret', descAr: 'ربط متاجر ووردبريس ووكومرس بسهولة' },
+            { code: 'SALLA', protocol: 'OAuth API', nameEn: 'Salla', nameAr: 'سلة', descEn: 'Direct GCC store integration via Salla API', descAr: 'ربط مباشر مع متاجر منصة سلة' },
+            { code: 'ZID', protocol: 'Partner API', nameEn: 'Zid', nameAr: 'زد', descEn: 'Sync catalog and orders with Zid stores', descAr: 'مزامنة المنتجات والطلبات مع منصة زد' },
+            { code: 'JUMIA', protocol: 'Vendor API', nameEn: 'Jumia', nameAr: 'جوميا', descEn: 'Jumia Seller Center Egypt & Africa', descAr: 'ربط مباشر مع مركز بائعي جوميا' },
+            { code: 'REDIVIO_STORE', protocol: 'Native', nameEn: 'Redivio Store', nameAr: 'متجر Redivio', descEn: 'Built-in storefront directly linked to RIMS', descAr: 'متجر إلكتروني مدمج متصل مباشرة بالمخزون والمحاسبة' }
         ]
     };
 }
 
 export const ecommerceMethods = {
+    // Logo of a sales channel, from static/brand/channels (Redivio Store uses the Redivio logo)
+    channelLogo(code) {
+        const files = { AMAZON: 'amazon', NOON: 'noon', SHOPIFY: 'shopify', WOOCOMMERCE: 'woocommerce', SALLA: 'salla', ZID: 'zid', JUMIA: 'jumia' };
+        if (code === 'REDIVIO_STORE') return '/static/brand/redivio_icon.png';
+        return files[code] ? `/static/brand/channels/${files[code]}.svg` : '';
+    },
     async fetchEcommerceData() {
         const q = this.activeOpcoId ? `?opco=${this.activeOpcoId}` : '';
         try {

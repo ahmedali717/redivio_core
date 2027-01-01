@@ -26,8 +26,9 @@ Every update must pass through these gates in order:
   - Business logic and accounting/inventory posting rules belong in backend services/serializers/views — never trust client-calculated totals, prices, discounts, or statuses.
   - Double-entry GL integrity: every posted journal entry MUST balance (`Sum(debit) == Sum(credit)`) and link cleanly to its source document; cancellations/deletions must reverse or clean up GL entries cleanly.
   - Stock integrity: deliveries, receipts, transfers, returns, scraps, and POS sales/refunds must update stock atomically (`transaction.atomic()`) and respect quantity bounds.
-- **UI Separation (Brand UI vs Classic UI)**:
-  - All Calmer Design System styles MUST stay strictly scoped under `html.ui-brand` (`redivio_project/static/css/redivio_cozy.css`). Never break Classic UI.
+- **One UI (the Classic UI was removed)**:
+  - All Calmer Design System styles MUST stay strictly scoped under `html.ui-brand` (`redivio_project/static/css/redivio_cozy.css`).
+  - Soft green, yellow and red mean health only and always sit beside a word. Icons are one blue, without a box. Every page opens with its overview figures.
   - Keep transaction forms (SO, PO, Invoices, Stock Moves) visually consistent in layout, tabs, numeric inputs, and color tokens (`--rv-*`).
 - **Safe Migrations**: Never edit already-applied migrations destructively; for SQLite/PostgreSQL schema changes, verify column preservation and write idempotent data backfills when needed.
 

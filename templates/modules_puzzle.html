@@ -15,12 +15,12 @@
     .puzzle-piece {
         position: absolute; 
         width: 120px; height: 120px;
-        background: #1e293b;
-        border: 2px solid #475569;
+        background: var(--rv-surface);
+        border: 2px solid var(--rv-field);
         border-radius: 12px;
         display: flex; flex-direction: column; align-items: center; justify-content: center;
         z-index: 10;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        color: var(--rv-ink);
         /* سر التمركز الصحيح: المارجن السالب لنصف العرض والطول */
         margin-left: -60px; margin-top: -60px; 
     }
@@ -38,30 +38,22 @@
 
     /* القطعة الأساسية (Core) */
     .piece-core {
-        background: #0f172a; border-color: #3b82f6; z-index: 20;
-        box-shadow: 0 0 40px rgba(59, 130, 246, 0.2);
+        background: var(--rv-surface); border-color: var(--rv-blue); z-index: 20;
+
     }
-    .piece-core .knob { background: #0f172a; border-color: #3b82f6; }
+    .piece-core .knob { background: var(--rv-surface); border-color: var(--rv-blue); }
 
     /* حالات التوهج (Energy States) */
     .puzzle-piece.energized {
-        background: #fff; border-color: #fff;
-        color: #0f172a !important; 
-        box-shadow: 0 0 50px currentColor; 
+        background: var(--rv-blue-tint); border-color: var(--rv-blue);
+        color: var(--rv-blue-text) !important; 
+
     }
     
-    /* ألوان الموديولات */
-    .p-wms.energized { color: #f59e0b; box-shadow: 0 0 60px #f59e0b; }
-    .p-sales.energized { color: #10b981; box-shadow: 0 0 60px #10b981; }
-    .p-procurement.energized { color: #a855f7; box-shadow: 0 0 60px #a855f7; }
-    .p-teams.energized { color: #3b82f6; box-shadow: 0 0 60px #3b82f6; }
-    .p-restaurant_pos.energized { color: #ef4444; box-shadow: 0 0 60px #ef4444; }
-    .p-item_master.energized { color: #14b8a6; box-shadow: 0 0 60px #14b8a6; }
-
     .p-icon { font-size: 2.5rem; margin-bottom: 8px; }
 </style>
 
-<div x-data="moduleBuilder()" class="fixed inset-0 h-screen w-screen overflow-y-auto bg-[#0b1120] z-20" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
+<div x-data="moduleBuilder()" class="fixed inset-0 h-screen w-screen overflow-y-auto bg-[var(--rv-canvas)] z-20" :dir="lang === 'ar' ? 'rtl' : 'ltr'">
     
     <div x-show="phase === 'selection'" 
          x-transition:leave="transition ease-in duration-500" 
@@ -92,7 +84,7 @@
                     </div>
 
                     <i :class="mod.icon" class="text-5xl mb-6 transition-colors duration-300" 
-                       :style="isSelected(mod.id) ? {color: mod.color} : {color: '#64748b'}"></i>
+                       :style="isSelected(mod.id) ? {color: 'var(--rv-blue-text)'} : {color: 'var(--rv-hint)'}"></i>
                     
                     <h3 class="font-bold text-xl text-white mb-2" x-text="lang === 'ar' ? getModNameAr(mod.id) : mod.name"></h3>
                     <p class="text-xs text-slate-400" x-text="lang === 'ar' ? getModDescAr(mod.id) : mod.desc"></p>

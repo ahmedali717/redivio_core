@@ -1,14 +1,11 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_CODE|slice:':2' == 'ar' %}rtl{% else %}ltr{% endif %}">
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_CODE|slice:':2' == 'ar' %}rtl{% else %}ltr{% endif %}" class="ui-brand">
 <script>window.is_arabic = {% if LANGUAGE_CODE|slice:':2' == 'ar' %}true{% else %}false{% endif %};</script>
 <script>
     (function() {
         try {
-            var uiVer = localStorage.getItem('redivio_ui_version') || 'brand';
-            document.documentElement.classList.add(uiVer === 'classic' ? 'ui-classic' : 'ui-brand');
-            var savedTheme = localStorage.getItem('redivio_theme');
-            var theme = savedTheme || (uiVer === 'brand' ? 'light' : 'dark');
+            var theme = localStorage.getItem('redivio_theme') || 'light';
             if (theme === 'light') {
                 document.documentElement.classList.add('theme-light');
                 document.documentElement.classList.remove('theme-dark');
@@ -16,14 +13,21 @@
                 document.documentElement.classList.add('theme-dark');
                 document.documentElement.classList.remove('theme-light');
             }
+            var designStyle = localStorage.getItem('redivio_design_style') || 'signature';
+            if (designStyle === 'signature') {
+                document.documentElement.classList.add('ui-signature');
+            } else {
+                document.documentElement.classList.remove('ui-signature');
+            }
         } catch(e) {}
     })();
 </script>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="{% static 'brand/logo_r.png' %}">
     <title>REDIVIO ERP - {% block title %}Dashboard{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261230c">
+    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261231v15">
     <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
     
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -32,18 +36,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     <!-- Tailwind config compiled into static/css/tailwind.compiled.css (ERP-50) -->
-    <link rel="stylesheet" href="{% static 'css/redivio_theme.css' %}?v=20261227b">
-    <link rel="stylesheet" href="{% static 'css/redivio_cozy.css' %}?v=20261230c">
+    <link rel="stylesheet" href="{% static 'css/redivio_cozy.css' %}?v=20261231v15">
+    <link rel="stylesheet" href="{% static 'css/redivio_signature.css' %}?v=20270101s4">
     {% block styles %}{% endblock %}
 </head>
 <body class="h-screen flex flex-col text-slate-100 liquid-glass-canvas antialiased selection:bg-cyan-500 selection:text-black">
-
-    <!-- Ambient Liquid Glass Luminous Orbs -->
-    <div class="ambient-neon-orbs fixed inset-0 overflow-hidden pointer-events-none -z-10 select-none">
-        <div class="liquid-orb-1 absolute -top-40 -left-40 w-[38rem] h-[38rem] bg-gradient-to-br from-blue-600/18 via-cyan-500/10 to-transparent rounded-full filter blur-[90px]"></div>
-        <div class="liquid-orb-2 absolute top-1/4 -right-40 w-[42rem] h-[42rem] bg-gradient-to-bl from-indigo-600/12 via-blue-700/08 to-transparent rounded-full filter blur-[100px]"></div>
-        <div class="liquid-orb-1 absolute -bottom-40 left-1/4 w-[44rem] h-[44rem] bg-gradient-to-tr from-cyan-500/12 via-blue-600/12 to-transparent rounded-full filter blur-[95px]"></div>
-    </div>
 
     <!-- Global Preloader (Brand Guidelines p. 10: Flat & clean logo, no glow/shadow) -->
     <div id="global-preloader">

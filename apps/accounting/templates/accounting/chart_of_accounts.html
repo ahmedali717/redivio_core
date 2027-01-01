@@ -58,7 +58,7 @@
                     :placeholder="isArabic ? 'البحث برقم الحساب أو الاسم أو النوع...' : 'Search by account code, name, or type...'"
                     class="w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl py-2 text-xs font-semibold text-[var(--heading-color)] outline-none focus:border-blue-500/60 transition-all"
                     :class="isArabic ? 'pr-9 pl-3' : 'pl-9 pr-3'">
-                <button v-if="accountSearch" @click="accountSearch = ''" class="absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" :class="isArabic ? 'left-3' : 'right-3'">
+                <button v-if="accountSearch" @click="accountSearch = ''" class="rv-ico absolute top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" :class="isArabic ? 'left-3' : 'right-3'">
                     <i class="fas fa-times-circle text-xs"></i>
                 </button>
             </div>
@@ -115,7 +115,7 @@
                     <span>[[ accountViewMode === 'tree' ? visibleHierarchicalAccounts.length : filteredAccounts.length ]]</span>
                     <span>[[ isArabic ? "حساب معروض" : "accounts shown" ]]</span>
                 </span>
-                <span v-if="coaHideZero" class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md text-[10px] font-black">
+                <span v-if="coaHideZero" class="rv-plain text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md text-[10px] font-black">
                     <i class="fas fa-filter text-[9px]"></i>
                     [[ isArabic ? "تصفية: إخفاء الحسابات الصفرية" : "Filtered: Zero balances hidden" ]]
                 </span>
@@ -195,7 +195,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                     <!-- Compact Expand/Collapse Chevron for Group Nodes -->
                     <button v-if="acc.hasChildren" @click="toggleAccountNode(acc.id)"
-                        class="w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-100/60 transition-all cursor-pointer shrink-0">
+                        class="rv-ico w-4 h-4 rounded flex items-center justify-center text-slate-400 hover:text-amber-600 hover:bg-amber-100/60 transition-all cursor-pointer shrink-0">
                         <i class="fas fa-chevron-left text-[9px] transition-transform duration-200"
                             :class="[acc.isExpanded ? '-rotate-90 text-amber-600 font-black' : (isArabic ? '' : 'rotate-180')]"></i>
                     </button>
@@ -241,7 +241,7 @@
                         </span>
 
                         <!-- Micro Group Badge -->
-                        <span v-if="acc.is_group" class="text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase tracking-wide shrink-0"
+                        <span v-if="acc.is_group" class="rv-plain text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase tracking-wide shrink-0"
                             :class="acc.level === 0 ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-slate-100 text-slate-600 border border-slate-200'">
                             [[ isArabic ? "مجموعة" : "Group" ]]
                             <span v-if="acc.childrenCount" class="font-mono">([[ acc.childrenCount ]])</span>
@@ -274,19 +274,19 @@
                         <!-- Add child under this group -->
                         <button v-if="acc.is_group" @click.stop="addChildAccount(acc)" 
                             :title="isArabic ? 'إضافة حساب فرعي تحته' : 'Add Child Account'"
-                            class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-plus"></i>
                         </button>
                         <!-- Open in General Ledger Statement -->
                         <button v-if="!acc.is_group" @click.stop="openAccountLedger(acc)"
                             :title="isArabic ? 'عرض كشف حساب الأستاذ العام' : 'View General Ledger'"
-                            class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-book-open"></i>
                         </button>
                         <!-- Edit account -->
                         <button @click.stop="editAccount(acc)" 
                             :title="isArabic ? 'تعديل الحساب' : 'Edit Account'"
-                            class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-edit"></i>
                         </button>
                     </div>
@@ -309,7 +309,7 @@
                         <div class="flex items-center gap-1.5">
                             <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">[[ acc.account_number ]]</span>
                             <span class="text-xs text-slate-800">[[ acc.account_name ]]</span>
-                            <span v-if="acc.is_group" class="text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                            <span v-if="acc.is_group" class="rv-plain text-[8px] px-1.5 py-0.2 rounded-full font-black uppercase bg-amber-500/15 text-amber-500 border border-amber-500/30">
                                 [[ isArabic ? "مجموعة" : "Group" ]]
                             </span>
                         </div>
@@ -339,17 +339,17 @@
                     <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button v-if="acc.is_group" @click="addChildAccount(acc)" 
                             :title="isArabic ? 'إضافة حساب فرعي تحته' : 'Add Child Account'"
-                            class="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-plus"></i>
                         </button>
                         <button v-if="!acc.is_group" @click="openAccountLedger(acc)"
                             :title="isArabic ? 'عرض كشف حساب الأستاذ العام' : 'View General Ledger'"
-                            class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-book-open"></i>
                         </button>
                         <button @click="editAccount(acc)" 
                             :title="isArabic ? 'تعديل الحساب' : 'Edit Account'"
-                            class="w-6 h-6 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
+                            class="rv-ico w-6 h-6 rounded-md bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white flex items-center justify-center text-[10px] transition-colors">
                             <i class="fas fa-edit"></i>
                         </button>
                     </div>

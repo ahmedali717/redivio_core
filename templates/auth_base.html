@@ -4,6 +4,8 @@
 <head>
     <script>
         (function() {
+            // Same look as inside the app: brand colours, and light or dark as the person last chose
+            document.documentElement.classList.add('ui-brand', localStorage.getItem('redivio_theme') === 'dark' ? 'theme-dark' : 'theme-light');
             const path = window.location.pathname;
             const isOnboarding = path.includes('/signup/') || path.includes('/building-core/') || path.includes('/verify-otp/') || path.includes('/setup-account/');
             if (isOnboarding) {
@@ -22,25 +24,27 @@
     <title>REDIVIO ERP</title>
     
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261230a">
+    <link rel="stylesheet" href="{% static 'css/tailwind.compiled.css' %}?v=20261231v15">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
     
+    <link rel="stylesheet" href="{% static 'css/redivio_cozy.css' %}?v=20261231v15">
+    <link rel="stylesheet" href="{% static 'css/redivio_auth.css' %}?v=20261231v15">
     <!-- Tailwind config compiled into static/css/tailwind.compiled.css (ERP-50) -->
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Cairo:wght@400;500;600;700&display=swap');
         .tech-font { font-family: 'Montserrat', 'Cairo', sans-serif; }
-        body { font-family: 'Montserrat', 'Cairo', sans-serif; background: #F8FAFC; color: #000000; min-height: 100vh; }
+        body { font-family: 'Montserrat', 'Cairo', sans-serif; background: var(--rv-canvas); color: var(--rv-ink); min-height: 100vh; }
         
         /* Global Styles for Inputs (Redivio Brand Flat Inputs) */
         .input-field { 
             width: 100%; 
-            background-color: #FFFFFF; 
-            border: 1px solid #D1D5DB; 
-            color: #000000; 
+            background-color: var(--rv-surface); 
+            border: 1px solid var(--rv-field); 
+            color: var(--rv-ink); 
             padding: 0.75rem 0.95rem; 
             border-radius: 0.5rem; 
             outline: none; 
@@ -49,11 +53,11 @@
         }
         .input-field:focus { 
             border-color: #3360BC; 
-            background-color: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(51, 96, 188, 0.14); 
+            background-color: var(--rv-surface);
+            box-shadow: 0 0 0 3px var(--rv-blue-tint); 
         }
         .input-field::placeholder {
-            color: #9CA3AF;
+            color: var(--rv-hint);
         }
     </style>
 </head>
@@ -61,7 +65,7 @@
     
     <!-- Subtle Neutral Brand Dot Grid -->
     <div class="fixed inset-0 z-0 opacity-40 pointer-events-none" 
-         style="background-image: radial-gradient(circle at 1px 1px, #CBD5E1 1px, transparent 0); background-size: 28px 28px;">
+         style="background-image: radial-gradient(circle at 1px 1px, var(--rv-field) 1px, transparent 0); background-size: 28px 28px;">
     </div>
 
     {% block content %}{% endblock %}

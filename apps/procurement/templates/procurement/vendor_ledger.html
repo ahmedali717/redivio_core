@@ -2,7 +2,7 @@
 <div class="liquid-glass-card rounded-[2.5rem] border border-[var(--card-border)] shadow-sm flex flex-col min-h-[500px] p-6 md:p-8 animate-in slide-in-from-left-4 duration-500">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 pb-6 border-b border-[var(--subcard-border)] gap-4">
         <div class="flex items-center gap-4">
-            <button @click="view = 'vendors_list'" class="w-10 h-10 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:bg-blue-600 hover:text-white transition-all">
+            <button @click="view = 'vendors_list'" class="rv-ico w-10 h-10 bg-[var(--subcard-bg)] border border-[var(--subcard-border)] rounded-xl flex items-center justify-center text-[var(--text-secondary)] hover:bg-blue-600 hover:text-white transition-all">
                 <i class="fas" :class="isArabic ? 'fa-arrow-right' : 'fa-arrow-left'"></i>
             </button>
             <div>
@@ -64,13 +64,13 @@
                         </td>
                         <td class="px-6 py-4 text-center">
                             <div class="flex items-center justify-center gap-2">
-                                <button v-if="tx.doc_type === 'PO'" @click="printPO(tx.id)" class="text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
+                                <button v-if="tx.doc_type === 'PO'" @click="printPO(tx.id)" class="rv-ico text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
                                     <i class="fas fa-print"></i>
                                 </button>
-                                <button v-if="tx.doc_type === 'GRN'" @click="printGRN(tx.id)" class="text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
+                                <button v-if="tx.doc_type === 'GRN'" @click="printGRN(tx.id)" class="rv-ico text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
                                     <i class="fas fa-print"></i>
                                 </button>
-                                <button v-if="['DIRECT_GRN', 'DIRECT_GDN'].includes(tx.doc_type)" @click="printDirectMove(tx.id)" class="text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
+                                <button v-if="['DIRECT_GRN', 'DIRECT_GDN'].includes(tx.doc_type)" @click="printDirectMove(tx.id)" class="rv-ico text-[var(--text-secondary)] hover:text-blue-600 dark:hover:text-cyan-400 p-2 transition-colors" :title="isArabic ? 'طباعة' : 'Print'">
                                     <i class="fas fa-print"></i>
                                 </button>
                             </div>

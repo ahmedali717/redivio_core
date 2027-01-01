@@ -34,6 +34,9 @@
         </div>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview :items="overview('opening')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- State A: No Active Count -->
     <div v-if="!isInventoryCountActive" class="max-w-2xl mx-auto py-12 text-center space-y-8">
         <div class="w-24 h-24 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto shadow-sm">

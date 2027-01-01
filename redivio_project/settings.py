@@ -30,12 +30,14 @@ if _env_file.is_file():
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "django-insecure-change-this-in-production")
 DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() in ("true", "1", "yes")
-ALLOWED_HOSTS = ["ahmedali717.pythonanywhere.com", "localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["ahmedali717.pythonanywhere.com", "localhost", "127.0.0.1", ".trycloudflare.com"]
 
 # ضروري جداً لعمل الـ Vue.js مع السيرفر الجديد
 CSRF_TRUSTED_ORIGINS = [
     "https://ahmedali717.pythonanywhere.com",
     "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "https://*.trycloudflare.com",
 ]
 
 # إجبار جانغو على وضع / في نهاية الروابط

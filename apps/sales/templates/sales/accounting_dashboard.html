@@ -43,6 +43,9 @@
         </div>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview :items="overview('finance')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- ⚡ 2. Zero-Jargon One-Click Business Actions Bar (Daftra / QBO / Xero Style) -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         <button type="button" @click="openQuickTxModal('EXPENSE')" class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-400 dark:hover:border-rose-500/60 rounded-xl p-3 text-start transition-all flex items-center gap-3 shadow-2xs">
@@ -242,6 +245,11 @@
                 </div>
             </div>
         </div>
+        <rv-flow v-if="financeSections.pnl && !financePrivacyMode" class="mt-4" :label="isArabic ? 'المبيعات والتكاليف والمصروفات وصافي الربح' : 'Sales, Costs, Expenses & Net Profit'" :format="formatCurrency"
+                 :steps="[{ name: isArabic ? 'إجمالي المبيعات والإيرادات' : 'Total Sales & Revenue', value: financeHub.pnl.revenue },
+                          { name: isArabic ? 'تكلفة البضاعة المباعة (COGS)' : 'Cost of Goods Sold', value: financeHub.pnl.cogs, minus: true },
+                          { name: isArabic ? 'المصروفات التشغيلية' : 'Operating Expenses', value: financeHub.pnl.expenses, minus: true },
+                          { name: isArabic ? 'صافي الربح (Net Profit)' : 'Net Profit', value: financeHub.pnl.net_profit }]"></rv-flow>
     </div>
 
     <!-- ⚖️ 5. Receivables, Payables, Custodies & Recent Activity (Collapsible Section) -->
@@ -340,7 +348,7 @@
                                 <div class="text-[10px] text-slate-400 truncate max-w-[260px]">[[ tx.account_name ]] · <span class="font-mono">[[ tx.voucher_no ]]</span></div>
                             </td>
                             <td class="px-3 py-2 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[9px] font-bold"
+                                <span class="rv-plain px-2 py-0.5 rounded-full text-[9px] font-bold"
                                       :class="tx.direction === 'IN' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : (tx.direction === 'OUT' ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300')">
                                     [[ tx.voucher_type ]]
                                 </span>
@@ -417,7 +425,7 @@
                         <p class="text-[10px] text-slate-500">[[ isArabic ? 'يتم توليد القيد المحاسبي وتحديث الأرصدة تلقائياً' : 'Balanced GL entry & live balances update automatically' ]]</p>
                     </div>
                 </div>
-                <button type="button" @click="quickTxModal.show = false" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
+                <button type="button" @click="quickTxModal.show = false" class="rv-ico w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>
@@ -530,7 +538,7 @@
                     <i class="fas fa-vault text-[#3360BC]"></i>
                     <span>[[ isArabic ? 'إضافة خزينة أو حساب بنكي جديد' : 'Add New Safe, Bank or Wallet' ]]</span>
                 </h3>
-                <button type="button" @click="treasuryModal.show = false" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
+                <button type="button" @click="treasuryModal.show = false" class="rv-ico w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
                     <i class="fas fa-times text-xs"></i>
                 </button>
             </div>

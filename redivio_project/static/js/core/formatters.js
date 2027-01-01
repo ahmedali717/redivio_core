@@ -44,10 +44,10 @@ export const formatterMethods = {
             'CONFIRMED': 'bg-blue-50 text-blue-600 border-blue-200',
             'DELIVERED': 'bg-emerald-50 text-emerald-600 border-emerald-200',
             'SHIPPED': 'bg-indigo-50 text-indigo-600 border-indigo-200',
-            'UNPAID': 'bg-rose-50 text-rose-600 border-rose-200',
+            'UNPAID': 'bg-amber-50 text-amber-600 border-amber-200',
             'PAID': 'bg-emerald-50 text-emerald-600 border-emerald-200',
             'PARTIAL': 'bg-amber-50 text-amber-600 border-amber-200',
-            'CANCELLED': 'bg-red-50 text-red-600 border-red-200'
+            'CANCELLED': 'bg-slate-50 text-slate-500 border-slate-200'
         };
         return classes[status] || 'bg-slate-50 text-slate-400 border-slate-200';
     },

@@ -1,7 +1,7 @@
 <!-- ========================================================= -->
 <!-- ⚙️ RCMS: أوامر تشغيل وتصنيع الورشة والإنتاج (Fabrication Orders & MO) -->
 <!-- ========================================================= -->
-<div class="liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
+<div class="rv-bare liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & MAIN ACTIONS -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-[var(--subcard-border)]">
@@ -44,12 +44,15 @@
 
             <!-- Refresh Button -->
             <button @click="fetchFabricationOrders(); fetchManufacturingOrders();" 
-                    class="bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--subcard-border)] p-2.5 rounded-xl text-xs font-bold transition-all"
+                    class="rv-ico bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--subcard-border)] p-2.5 rounded-xl text-xs font-bold transition-all"
                     :title="isArabic ? 'تحديث البيانات' : 'Refresh Data'">
                 <i class="fas fa-rotate" :class="loading ? 'animate-spin' : ''"></i>
             </button>
         </div>
     </div>
+
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mb-6" :items="overview('fabrication')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
     <!-- 2. SUB-TABS & STATS (Strict 3-Color: Blue, Slate, White) -->
     <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mb-6">
@@ -104,7 +107,7 @@
                    :placeholder="isArabic ? 'بحث برقم الأمر، البيان، المشروع أو المهندس...' : 'Search by order #, title, project, engineer...'"
                    :class="isArabic ? 'pr-9 pl-8' : 'pl-9 pr-8'"
                    class="w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl py-2 text-xs font-bold text-[var(--text-primary)] placeholder-slate-400 focus:border-blue-500 outline-none transition-all">
-            <button v-if="fabricationSearch" @click="fabricationSearch = ''" class="absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
+            <button v-if="fabricationSearch" @click="fabricationSearch = ''" class="rv-ico absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
                 <i class="fas fa-xmark"></i>
             </button>
         </div>
@@ -215,7 +218,7 @@
 
                 <!-- Create Loading Note shortcut for this order -->
                 <button @click="openLoadingNoteForFabrication(order)"
-                        class="bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] text-blue-500 border border-[var(--subcard-border)] p-2 rounded-xl text-xs font-bold transition-all"
+                        class="rv-ico bg-[var(--subcard-bg)] hover:bg-[var(--subcard-hover-bg)] text-blue-500 border border-[var(--subcard-border)] p-2 rounded-xl text-xs font-bold transition-all"
                         :title="isArabic ? 'إنشاء إذن تحميل وتسيير سيارات' : 'Create Loading Note'">
                     <i class="fas fa-truck-fast"></i>
                 </button>

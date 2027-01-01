@@ -581,6 +581,69 @@ class DashboardDataViewSet(viewsets.ViewSet):
         }
         return Response({'kpis': kpis})
 
+    def _sales_line(self, opco_ids, period, today):
+        """
+        Sales per day (per month for a year or all time) for the chosen period and the one before it.
+        Read only: feeds the line graph on the Overview, with the same filters as the totals beside it.
+        """
+        import datetime
+        from collections import defaultdict
+        from django.db.models.functions import TruncDate
+        from apps.sales.models import SalesOrder
+        from apps.restaurant_pos.models import POSOrder
+        from apps.ecommerce.models import EcommerceOrder
+
+        day = datetime.timedelta(days=1)
+        first = today.replace(day=1)
+        prev = start = None
+        if period == 'today':  # one day is a single dot, so the week around it is drawn
+            start = today - 6 * day
+            prev = start - 7 * day
+        elif period == 'this_month':
+            start = first
+            prev = (first - day).replace(day=1)
+        elif period == 'last_30d':
+            start = today - 30 * day
+            prev = start - 31 * day
+        elif period == 'this_year':
+            start = first.replace(month=1)
+            prev = start.replace(year=start.year - 1)
+
+        so = SalesOrder.objects.filter(opco_id__in=opco_ids).exclude(status__in=['DRAFT', 'CANCELLED'])
+        pos = POSOrder.objects.filter(opco_id__in=opco_ids, status__in=['paid', 'inprogress', 'done'])
+        web = EcommerceOrder.objects.filter(opco_id__in=opco_ids).exclude(fulfillment_status__in=['CANCELLED', 'RETURNED'])
+        if prev:
+            so, pos, web = so.filter(date__gte=prev), pos.filter(created_at__date__gte=prev), web.filter(created_at__date__gte=prev)
+
+        by_day = defaultdict(float)
+        for qs, amount in (
+            (so.values_list('date'), 'grand_total'),
+            (pos.annotate(d=TruncDate('created_at')).values_list('d'), 'total_amount'),
+            (web.annotate(d=TruncDate('created_at')).values_list('d'), 'grand_total'),
+        ):
+            for d, total in qs.annotate(t=Sum(amount)).order_by():
+                if d:
+                    by_day[min(d, today)] += float(total or 0)
+
+        monthly = period not in ('today', 'this_month', 'last_30d')
+        if start is None:
+            start = min(by_day, default=today).replace(day=1)
+
+        def points(a, b):
+            buckets, d = {}, a
+            while d <= b:
+                key = d.replace(day=1) if monthly else d
+                buckets[key] = buckets.get(key, 0.0) + by_day.get(d, 0.0)
+                d += day
+            return [{'date': k.isoformat(), 'value': round(v, 2)} for k, v in buckets.items()]
+
+        return {
+            'unit': 'month' if monthly else 'day',
+            'running': period != 'today',
+            'current': points(start, today),
+            'previous': points(prev, start - day) if prev else [],
+        }
+
     @action(detail=False, methods=['get'], url_path='executive-insights')
     def executive_insights(self, request):
         """
@@ -877,6 +940,7 @@ class DashboardDataViewSet(viewsets.ViewSet):
             },
             'by_channel': by_channel,
             'monthly_trend': monthly_trend,
+            'sales_line': self._sales_line(opco_ids, period, today),
             'top_items': top_items,
             'top_customers': top_customers,
             'top_branches': top_branches,

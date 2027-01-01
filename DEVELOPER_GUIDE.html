@@ -998,41 +998,46 @@ class CustomEntityViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                         </thead>
                         <tbody>
                             <tr>
-                                <td><strong>الأزرق الأساسي (Primary Blue)</strong></td>
-                                <td>
-                                    <span class="swatch">
-                                        <span class="swatch-dot" style="background: #0066FF;"></span>
-                                        #0066FF
-                                    </span>
-                                </td>
-                                <td><code>blue-600</code> / <code>indigo-600</code></td>
-                                <td>أزرار الحفظ الرئيسية، علامات التبويب النشطة، المؤشرات المالية الحيوية، هوية العلامة التجارية</td>
+                                <td><strong>Egyptian Blue</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #3360BC;"></span>#3360BC</span></td>
+                                <td><code>--rv-blue</code></td>
+                                <td>الأزرار الرئيسية والروابط والعنصر النشط والأيقونات</td>
                             </tr>
                             <tr>
-                                <td><strong>الرمادي الأردوازي (Slate Gray)</strong></td>
-                                <td>
-                                    <span class="swatch">
-                                        <span class="swatch-dot" style="background: #64748B;"></span>
-                                        #64748B
-                                    </span>
-                                </td>
-                                <td><code>slate-500</code> / <code>slate-700</code></td>
-                                <td>النصوص التوضيحية، خطوط الجداول، الحقول غير المفعلة، الأيقونات الثانوية</td>
+                                <td><strong>Black</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #111111;"></span>#111111</span></td>
+                                <td><code>--rv-ink</code></td>
+                                <td>النصوص، ويتبدل مع الأبيض في الوضع الداكن</td>
                             </tr>
                             <tr>
-                                <td><strong>الأبيض النقي (Pure White)</strong></td>
-                                <td>
-                                    <span class="swatch">
-                                        <span class="swatch-dot" style="background: #FFFFFF;"></span>
-                                        #FFFFFF
-                                    </span>
-                                </td>
-                                <td><code>bg-white</code> / <code>text-white</code></td>
-                                <td>خلفيات البطاقات، مساحات العمل، أسطح النوافذ المنبثقة (Modals)</td>
+                                <td><strong>White</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #FFFFFF;"></span>#FFFFFF</span></td>
+                                <td><code>--rv-surface</code></td>
+                                <td>البطاقات والأسطح، ويتبدل مع الأسود في الوضع الداكن</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Soft green</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #5FB389;"></span>#5FB389</span></td>
+                                <td><code>rv-is-ok</code></td>
+                                <td>حالة سليمة فقط، بجانب كلمة أو رقم</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Soft yellow</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #DDB04A;"></span>#DDB04A</span></td>
+                                <td><code>rv-is-low</code></td>
+                                <td>حالة تحتاج متابعة فقط، بجانب كلمة أو رقم</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Soft red</strong></td>
+                                <td><span class="swatch"><span class="swatch-dot" style="background: #DB7F7A;"></span>#DB7F7A</span></td>
+                                <td><code>rv-is-out</code></td>
+                                <td>حالة تحتاج إجراء فقط، بجانب كلمة أو رقم</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+
+                <p>كل المتغيرات في <code>redivio_project/static/css/redivio_cozy.css</code>، والقواعد الكاملة (الرسوم، المسافات، الأيقونات، الهاتف) في القسم 3 من <code>DEVELOPER_GUIDE.md</code>.</p>
 
                 <div class="callout">
                     <div class="callout-icon">
@@ -1125,8 +1130,8 @@ class CustomEntityViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
                             <ul>
                                 <li><code>templates/base.html</code>: الهيكل الرئيسي للصفحات واستدعاء مكتبات Vue وTailwind وFontAwesome.</li>
                                 <li><code>templates/index.html</code>: لوحة التحكم الشاملة التي تحتضن كافة التبويبات والموديولات.</li>
-                                <li><code>templates/components/header.html</code>: الشريط العلوي (اختيار الشركة النشطة، الملف الشخصي، الإشعارات، تبديل الوضع الليلي والنهاري).</li>
-                                <li><code>templates/components/sidebar.html</code>: القائمة الجانبية الذكية التي تعرض الموديولات المتاحة بناءً على باقة المستأجر.</li>
+                                <li><code>templates/components/brand_header.html</code>: الشريط العلوي (اختيار الشركة النشطة، الملف الشخصي، الإشعارات، تبديل الوضع الليلي والنهاري).</li>
+                                <li><code>templates/components/brand_sidebar.html</code>: القائمة الجانبية الذكية التي تعرض الموديولات المتاحة بناءً على باقة المستأجر.</li>
                                 <li><code>templates/components/org_builder.html</code>: مصمم الهيكل التنظيمي التفاعلي للشركات والمصانع والأرفف.</li>
                                 <li><code>templates/components/odoo_chatter.html</code>: نافذة المحادثة وإسناد المهام أسفل الوثائق.</li>
                                 <li><code>templates/components/subscription_modal.html</code>: نافذة ترقية الخطط والاشتراكات وسداد الرسوم.</li>

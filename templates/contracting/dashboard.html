@@ -31,44 +31,10 @@
                 <svg class="w-3.5 h-3.5" style="color: #3360BC;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
                 <span v-text="isArabic ? 'إذن تحميل' : 'Loading note'"></span>
             </button>
-            <button type="button" @click="fetchContractingData" class="brand-hover border border-gray-200 dark:border-white/10 p-2 rounded-lg transition-colors text-xs" :title="isArabic ? 'تحديث البيانات' : 'Refresh'">
+            <button type="button" @click="fetchContractingData" class="rv-ico brand-hover border border-gray-200 dark:border-white/10 p-2 rounded-lg transition-colors text-xs" :title="isArabic ? 'تحديث البيانات' : 'Refresh'">
                 <svg class="w-4 h-4" :class="loading ? 'animate-spin' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
             </button>
         </div>
-    </div>
-
-    <!-- 📑 2. Unified Enterprise Workflow Tab Switcher (Hidden in Brand UI — available in Brand Sidebar) -->
-    <div v-if="uiVersion !== 'brand'" class="bg-white dark:bg-slate-900 p-1.5 rounded-2xl flex flex-wrap gap-1.5 text-xs font-bold border border-slate-200 dark:border-slate-800 shadow-xs">
-        <button @click="contractingTab = 'dashboard'" :class="contractingTab === 'dashboard' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-chart-pie"></i> <span v-text="isArabic ? 'نظرة عامة' : 'Overview'"></span>
-        </button>
-        <button @click="contractingTab = 'projects'" :class="contractingTab === 'projects' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-building"></i> <span v-text="isArabic ? 'المشاريع الإنشائية' : 'Projects'"></span>
-        </button>
-        <button @click="contractingTab = 'contracts'" :class="contractingTab === 'contracts' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-contract"></i> <span v-text="isArabic ? 'العقود والاتفاقيات' : 'Contracts'"></span>
-        </button>
-        <button @click="contractingTab = 'cost_sheets'" :class="contractingTab === 'cost_sheets' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-calculator"></i> <span v-text="isArabic ? 'المقايسات والتكاليف' : 'Cost Sheets'"></span>
-        </button>
-        <button @click="contractingTab = 'fabrication'" :class="contractingTab === 'fabrication' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-industry"></i> <span v-text="isArabic ? 'أوامر التصنيع' : 'Fabrication'"></span>
-        </button>
-        <button @click="contractingTab = 'loading_notes'" :class="contractingTab === 'loading_notes' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-truck-fast"></i> <span v-text="isArabic ? 'أذون التحميل والتسيير' : 'Loading Notes'"></span>
-        </button>
-        <button @click="contractingTab = 'abstracts'" :class="contractingTab === 'abstracts' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-file-invoice-dollar"></i> <span v-text="isArabic ? 'المستخلصات' : 'Abstracts'"></span>
-        </button>
-        <button @click="contractingTab = 'checks'" :class="contractingTab === 'checks' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-money-check"></i> <span v-text="isArabic ? 'محفظة الشيكات' : 'Checks'"></span>
-        </button>
-        <button @click="contractingTab = 'custody'" :class="contractingTab === 'custody' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-wallet"></i> <span v-text="isArabic ? 'العهد النثرية' : 'Custody'"></span>
-        </button>
-        <button @click="contractingTab = 'payment_requests'" :class="contractingTab === 'payment_requests' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-4 py-2 rounded-xl transition-all flex items-center gap-2">
-            <i class="fas fa-hand-holding-dollar"></i> <span v-text="isArabic ? 'طلبات الصرف' : 'Payment Requests'"></span>
-        </button>
     </div>
 
     <!-- 📊 3. Actionable Alert KPI Cards (Crisp White Elevated Surfaces) -->
@@ -80,7 +46,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-building"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">[[ isArabic ? 'مواقع نشطة' : 'Active Sites' ]]</span>
+                <span class="rv-plain text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">[[ isArabic ? 'مواقع نشطة' : 'Active Sites' ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ contractingStats.active_projects || projects.length ]]</h3>
@@ -98,7 +64,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-file-invoice-dollar"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">[[ isArabic ? 'معتمد' : 'Certified' ]]</span>
+                <span class="rv-plain text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">[[ isArabic ? 'معتمد' : 'Certified' ]]</span>
             </div>
             <div class="mt-3">
                 <h3 class="text-3xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatNumber(contractingStats.total_abstracts_billed || 0) ]] <span class="text-xs font-bold text-slate-500">[[ getCurrency() ]]</span></h3>
@@ -116,7 +82,7 @@
                 <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl flex items-center justify-center text-sm">
                     <i class="fas fa-trophy"></i>
                 </div>
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">[[ isArabic ? 'الإنجاز' : 'Progress' ]]</span>
+                <span class="rv-plain text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">[[ isArabic ? 'الإنجاز' : 'Progress' ]]</span>
             </div>
             <div class="mt-3">
                 <div class="flex items-baseline gap-1">
@@ -147,29 +113,24 @@
                 <p class="text-[11px] text-slate-500 dark:text-slate-400" v-text="isArabic ? 'إجمالي قيمة العقود والتأمين' : 'Contractual Portfolio'"></p>
             </div>
             
-            <div class="flex flex-col items-center justify-center my-6">
-                <div class="relative w-40 h-40 flex items-center justify-center">
-                    <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                        <circle cx="50" cy="50" r="38" stroke="currentColor" class="text-slate-100 dark:text-slate-800" stroke-width="10" fill="transparent"/>
-                        <circle cx="50" cy="50" r="38" stroke="#3360BC" stroke-width="10" 
-                            stroke-dasharray="238.7" stroke-dashoffset="75" stroke-linecap="round" fill="transparent" class="transition-all duration-1000"/>
-                    </svg>
-                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-                        <span class="text-lg font-black text-slate-900 dark:text-white tabular-nums tracking-tight">
-                            [[ formatCompactCurrency ? formatCompactCurrency(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) : formatNumber(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) ]]
-                        </span>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-0.5">[[ isArabic ? 'إجمالي القيمة' : 'Total Value' ]]</p>
-                    </div>
+            <div class="rv-pic my-6">
+                <rv-paper :label="isArabic ? 'الموقف التعاقدي' : 'Contracts Portfolio'" :rest="isArabic ? 'إجمالي القيمة' : 'Total Value'" :format="formatCurrency"
+                          :total="parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0"
+                          :parts="[{ name: isArabic ? 'ضمان أعمال محتجز' : 'Retentions Held', value: contractingStats.total_retention_held || 0, c: 3 }, { name: isArabic ? 'مبالغ شيكات معلقة' : 'Pending Checks', value: contractingStats.pending_checks_amount || 0, c: 1 }]"></rv-paper>
+                <div class="rv-pic-figure">
+                    <span class="text-2xl font-black text-slate-900 dark:text-white tabular-nums tracking-tight">[[ formatCompactCurrency ? formatCompactCurrency(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) : formatNumber(parseFloat(contractingStats.total_contracts_value || contractingDashboardStats.totalValue || 0) || 0) ]]</span>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase mt-0.5">[[ isArabic ? 'إجمالي القيمة' : 'Total Value' ]]</p>
                 </div>
             </div>
             
+
             <div class="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span class="font-semibold" v-text="isArabic ? 'ضمان أعمال محتجز' : 'Retentions Held'"></span> 
+                    <span class="rv-key rv-c3 font-semibold" v-text="isArabic ? 'ضمان أعمال محتجز' : 'Retentions Held'"></span> 
                     <span class="text-slate-900 dark:text-white font-bold tabular-nums">[[ formatNumber(contractingStats.total_retention_held || 0) ]] [[ getCurrency() ]]</span>
                 </div>
                 <div class="flex justify-between items-center text-slate-600 dark:text-slate-400">
-                    <span class="font-semibold" v-text="isArabic ? 'مبالغ شيكات معلقة' : 'Pending Checks'"></span> 
+                    <span class="rv-key rv-c1 font-semibold" v-text="isArabic ? 'مبالغ شيكات معلقة' : 'Pending Checks'"></span> 
                     <span class="text-blue-600 dark:text-blue-400 font-bold tabular-nums">[[ formatNumber(contractingStats.pending_checks_amount || 0) ]] [[ getCurrency() ]]</span>
                 </div>
             </div>
@@ -233,7 +194,7 @@
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <button @click="openModal('contracting_project', proj)" 
-                                        class="bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 p-2 rounded-lg text-xs transition-all border border-slate-200 dark:border-slate-700"
+                                        class="rv-ico bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 p-2 rounded-lg text-xs transition-all border border-slate-200 dark:border-slate-700"
                                         :title="isArabic ? 'تعديل' : 'Edit'">
                                     <i class="fas fa-pen-to-square"></i>
                                 </button>

@@ -16,7 +16,7 @@
                 </span>
                 <span class="text-xs font-black text-slate-600">[[ kdsOrders.length ]] [[ isArabic ? 'طلبات نشطة' : 'Active Orders' ]]</span>
             </div>
-            <button @click="fetchKDSOrders" class="p-3 bg-slate-900 text-white rounded-2xl hover:bg-slate-700 transition-all shadow-lg shadow-slate-200">
+            <button @click="fetchKDSOrders" class="rv-ico p-3 bg-slate-900 text-white rounded-2xl hover:bg-slate-700 transition-all shadow-lg shadow-slate-200">
                 <i class="fas fa-sync-alt" :class="loading ? 'fa-spin' : ''"></i>
             </button>
         </div>
@@ -91,7 +91,7 @@
                         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                         [[ isArabic ? 'جاري التحضير' : 'In Progress' ]]
                     </h3>
-                    <span class="px-3 py-1 bg-amber-100 text-amber-600 rounded-full text-[10px] font-black uppercase">
+                    <span class="rv-plain px-3 py-1 bg-amber-100 text-amber-600 rounded-full text-[10px] font-black uppercase">
                         [[ kdsOrders.filter(o => o.status === 'inprogress').length ]]
                     </span>
                 </div>

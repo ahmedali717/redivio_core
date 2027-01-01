@@ -3,14 +3,17 @@ import { inventoryModule } from './modules/inventory.js?v=20261216e';
 import { orgModule } from './modules/org_builder.js?v=20261216e';
 import { itemMasterModule } from './modules/itemMaster.js?v=20261216e';
 import { apiMethods } from './core/api.js?v=20261216e';
-import { formatterMethods } from './core/formatters.js?v=20261216e';
-import { routerComputed, routerMethods } from './core/router.js?v=20261216e';
-import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261216e';
+import { formatterMethods } from './core/formatters.js?v=20261231v15';
+import { routerComputed, routerMethods } from './core/router.js?v=20261231v15';
+import { ecommerceState, ecommerceMethods } from './modules/ecommerce.js?v=20261231v15';
 import { contractingMethods } from './modules/contracting.js?v=20261216e';
 import { accountingMethods } from './modules/accounting.js?v=20261216e';
 import { posMethods } from './modules/pos.js?v=20261216e';
 import { procurementMethods } from './modules/procurement.js?v=20261216e';
 import { salesMethods } from './modules/sales.js?v=20261216e';
+import { chartComponents } from './modules/charts.js?v=20261231v15';
+import { submenuComputed, submenuMethods, RvTabs } from './core/submenu.js?v=20261231v15';
+import { overviewMethods, RvOverview } from './core/overview.js?v=20261231v15';
 
 console.log("🚀 REDIVIO Core v1.0.5 Loaded");
 console.log("🌍 Current Language Mode (isArabic):", window.is_arabic);
@@ -19,6 +22,7 @@ const { createApp } = Vue;
 
 createApp({
     delimiters: ['[[', ']]'],
+    components: { ...chartComponents, RvTabs, RvOverview },
     data() {
         return {
             searchQuery: '',
@@ -27,8 +31,6 @@ createApp({
             barcodeQuery: '',
             // 🚀 ضيف المتغير ده هنا في أول سطر
             activeOperation: null,
-            showBrandDropdown: false,
-            showActivityLog: false,
             showNotificationsDropdown: false,
             showOpcoDropdown: false,
             showUserMenu: false,
@@ -54,27 +56,29 @@ createApp({
                 return true;
             })(),
             brandSidebarHovered: false,
+            mobileMenuOpen: false, // phones: the side menu slides over the page
             brandSidebarHoverTimer: null,
 
-            // 🎨 UI Design Version ('brand' = New Redivio Brand UI, 'classic' = Classic Glass UI)
-            uiVersion: (() => {
-                try {
-                    const saved = localStorage.getItem('redivio_ui_version');
-                    if (saved === 'classic' || saved === 'brand') return saved;
-                } catch(e) {}
-                return 'brand';
-            })(),
-
-            // 🌓 Theme System (Dark / Light Mode — default Light for New Brand UI)
+            // 🌓 Theme System (Dark / Light Mode, light by default)
             theme: (() => {
                 try {
                     const saved = localStorage.getItem('redivio_theme');
                     if (saved) return saved;
-                    const uiVer = localStorage.getItem('redivio_ui_version') || 'brand';
-                    return uiVer === 'brand' ? 'light' : 'dark';
                 } catch(e) {}
                 return 'light';
             })(),
+
+            // ✨ Live Design Style Switcher ('signature' <-> 'calm')
+            designStyle: (() => {
+                try {
+                    return localStorage.getItem('redivio_design_style') || 'signature';
+                } catch(e) {}
+                return 'signature';
+            })(),
+
+            // 🔍 Slide-Over Quick-Inspect Drawer (Signature Pillar 3)
+            quickInspect: { open: false, type: '', record: null },
+            showQuickCreateMenu: false,
             
             // Odoo Chatter & Collaboration System
             chatterMode: null,
@@ -130,6 +134,7 @@ createApp({
             })(),
             vendorsListBackView: null,
             inventoryMoves: [],
+            movesLoaded: false, // "Empty Inventory" waits for the first answer
             // 🚀 التبويبات مع استعادة الحالة النشطة
             inventoryTab: (() => {
                 try { return localStorage.getItem('redivio_inventory_tab') || 'levels'; } catch(e) { return 'levels'; }
@@ -320,7 +325,6 @@ createApp({
             coaHideZero: false,
             vendorSearch: '',
             vendorTypeFilter: 'ALL',
-            vendorViewMode: 'cards',
             expandedCategoryNodes: {},
             // 📦 المجموعات المخزنية والأصناف (دمج Odoo & ERPNext)
             categorySearch: '',
@@ -340,7 +344,6 @@ createApp({
                 date_to: ''
             },
             loading: false,
-            sidebarCollapsed: true,
             isArabic: window.is_arabic,
             isEditing: false,
             isAdvancedMode: false,
@@ -937,8 +940,8 @@ createApp({
 
             // Procurement calculations (exclude DRAFT & CANCELLED POs)
             const activePos = pos.filter(p => !['DRAFT', 'CANCELLED'].includes((p.status || '').toUpperCase()));
-            const procTotal = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
-            const procReceived = pos.filter(p => (p.status || '').toUpperCase() === 'RECEIVED').reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
+            const procTotal = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total) || parseFloat(p.total_amount) || 0), 0);
+            const procReceived = pos.filter(p => (p.status || '').toUpperCase() === 'RECEIVED').reduce((sum, p) => sum + (parseFloat(p.grand_total) || parseFloat(p.total_amount) || 0), 0);
             const procPaid = pInvoices.filter(inv => (inv.status || '').toUpperCase() !== 'CANCELLED').reduce((sum, inv) => {
                 const isPaid = (inv.status || '').toUpperCase() === 'PAID';
                 return sum + (parseFloat(isPaid ? (inv.grand_total || inv.total_amount) : (inv.paid_amount || 0)) || 0);
@@ -1086,11 +1089,11 @@ createApp({
                 ? Math.max(0, Math.min(100, Math.round(((receivedCount - returnsCount) / receivedCount) * 100)))
                 : (activePos.length > 0 ? Math.max(0, Math.round(((activePos.length - lateCount) / activePos.length) * 100)) : 100);
             
-            const totalSpend = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total || p.total_amount) || 0), 0);
+            const totalSpend = activePos.reduce((sum, p) => sum + (parseFloat(p.grand_total) || parseFloat(p.total_amount) || 0), 0);
             const vendorSpendMap = {};
             activePos.forEach(p => {
                 const vName = p.vendor_name || 'Vendor';
-                vendorSpendMap[vName] = (vendorSpendMap[vName] || 0) + (parseFloat(p.grand_total || p.total_amount) || 0);
+                vendorSpendMap[vName] = (vendorSpendMap[vName] || 0) + (parseFloat(p.grand_total) || parseFloat(p.total_amount) || 0);
             });
             let topVendor = 'None';
             let topVendorSpend = 0;
@@ -1169,7 +1172,7 @@ createApp({
 
         // 🎨 Redivio Brand UI Computed Helpers
         isBrandSidebarOpen() {
-            return !this.brandSidebarCollapsed || this.brandSidebarHovered;
+            return this.mobileMenuOpen || !this.brandSidebarCollapsed || this.brandSidebarHovered;
         },
 
         userInitials() {
@@ -1189,6 +1192,7 @@ createApp({
             }
         },
 
+        ...submenuComputed,
         ...routerComputed,
 
         brandOverviewStats() {
@@ -1214,7 +1218,7 @@ createApp({
             const openSOsValue = sos.reduce((s, so) => s + parseFloat(so.grand_total || so.total_amount || 0), 0);
 
             const pos = (this.purchase_orders || []).filter(po => !['DRAFT', 'draft', 'RECEIVED', 'received', 'CANCELLED', 'cancelled', 'CLOSED', 'closed'].includes(po.status));
-            const openPOsValue = pos.reduce((s, po) => s + parseFloat(po.grand_total || po.total_amount || 0), 0);
+            const openPOsValue = pos.reduce((s, po) => s + (parseFloat(po.grand_total) || parseFloat(po.total_amount) || 0), 0);
 
             const mats = this.materials_list || [];
             const lowStock = mats.filter(m => {
@@ -2406,6 +2410,35 @@ createApp({
             const q = this.customerSearch.toLowerCase();
             return this.customers.filter(c => c.name.toLowerCase().includes(q) || (c.code && c.code.toLowerCase().includes(q)));
         },
+        // The page that is open, as one word: used to start every page at its top
+        brandPageKey() {
+            return [this.view, this.inventoryTab, this.salesTab, this.accountingTab, this.contractingTab, this.posTab].join('|');
+        },
+        // Overview line graph: this period against the one before it (GET executive-insights, "sales_line")
+        salesLine() {
+            const src = this.executiveInsights.sales_line;
+            if (!src || !src.current.length) return null;
+            const lang = this.isArabic ? 'ar-EG-u-nu-latn' : 'en-GB';
+            const show = src.unit === 'month' ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' };
+            const line = list => {
+                let sum = 0;
+                return list.map(p => {
+                    sum += p.value;
+                    return { name: new Date(p.date + 'T12:00:00').toLocaleDateString(lang, show), value: src.running ? sum : p.value };
+                });
+            };
+            const current = line(src.current), previous = line(src.previous);
+            const total = this.executiveInsights.summary?.total_sales || 0;
+            // "Before" is counted up to the same day, so a month that has just started is compared fairly
+            const before = !previous.length ? null : src.running ? previous[Math.min(current.length, previous.length) - 1].value : (src.current[src.current.length - 2]?.value || 0);
+            const names = ({
+                today: [['Last 7 days', 'آخر 7 أيام'], ['7 days before', 'الأيام السبعة السابقة'], ['Yesterday', 'أمس']],
+                this_month: [['This month', 'هذا الشهر'], ['Last month', 'الشهر الماضي'], ['Same days last month', 'نفس الأيام من الشهر الماضي']],
+                last_30d: [['Last 30 days', 'آخر 30 يوم'], ['30 days before', 'الثلاثون يومًا السابقة'], ['30 days before', 'الثلاثون يومًا السابقة']],
+                this_year: [['This year', 'هذا العام'], ['Last year', 'العام الماضي'], ['Same months last year', 'نفس الأشهر من العام الماضي']]
+            }[this.executiveInsights.period] || [['All time', 'الكل'], ['', ''], ['', '']]).map(n => n[this.isArabic ? 1 : 0]);
+            return { current, previous, names, before, change: src.running && before > 0 ? (total - before) / before * 100 : null };
+        },
         soStats() {
             const orders = this.salesOrders || [];
             const totalValue = orders.reduce((sum, o) => sum + parseFloat(o.grand_total || 0), 0);
@@ -3067,6 +3100,11 @@ createApp({
     },
 
     watch: {
+        // The page itself scrolls, so a newly opened page starts at its top
+        brandPageKey() {
+            const page = document.querySelector('main > .overflow-y-auto');
+            if (page) page.scrollTop = 0;
+        },
         activeOpcoId(newId) {
             if (newId) {
                 this.syncGlobalConfig(newId);
@@ -3139,14 +3177,17 @@ createApp({
             try { if (newTab) { localStorage.setItem('redivio_sales_tab', newTab); this.syncHashUrl(); } } catch(e) {}
         },
         inventoryTab(newTab) {
+            if (newTab === 'direct_move') this.fetchInventoryMoves();
             try { if (newTab) { localStorage.setItem('redivio_inventory_tab', newTab); this.syncHashUrl(); } } catch(e) {}
         },
+        inventoryMoves() { this.movesLoaded = true; },
         posTab(newTab) {
             try { if (newTab) { localStorage.setItem('redivio_pos_tab', newTab); this.syncHashUrl(); } } catch(e) {}
             // ERP-162: Auto-load POS shifts & orders history when opening Orders History tab
             if (newTab === 'orders' && typeof this.fetchSessionsHistory === 'function') {
                 this.fetchSessionsHistory();
             }
+            if (newTab === 'direct_move') this.fetchInventoryMoves();
             if (newTab === 'kitchen' && typeof this.fetchKDSOrders === 'function') {
                 this.fetchKDSOrders();
             }
@@ -3177,8 +3218,7 @@ createApp({
     },
 
     mounted() {
-        // 🌓 مزامنة وتطبيق الثيم (Dark / Light Mode) ونظام التصميم (Brand / Classic)
-        this.applyUiVersion();
+        // 🌓 مزامنة وتطبيق الثيم (Dark / Light Mode)
         this.applyTheme();
 
         // ⌨️ Global Keyboard Shortcuts (⌘K / Ctrl+K for Search, Escape to close modals)
@@ -3190,6 +3230,7 @@ createApp({
                     this.showGlobalSearchResults = true;
                 }
             } else if (e.key === 'Escape') {
+                this.mobileMenuOpen = false;
                 if (this.showNotificationsDropdown) {
                     this.showNotificationsDropdown = false;
                 } else if (this.showGlobalSearchResults) {
@@ -3212,11 +3253,6 @@ createApp({
 
         // إضافة مستمع للنقرات الخارجية لإغلاق القوائم المنسدلة
         document.addEventListener('mousedown', (e) => {
-            const brandArea = document.querySelector('.brand-area-container');
-            if (brandArea && !brandArea.contains(e.target)) {
-                this.showBrandDropdown = false;
-            }
-            
             const notifArea = document.querySelector('.notif-area-container');
             if (notifArea && !notifArea.contains(e.target)) {
                 this.showNotificationsDropdown = false;
@@ -3338,34 +3374,17 @@ createApp({
 
     methods: {
         toggleBrandSidebar() {
+            if (window.innerWidth < 768) { this.mobileMenuOpen = !this.mobileMenuOpen; return; }
+            this.mobileMenuOpen = false;
             this.brandSidebarCollapsed = !this.brandSidebarCollapsed;
             this.brandSidebarHovered = false;
             try { localStorage.setItem('redivio_brand_sidebar_collapsed', String(this.brandSidebarCollapsed)); } catch(e) {}
         },
 
-        // 🎨 UI Version Switcher (New Brand UI <-> Classic Glass UI)
-        toggleUiVersion() {
-            this.uiVersion = this.uiVersion === 'brand' ? 'classic' : 'brand';
-            try { localStorage.setItem('redivio_ui_version', this.uiVersion); } catch(e) {}
-            this.applyUiVersion();
-            this.showToast(
-                this.uiVersion === 'brand'
-                    ? (this.isArabic ? 'تم التبديل إلى تصميم Redivio الجديد' : 'Switched to Redivio Brand UI')
-                    : (this.isArabic ? 'تم التبديل إلى التصميم الكلاسيكي' : 'Switched to Classic Glass UI'),
-                'success'
-            );
-        },
-        applyUiVersion() {
-            const isBrand = this.uiVersion === 'brand';
-            const targets = [document.documentElement, document.body].filter(Boolean);
-            for (const el of targets) {
-                el.classList.toggle('ui-brand', isBrand);
-                el.classList.toggle('ui-classic', !isBrand);
-            }
-        },
-
         // 🧭 Unified Navigation + Real Hash URL Routing (extracted to core/router.js)
         ...routerMethods,
+        ...submenuMethods,
+        ...overviewMethods,
 
         // ⚡ Overview Quick Actions & Global Search Handlers
         handleNeedsAttentionAction(item) {
@@ -3406,11 +3425,44 @@ createApp({
             }
         },
 
+        // ✨ Live Design Style Switcher ('signature' <-> 'calm')
+        toggleDesignStyle() {
+            this.designStyle = this.designStyle === 'signature' ? 'calm' : 'signature';
+            try { localStorage.setItem('redivio_design_style', this.designStyle); } catch(e) {}
+            this.applyDesignStyle();
+        },
+        applyDesignStyle() {
+            if (this.designStyle === 'signature') {
+                document.documentElement.classList.add('ui-signature');
+            } else {
+                document.documentElement.classList.remove('ui-signature');
+            }
+        },
+        openQuickInspect(type, record) {
+            if (!record) return;
+            this.quickInspect = { open: true, type: type || 'doc', record };
+        },
+        closeQuickInspect() {
+            this.quickInspect = { open: false, type: '', record: null };
+        },
+
         // 🌓 Theme System (Dark / Light Mode)
         toggleTheme() {
-            this.theme = this.theme === 'dark' ? 'light' : 'dark';
-            try { localStorage.setItem('redivio_theme', this.theme); } catch(e) {}
-            this.applyTheme();
+            const flip = () => {
+                this.theme = this.theme === 'dark' ? 'light' : 'dark';
+                try { localStorage.setItem('redivio_theme', this.theme); } catch(e) {}
+                this.applyTheme();
+                return this.$nextTick();
+            };
+            // The new theme opens in a circle from the button. Without browser support it just switches.
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (calm || !document.startViewTransition || document.hidden) return void flip();
+            const root = document.documentElement;
+            const box = document.activeElement && document.activeElement.tagName === 'BUTTON' ? document.activeElement.getBoundingClientRect() : null;
+            root.style.setProperty('--vt-x', (box ? box.left + box.width / 2 : window.innerWidth) + 'px');
+            root.style.setProperty('--vt-y', (box ? box.top + box.height / 2 : 0) + 'px');
+            root.classList.add('rv-theme-switch');
+            document.startViewTransition(flip).finished.catch(() => {}).then(() => root.classList.remove('rv-theme-switch'));
         },
         applyTheme() {
             const isDark = this.theme !== 'light';
@@ -3464,7 +3516,7 @@ createApp({
                     this.inventoryMoves = Array.isArray(data) ? data : (data.results || []);
                 }
             } catch (e) { console.error("Moves Fetch Error", e); }
-            finally { this.loading = false; }
+            finally { this.loading = false; this.movesLoaded = true; }
         },
 
         printMove(move) {
@@ -4078,34 +4130,50 @@ createApp({
             }
         },
 
+        taskDay(date) {
+            return new Date(date + 'T12:00:00').toLocaleDateString(this.isArabic ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        },
+
+        // The bell opens on whatever is waiting: my tasks first, else the alerts
+        toggleNotifications() {
+            this.showNotificationsDropdown = !this.showNotificationsDropdown;
+            if (!this.showNotificationsDropdown) return;
+            this.activeNotificationTab = this.myPendingActivities.length || !this.notifications.length ? 'tasks' : 'system';
+            this.fetchMyActivities();
+        },
+
         openActivityDocument(act) {
             if (!act || !act.object_id) return;
             this.showNotificationsDropdown = false;
             const model = (act.model_name || '').toLowerCase();
             if (model === 'purchaseorder' || model === 'po') {
                 const targetPo = (this.purchase_orders || []).find(p => p.id === act.object_id || p.po_number === act.document_ref);
+                this.navigateTo('procurement_module');
+                this.procTab = 'pos';
                 if (targetPo) {
-                    this.view = 'purchases';
-                    this.openEditModal('po', targetPo);
+                    this.viewPODetails(targetPo);
                 } else {
                     fetch(`/api/purchase-orders/${act.object_id}/`)
-                        .then(r => r.json())
+                        .then(r => r.ok ? r.json() : Promise.reject())
                         .then(poData => {
-                            this.view = 'purchases';
-                            this.openEditModal('po', poData);
+                            this.viewPODetails(poData);
                         }).catch(() => {
                             this.showToast(this.isArabic ? "تعذر فتح أمر الشراء" : "Cannot open PO", "error");
                         });
                 }
             } else if (model === 'salesorder' || model === 'so') {
                 const targetSo = (this.sales_orders || []).find(s => s.id === act.object_id);
+                this.navigateTo('sales_module', 'orders');
                 if (targetSo) {
-                    this.view = 'sales';
-                    this.openEditModal('salesorder', targetSo);
+                    this.editItem('salesorder', targetSo);
+                } else {
+                    fetch(`/api/sales-orders/${act.object_id}/`)
+                        .then(r => r.ok ? r.json() : Promise.reject())
+                        .then(soData => this.editItem('salesorder', soData))
+                        .catch(() => this.showToast(this.isArabic ? "تعذر فتح أمر البيع" : "Cannot open the sales order", "error"));
                 }
             } else if (model === 'purchaseinvoice' || model === 'bill') {
-                this.view = 'accounting';
-                this.activeAccountingTab = 'purchase_invoices';
+                this.navigateTo('accounting_module', 'purchase_invoices');
                 this.openPurchaseInvoiceDetails({ id: act.object_id, invoice_number: act.document_ref });
             }
         },
@@ -6669,6 +6737,7 @@ createApp({
                         if (typeof this.fetchOrdersHistory === 'function') tasks.push(this.fetchOrdersHistory());
                         // ERP-162: Always load POS shifts history on POS reload so Orders History never opens empty
                         if (typeof this.fetchSessionsHistory === 'function') tasks.push(this.fetchSessionsHistory());
+                        if (this.posTab === 'direct_move') tasks.push(this.fetchInventoryMoves());
                     }
                     if (forceAll || v === 'users') {
                         tasks.push(this.fetchCompanyUsers());

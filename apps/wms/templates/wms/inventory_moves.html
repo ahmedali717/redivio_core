@@ -1,6 +1,9 @@
 {% verbatim %}
 <div class="h-full flex flex-col space-y-8 p-2 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview v-if="!activeOperation" key="moves-overview" :items="overview('moves')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <div v-if="!activeOperation" key="selection-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto w-full">
 
         <div class="space-y-4">
@@ -69,7 +72,7 @@
         <div class="h-16 px-6 lg:px-8 border-b border-gray-200 dark:border-white/10 flex items-center justify-between bg-white dark:bg-[#14171D] shrink-0">
             <div class="flex items-center gap-3.5">
                 <button type="button" @click="activeOperation = null"
-                    class="w-9 h-9 rounded-lg border border-gray-200 dark:border-white/10 flex items-center justify-center brand-hover transition-colors"
+                    class="rv-ico w-9 h-9 rounded-lg border border-gray-200 dark:border-white/10 flex items-center justify-center brand-hover transition-colors"
                     :title="isArabic ? 'رجوع' : 'Back'">
                     <svg class="w-4 h-4" :class="isArabic ? '' : 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </button>
@@ -82,7 +85,7 @@
                 </div>
             </div>
             <button type="button" @click="activeOperation = null"
-                class="w-9 h-9 rounded-lg border border-gray-200 dark:border-white/10 flex items-center justify-center brand-muted brand-hover transition-colors"
+                class="rv-ico w-9 h-9 rounded-lg border border-gray-200 dark:border-white/10 flex items-center justify-center brand-muted brand-hover transition-colors"
                 :title="isArabic ? 'إغلاق' : 'Close'">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
@@ -109,7 +112,7 @@
                         <input type="text" v-model="poSearchQuery"
                             :placeholder="isArabic ? 'بحث برقم أمر التوريد أو المورد...' : 'Search by PO# or vendor...'"
                             class="w-full bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 rounded-xl py-2.5 pr-10 pl-4 text-xs font-bold text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition-all">
-                        <button v-if="poSearchQuery" @click="poSearchQuery = ''" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs">
+                        <button v-if="poSearchQuery" @click="poSearchQuery = ''" type="button" class="rv-ico absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 text-xs">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -142,7 +145,7 @@
                             class="flex-1 bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-white/10 rounded-2xl py-3.5 px-5 font-bold text-slate-800 dark:text-white focus:border-blue-500 dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-500/20 transition-all outline-none placeholder-slate-400 shadow-sm"
                             placeholder="Scan or type SKU...">
                         <button @click="startCameraScan"
-                            class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white w-14 rounded-2xl shadow-lg shadow-blue-500/20 hover:from-blue-500 hover:to-indigo-500 transition-all active:scale-95 flex items-center justify-center"><i
+                            class="rv-ico bg-gradient-to-r from-blue-600 to-indigo-600 text-white w-14 rounded-2xl shadow-lg shadow-blue-500/20 hover:from-blue-500 hover:to-indigo-500 transition-all active:scale-95 flex items-center justify-center"><i
                                 class="fas fa-camera"></i></button>
                     </div>
                 </div>
@@ -150,7 +153,7 @@
 
             <div v-show="isScanning" class="relative group animate-in zoom-in-95 duration-300 my-4">
                 <button @click="stopScanner" 
-                        class="absolute top-4 right-4 z-[100] bg-red-500 text-white w-10 h-10 rounded-full shadow-lg flex items-center justify-center border-2 border-white">
+                        class="rv-ico absolute top-4 right-4 z-[100] bg-red-500 text-white w-10 h-10 rounded-full shadow-lg flex items-center justify-center border-2 border-white">
                     <i class="fas fa-times"></i>
                 </button>
                 <div id="reader" class="w-full max-w-sm mx-auto rounded-3xl overflow-hidden border-4 border-blue-500/20 bg-black shadow-2xl min-h-[300px]"></div>
@@ -227,7 +230,7 @@
         <div class="liquid-glass-card bg-slate-900/90 border border-white/15 rounded-[2.5rem] shadow-2xl w-full max-w-md overflow-hidden mx-4 text-white">
             <div class="bg-gradient-to-r from-blue-600 to-cyan-500 p-6 text-center relative">
                 <h3 class="text-white text-xl font-black">[[ isArabic ? 'تم التقاط الصنف' : 'Item Scanned' ]]</h3>
-                <button @click="closeQtyModal" class="absolute top-6 right-6 text-white/80 hover:text-white"><i
+                <button @click="closeQtyModal" class="rv-ico absolute top-6 right-6 text-white/80 hover:text-white"><i
                         class="fas fa-times text-xl"></i></button>
             </div>
             <div class="p-8 text-center space-y-5">

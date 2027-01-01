@@ -1,25 +1,13 @@
 {% extends "base.html" %}
 {% load static %} {% block content %}
-<div class="w-full h-screen flex overflow-hidden" :class="uiVersion === 'brand' ? 'flex-col' : 'flex-row'">
+<div class="w-full h-screen flex flex-col overflow-hidden">
     <!-- Brand Full-Width Top Bar -->
-    <template v-if="uiVersion === 'brand'">
-        {% include "components/brand_header.html" %}
-    </template>
+    {% include "components/brand_header.html" %}
 
     <div class="flex flex-1 min-h-0 overflow-hidden w-full">
-        <!-- Sidebar Switcher (Brand Flat vs Classic Glass) -->
-        <template v-if="uiVersion === 'brand'">
-            {% include "components/brand_sidebar.html" %}
-        </template>
-        <template v-else>
-            {% include "components/sidebar.html" %}
-        </template>
+        {% include "components/brand_sidebar.html" %}
 
         <main class="flex-1 flex flex-col bg-transparent relative overflow-hidden">
-            <template v-if="uiVersion !== 'brand'">
-                {% include "components/header.html" %}
-            </template>
-
             <!-- Stocktaking Banner -->
             <div v-if="isInventoryCountActive" class="bg-rose-600 text-white px-8 py-3 flex items-center justify-between shadow-lg z-40 animate-in fade-in duration-300">
                 <div class="flex items-center gap-3">
@@ -38,8 +26,8 @@
             </div>
 
             <div class="flex-1 overflow-y-auto px-5 py-4">
-                <!-- Persistent Breadcrumb (Brand UI) -->
-                <nav v-if="uiVersion === 'brand' && brandBreadcrumbs.length > 0" class="flex items-center gap-1.5 text-xs brand-muted mb-4 max-w-7xl mx-auto" aria-label="Breadcrumb">
+                <!-- Persistent Breadcrumb -->
+                <nav v-if="brandBreadcrumbs.length > 0" class="flex items-center gap-1.5 text-xs brand-muted mb-4 max-w-7xl mx-auto" aria-label="Breadcrumb">
                     <template v-for="(crumb, idx) in brandBreadcrumbs" :key="idx">
                         <button v-if="idx < brandBreadcrumbs.length - 1" type="button"
                                 @click="navigateTo(crumb.view, crumb.tab)"
@@ -51,7 +39,17 @@
                         </span>
                         <span v-if="idx < brandBreadcrumbs.length - 1" class="opacity-50">/</span>
                     </template>
+                    <!-- Logo of the module you are in (picture only) -->
+                    <template v-for="m in [['rims', ['inventory_module']], ['rpms', ['procurement_module', 'vendors_list', 'vendor_ledger']], ['rcms', ['sales_module']], ['rams', ['accounting_module']]]" :key="m[0]">
+                        <template v-if="m[1].includes(view)">
+                            <img :src="'/static/brand/' + m[0] + '_logo.png'" class="rv-page-logo rv-only-light" alt="">
+                            <img :src="'/static/brand/' + m[0] + '_logo_dark.png'" class="rv-page-logo rv-only-dark" alt="">
+                        </template>
+                    </template>
                 </nav>
+
+                <!-- The module's sub menu as tabs (static/js/core/submenu.js) -->
+                <rv-tabs v-if="moduleTabs.length" :items="moduleTabs" :label="isArabic ? 'صفحات الموديول' : 'Module pages'"></rv-tabs>
 
                 <!-- 404 Not Found Fallback (Prevents blank screen on unknown routes) -->
                 <div v-if="!isKnownView" class="max-w-md mx-auto my-20 text-center brand-surface rounded-2xl p-8">
@@ -67,12 +65,7 @@
                 </div>
 
                 <div v-if="view === 'dashboard'">
-                    <template v-if="uiVersion === 'brand'">
-                        {% include "components/brand_dashboard.html" %}
-                    </template>
-                    <template v-else>
-                        {% include "components/dashboard.html" %}
-                    </template>
+                    {% include "components/brand_dashboard.html" %}
                 </div>
             
             <div v-if="view === 'org_builder'" class="h-full">
@@ -180,7 +173,7 @@
 
             <!-- Restaurant POS App -->
             <div v-if="view === 'restaurant_pos_module'" class="flex flex-col h-full w-full">
-                <div class="flex-1 relative min-h-[560px] h-[calc(100vh-118px)]" :class="uiVersion === 'brand' ? '' : '-mx-6 -mt-6'"> <!-- Negative margins only in Classic UI -->
+                <div class="flex-1 relative min-h-[560px] h-[calc(100vh-118px)]">
                     <div v-if="posTab === 'floor_layout'" class="absolute inset-0 bg-slate-100 overflow-hidden flex flex-col">
                         {% include "pos/floor_layout.html" %}
                     </div>
@@ -203,7 +196,7 @@
                         {% include "pos/dashboard.html" %}
                     </div>
                     
-                    <div v-if="posTab === 'direct_move'" class="absolute inset-0 bg-white rounded-tl-3xl shadow-lg overflow-hidden">
+                    <div v-if="posTab === 'direct_move'" class="absolute inset-0 bg-white rounded-tl-3xl shadow-lg overflow-y-auto">
                         {% include "wms/direct_stock_move.html" %}
                     </div>
 
@@ -347,7 +340,7 @@
                                     </div>
                                     <div class="flex items-center gap-2">
                                         <span class="text-[10px] bg-white px-2 py-1 rounded border font-mono">[[ sub.code ]]</span>
-                                        <button @click="editItem('opco', sub)" class="text-slate-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <button @click="editItem('opco', sub)" class="rv-ico text-slate-400 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <i class="fas fa-edit"></i>
                                         </button>
                                     </div>
@@ -467,6 +460,7 @@
                         <span>[[ isArabic ? 'إضافة مستخدم' : 'Add user' ]]</span>
                     </button>
                 </div>
+                <rv-overview :items="overview('users')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
                 <div class="rv-card">
                     <div class="overflow-x-auto">
                         <table class="rv-list">
@@ -531,7 +525,7 @@
                     <div v-if="inventoryTab === 'categories'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] overflow-y-auto">
                         {% include "components/categories_list.html" %}
                     </div>
-                    <div v-if="inventoryTab === 'direct_move'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] overflow-hidden">
+                    <div v-if="inventoryTab === 'direct_move'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] overflow-y-auto">
                         {% include "wms/direct_stock_move.html" %}
                     </div>
                     <div v-if="inventoryTab === 'moves'" class="absolute inset-0 liquid-glass-surface rounded-[2rem] overflow-y-auto">
@@ -587,6 +581,97 @@
     </div>
 </div>
 
+    <!-- ✨ Slide-Over Quick-Inspect Drawer (Redivio Signature Pillar 3) -->
+    <div v-if="quickInspect && quickInspect.open && quickInspect.record"
+         class="rv-drawer-backdrop"
+         @click.self="closeQuickInspect()"
+         @keydown.esc.window="closeQuickInspect()">
+        <aside class="rv-drawer-panel" :dir="isArabic ? 'rtl' : 'ltr'">
+            <div class="rv-drawer-header">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-widest mb-1" style="color: #3360BC;">
+                        [[ quickInspect.type === 'so' ? (isArabic ? 'أمر بيع' : 'Sales Order') :
+                           quickInspect.type === 'po' ? (isArabic ? 'أمر شراء' : 'Purchase Order') :
+                           quickInspect.type === 'invoice' ? (isArabic ? 'فاتورة مبيعات' : 'Sales Invoice') :
+                           (isArabic ? 'معاينة سريعة' : 'Quick Inspect') ]]
+                    </div>
+                    <h3 class="text-lg font-bold tracking-tight truncate">
+                        [[ quickInspect.record.so_number || quickInspect.record.po_number || quickInspect.record.invoice_number || quickInspect.record.name || ('#' + quickInspect.record.id) ]]
+                    </h3>
+                </div>
+                <button type="button" @click="closeQuickInspect()"
+                        class="w-8 h-8 rounded-md border flex items-center justify-center brand-hover shrink-0"
+                        style="border-color: var(--rv-line);">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+
+            <div class="rv-drawer-body space-y-5">
+                <div class="rv-drawer-meta-grid">
+                    <div>
+                        <div class="rv-drawer-meta-lbl">[[ isArabic ? 'الطرف' : 'Party' ]]</div>
+                        <div class="rv-drawer-meta-val truncate">[[ quickInspect.record.customer_name || quickInspect.record.vendor_name || '—' ]]</div>
+                    </div>
+                    <div>
+                        <div class="rv-drawer-meta-lbl">[[ isArabic ? 'الحالة' : 'Status' ]]</div>
+                        <div class="rv-drawer-meta-val">[[ quickInspect.record.status || '—' ]]</div>
+                    </div>
+                    <div>
+                        <div class="rv-drawer-meta-lbl">[[ isArabic ? 'التاريخ' : 'Date' ]]</div>
+                        <div class="rv-drawer-meta-val">[[ rvDate ? rvDate(quickInspect.record.date || quickInspect.record.created_at) : (quickInspect.record.date || '—') ]]</div>
+                    </div>
+                    <div>
+                        <div class="rv-drawer-meta-lbl">[[ isArabic ? 'الإجمالي' : 'Total' ]]</div>
+                        <div class="rv-drawer-meta-val" style="color: #3360BC;">
+                            [[ rvAmount ? rvAmount(quickInspect.record.grand_total || quickInspect.record.total_amount || 0) : (quickInspect.record.grand_total || quickInspect.record.total_amount || 0) ]]
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="quickInspect.record.lines && quickInspect.record.lines.length" class="space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider brand-muted">
+                        [[ isArabic ? 'الأصناف' : 'Line items' ]] ([[ quickInspect.record.lines.length ]])
+                    </div>
+                    <div class="border rounded-md divide-y" style="border-color: var(--rv-line);">
+                        <div v-for="(ln, i) in quickInspect.record.lines" :key="i" class="px-3 py-2.5 flex items-center justify-between gap-3 text-xs">
+                            <div class="min-w-0">
+                                <div class="font-semibold truncate">[[ ln.material_name || ln.description || ('Item #' + (i+1)) ]]</div>
+                                <div class="text-[11px] brand-muted">[[ ln.quantity ]] × [[ ln.unit_price ]]</div>
+                            </div>
+                            <div class="font-semibold tabular-nums shrink-0">[[ rvAmount ? rvAmount(ln.total || (ln.quantity * ln.unit_price)) : (ln.quantity * ln.unit_price) ]]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rv-drawer-footer">
+                <button type="button" @click="closeQuickInspect()" class="rv-btn rv-btn-ghost text-xs">
+                    [[ isArabic ? 'إغلاق' : 'Close' ]]
+                </button>
+                <button v-if="quickInspect.type === 'so'" type="button"
+                        @click="const r = quickInspect.record; closeQuickInspect(); editItem('salesorder', r)"
+                        class="rv-btn rv-btn-primary text-xs">
+                    [[ isArabic ? 'فتح الأمر بالكامل' : 'Open Full Order' ]]
+                </button>
+                <button v-if="quickInspect.type === 'po'" type="button"
+                        @click="const r = quickInspect.record; closeQuickInspect(); editItem('po', r)"
+                        class="rv-btn rv-btn-primary text-xs">
+                    [[ isArabic ? 'فتح أمر الشراء' : 'Open Full PO' ]]
+                </button>
+                <button v-if="quickInspect.type === 'invoice'" type="button"
+                        @click="const r = quickInspect.record; closeQuickInspect(); printInvoice(r.id)"
+                        class="rv-btn rv-btn-ghost text-xs">
+                    [[ isArabic ? 'طباعة' : 'Print' ]]
+                </button>
+                <button v-if="quickInspect.type === 'invoice'" type="button"
+                        @click="const r = quickInspect.record; closeQuickInspect(); openInvoiceGL(r)"
+                        class="rv-btn rv-btn-primary text-xs">
+                    [[ isArabic ? 'عرض القيد المحاسبي' : 'View Ledger' ]]
+                </button>
+            </div>
+        </aside>
+    </div>
+
     {% include "components/subscription_modal.html" %}
     {% include "components/modal.html" %}
     {% include "components/item_variants_modal.html" %}
@@ -594,5 +679,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" src="{% static 'js/main.js' %}?v=20261230a"></script>
+<script type="module" src="{% static 'js/main.js' %}?v=20270101s1"></script>
 {% endblock %}

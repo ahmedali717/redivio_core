@@ -17,6 +17,9 @@
         </button>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mb-6" :items="overview('terminals')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- Main Content Grid -->
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
         <!-- List of Terminals -->
@@ -24,7 +27,7 @@
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
                 <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                     <h3 class="font-bold text-slate-800 text-sm">[[ isArabic ? 'الأجهزة النشطة' : 'Active Terminals' ]]</h3>
-                    <span class="bg-red-100 text-red-600 px-3 py-1 rounded-full text-xs font-bold">[[ posTerminals.length ]] [[ isArabic ? 'أجهزة' : 'Terminals' ]]</span>
+                    <span class="rv-plain bg-red-100 text-red-600 px-3 py-1 rounded-full text-xs font-bold">[[ posTerminals.length ]] [[ isArabic ? 'أجهزة' : 'Terminals' ]]</span>
                 </div>
                 
                 <div class="divide-y divide-slate-100">
@@ -108,7 +111,7 @@
                 <h3 class="text-xl font-black text-slate-800">
                     [[ terminalForm.id ? (isArabic ? 'تعديل نقطة البيع' : 'Edit POS Terminal') : (isArabic ? 'إضافة نقطة بيع' : 'Create POS Terminal') ]]
                 </h3>
-                <button @close="showTerminalFormModal = false" @click="showTerminalFormModal = false" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center transition-colors">
+                <button @close="showTerminalFormModal = false" @click="showTerminalFormModal = false" class="rv-ico w-8 h-8 rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center transition-colors">
                     <i class="fas fa-times"></i>
                 </button>
             </div>

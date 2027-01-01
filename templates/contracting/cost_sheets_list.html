@@ -1,7 +1,7 @@
 <!-- ========================================================= -->
 <!-- 🏗️ RCMS: المقايسات وبطاقات تكلفة العمليات (Job Costing & BOQ) -->
 <!-- ========================================================= -->
-<div class="liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
+<div class="rv-bare liquid-glass-card rounded-[2.5rem] p-6 md:p-8 flex flex-col min-h-[700px] animate-in fade-in" :dir="isArabic ? 'rtl' : 'ltr'">
     
     <!-- 1. TOP HEADER & ACTIONS -->
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-[var(--subcard-border)]">
@@ -30,6 +30,9 @@
         </div>
     </div>
 
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview class="mb-6" :items="overview('cost_sheets')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
+
     <!-- 2. SEARCH BAR -->
     <div class="bg-[var(--subcard-bg)] rounded-2xl p-3 border border-[var(--subcard-border)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-6">
         <div class="relative flex-1 max-w-md">
@@ -38,7 +41,7 @@
                    :placeholder="isArabic ? 'بحث بكود المقايسة، العنوان أو المشروع...' : 'Search by code, title, project...'"
                    :class="isArabic ? 'pr-9 pl-8' : 'pl-9 pr-8'"
                    class="w-full bg-[var(--input-bg)] border border-[var(--input-border)] rounded-xl py-2 text-xs font-bold text-[var(--text-primary)] placeholder-slate-400 focus:border-blue-500 outline-none transition-all">
-            <button v-if="costSheetSearch" @click="costSheetSearch = ''" class="absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
+            <button v-if="costSheetSearch" @click="costSheetSearch = ''" class="rv-ico absolute inset-y-0 flex items-center text-slate-400 hover:text-[var(--text-primary)] text-xs" :class="isArabic ? 'left-3' : 'right-3'">
                 <i class="fas fa-xmark"></i>
             </button>
         </div>

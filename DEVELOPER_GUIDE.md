@@ -100,16 +100,35 @@ class CustomEntityViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 
 ## 3. نظام الألوان والتصميم (Design System & 3-Color Palette)
 
-يلتزم النظام بنظام ألوان ثلاثي محدد وصارم يمنح واجهة المستخدم مظهراً مؤسسياً راقياً وسهل القراءة:
+واجهة Brand تستخدم ثلاثة ألوان فقط: الأسود والأبيض للأسطح والنصوص، والأزرق للأزرار والروابط والعنصر النشط.
 
-| اللون | كود HEX | تصنيف Tailwind | الاستخدام الرئيسي |
-| :--- | :--- | :--- | :--- |
-| **الأزرق الأساسي (Primary Blue)** | `#0066FF` | `blue-600` / `indigo-600` | أزرار الحفظ الرئيسية، علامات التبويب النشطة، المؤشرات المالية الحيوية، هوية العلامة التجارية |
-| **الرمادي الأردوازي (Slate Gray)** | `#64748B` | `slate-500` / `slate-700` | النصوص التوضيحية، خطوط الجداول، الحقول غير المفعلة، الأيقونات الثانوية |
-| **الأبيض النقي (Pure White)** | `#FFFFFF` | `bg-white` / `text-white` | خلفيات البطاقات، مساحات العمل، أسطح النوافذ المنبثقة (Modals) |
+| Color | HEX | Use |
+| :--- | :--- | :--- |
+| **Black / White** | `#111111` / `#FFFFFF` | Text and surfaces. They swap in dark mode. |
+| **Egyptian Blue** | `#3360BC` | Main buttons, links, the active item, progress bars. |
+| **Green, yellow, red** | `--rv-level-ok`, `--rv-level-low`, `--rv-level-out` | **Health only**, in soft tones: green is healthy, yellow is keep an eye on it, red needs action. Always beside a word or a number. Never decoration, never a button colour. |
 
-> [!IMPORTANT]
-> يمنع استخدام درجات ألوان عشوائية أو تدرجات صاخبة خارج لوحة الألوان المعتمدة لضمان الاحترافية وقابلية البيع للشركات الكبرى.
+- **Keep writing normal Tailwind classes.** `tailwind.config.js` turns every colour name into a CSS variable: cool names become blue, warm names become black or grey. Light and dark both work without `dark:` classes.
+- **`static/css/redivio_cozy.css`** holds the variables and the whole Brand look, scoped to `html.ui-brand`. **`redivio_auth.css`** covers the sign-in and sign-up pages.
+- **There is one UI.** The Classic UI, its switch button and `redivio_theme.css` were removed. A browser that still has the old choice saved simply opens this UI.
+- **Module tabs:** `<rv-tabs>` in `index.html` shows the open module's sub menu as one line of tabs. The list is `moduleTabs` in `static/js/core/submenu.js`. When you add a page to a module, add it there and in `brand_sidebar.html`. Do not build another tab row inside the page.
+- **Sales funnel:** `.rv-funnel` in `sales/dashboard.html`. The shape is fixed and shows the order of the steps. The numbers are the real counts.
+- **Sales channel logos** are in `static/brand/channels/`, chosen by `channelLogo(code)` in `modules/ecommerce.js`. To add a channel, add its file there and its code in that function.
+- **Health colours** (section 6 of `redivio_cozy.css`): put `rv-is-ok`, `rv-is-low` or `rv-is-out` on a `.rv-health` badge or a `.rv-bar`. `rvTodo(count)` and `rvScore(percent)` in `static/js/core/overview.js` pick the colour and the word (80 and above is green, 50 to 79 yellow, below 50 red). A pill that is only a label gets `rv-plain`, so it stays grey.
+- **Overview first:** every page opens with its figures. `<rv-overview :items="overview('orders')">` draws the strip; each page's figures are one `case` in `static/js/core/overview.js`. They come from data the page already loads.
+- **Icons** are one blue and have no box (section 14). The seven module icons in the side menu are the exception: black, white in dark mode (`rv-mod-line` on the three that are not logo files). Every side menu icon has a 22px space and a 19px drawing; a new icon file may need its own padding (see `Side menu icons` in `redivio_cozy.css`). On phones the menu slides over the page (`mobileMenuOpen`, `.rv-drawer`). Do not give an icon its own colour or background. A button that holds only an icon gets `rv-ico`.
+- **Logo:** the name on laptops, the sign on phones.
+- **Phones:** `base.html` now has the `viewport` tag, so phones use their real width. Check new pages at 390px.
+- **Avoid fixed colours** in `style=""` or `bg-[#...]`. Use a class or a `var(--rv-...)`.
+- **Logos** are in `static/brand/`: `rims`, `rpms`, `rcms`, `rams` (`_logo`, `_mark`, and `_dark` versions). Never recolour them.
+- **Graphs** are small Vue components in `static/js/modules/charts.js` (no library): `<rv-line>`, `<rv-columns>`, `<rv-flow>`, `<rv-split>`, and the pictures `<rv-bins>` (storage bins), `<rv-coins>` (spend), `<rv-paper>` (contracts), `<rv-channels>` (sales channels: cartons for B2B, a cash register for POS, a phone for E-Commerce). The bins come from `bins` in `wms_stats` (`apps/wms/views.py`, read only). Give them real figures only. Colours are `--rv-c1`, `--rv-c2`, `--rv-c3` and always follow the same item (B2B, POS, Web).
+- **The Home line graph** (`<rv-line>`, main panel `.rv-hero`) reads `sales_line` from `/api/dashboard-data/executive-insights/` (`_sales_line` in `apps/core/views.py`, read only). It uses the same filters as the totals, so the end of the line always equals "Total unified sales". The blue line is the chosen period, the grey line is the one before it.
+- **Graph look:** thin smooth curves (`curve()` in `charts.js`; long periods are drawn through about ten of the real figures, and the tooltip gives every day its exact one), columns 8px apart with their total on top, slim bars 6px, no scale beside the graph, numbers in medium weight.
+- **Spacing scale** (section 13): 4, 8, 12, 16, 20, 24. Page edges and gaps between sections 24, between cards 16, inside a card 20, small tiles and table cells 12, between buttons 8, label to number 4. Do not use other values.
+- **Pages scroll as one.** Do not put a page's list in its own scrolling box, or the footer cuts it off. Only the cashier, kitchen and stock move screens scroll inside.
+- **Motion** is CSS only, in section 12 of `redivio_cozy.css`: it plays once, never loops, and switches off for people who ask their computer for reduced motion.
+- **Buttons, tabs, badges and table headings stay on one line** (section 10). If a row does not fit, the row moves or slides; do not let the label break.
+- After changing templates or classes, rebuild the CSS and raise the `?v=` number in `base.html` and `auth_base.html`.
 
 ---
 
@@ -159,8 +178,8 @@ class CustomEntityViewSet(OpcoAwareMixin, viewsets.ModelViewSet):
 #### ملفات الـ Frontend:
 * `templates/base.html`: الهيكل الرئيسي للصفحات واستدعاء مكتبات Vue وTailwind وFontAwesome.
 * `templates/index.html`: لوحة التحكم الشاملة التي تحتضن كافة التبويبات والموديولات.
-* `templates/components/header.html`: الشريط العلوي (اختيار الشركة النشطة، الملف الشخصي، الإشعارات، تبديل الوضع الليلي والنهاري).
-* `templates/components/sidebar.html`: القائمة الجانبية الذكية التي تعرض الموديولات المتاحة بناءً على باقة المستأجر.
+* `templates/components/brand_header.html`: الشريط العلوي (اختيار الشركة النشطة، الملف الشخصي، الإشعارات، تبديل الوضع الليلي والنهاري).
+* `templates/components/brand_sidebar.html`: القائمة الجانبية الذكية التي تعرض الموديولات المتاحة بناءً على باقة المستأجر.
 * `templates/components/org_builder.html`: مصمم الهيكل التنظيمي التفاعلي للشركات والمصانع والأرفف.
 * `templates/components/odoo_chatter.html`: نافذة المحادثة وإسناد المهام أسفل الوثائق.
 * `templates/components/subscription_modal.html`: نافذة ترقية الخطط والاشتراكات وسداد الرسوم.

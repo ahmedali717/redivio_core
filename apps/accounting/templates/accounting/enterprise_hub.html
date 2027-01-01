@@ -23,23 +23,23 @@
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? 'غير مستحق بعد' : 'Current' ]]</div>
-            <div class="text-lg font-semibold rv-num" style="color: var(--rv-green-text);">[[ rvAmount(arAgingData.summary.current) ]]</div>
+            <div class="text-lg font-semibold rv-num" :style="{ color: parseFloat(arAgingData.summary.current) ? 'var(--rv-green-text)' : 'var(--rv-ink)' }">[[ rvAmount(arAgingData.summary.current) ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? '1 – 30 يوم' : '1–30 days' ]]</div>
-            <div class="text-lg font-semibold rv-num" style="color: var(--rv-amber-text);">[[ rvAmount(arAgingData.summary.days_1_30) ]]</div>
+            <div class="text-lg font-semibold rv-num" :style="{ color: parseFloat(arAgingData.summary.days_1_30) ? 'var(--rv-amber-text)' : 'var(--rv-ink)' }">[[ rvAmount(arAgingData.summary.days_1_30) ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? '31 – 60 يوم' : '31–60 days' ]]</div>
-            <div class="text-lg font-semibold rv-num" style="color: var(--rv-orange-text);">[[ rvAmount(arAgingData.summary.days_31_60) ]]</div>
+            <div class="text-lg font-semibold rv-num" :style="{ color: parseFloat(arAgingData.summary.days_31_60) ? 'var(--rv-orange-text)' : 'var(--rv-ink)' }">[[ rvAmount(arAgingData.summary.days_31_60) ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? '61 – 90 يوم' : '61–90 days' ]]</div>
-            <div class="text-lg font-semibold rv-num" style="color: var(--rv-red-text);">[[ rvAmount(arAgingData.summary.days_61_90) ]]</div>
+            <div class="text-lg font-semibold rv-num" :style="{ color: parseFloat(arAgingData.summary.days_61_90) ? 'var(--rv-red-text)' : 'var(--rv-ink)' }">[[ rvAmount(arAgingData.summary.days_61_90) ]]</div>
         </div>
         <div class="rv-card p-4">
             <div class="text-xs brand-muted mb-1">[[ isArabic ? 'أكثر من 90 يوم' : '90+ days' ]]</div>
-            <div class="text-lg font-semibold rv-num" style="color: var(--rv-red-text);">[[ rvAmount(arAgingData.summary.days_90_plus) ]]</div>
+            <div class="text-lg font-semibold rv-num" :style="{ color: parseFloat(arAgingData.summary.days_90_plus) ? 'var(--rv-red-text)' : 'var(--rv-ink)' }">[[ rvAmount(arAgingData.summary.days_90_plus) ]]</div>
         </div>
     </div>
 
@@ -104,6 +104,9 @@
             </button>
         </div>
     </div>
+
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview :items="overview('eta')" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
     <!-- ETA Credentials & Environment Panel -->
     <div v-if="showETAConfig" class="rv-card p-5 space-y-4">

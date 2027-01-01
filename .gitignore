@@ -1,6 +1,8 @@
 db.sqlite3
 __pycache__/
 *.py[cod]
+.venv/
+node_modules/
 New_Cairo-main/
 scratch/
 

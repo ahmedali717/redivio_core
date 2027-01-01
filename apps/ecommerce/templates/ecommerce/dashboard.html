@@ -37,52 +37,8 @@
         </div>
     </div>
 
-    <!-- Sub-Navigation Tabs -->
-    <div class="flex flex-wrap items-center gap-1.5 border-b pb-3"
-         :class="theme === 'dark' ? 'border-white/10' : 'border-gray-200'">
-        <button type="button" @click="navigateTo('ecommerce_module', 'overview')"
-                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors"
-                :class="ecommerceTab === 'overview' ? 'text-white shadow-sm' : 'brand-muted brand-hover'"
-                :style="ecommerceTab === 'overview' ? 'background-color:#3360BC;' : ''">
-            [[ isArabic ? 'نظرة عامة' : 'Overview' ]]
-        </button>
-        <button type="button" @click="navigateTo('ecommerce_module', 'channels')"
-                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
-                :class="ecommerceTab === 'channels' ? 'text-white shadow-sm' : 'brand-muted brand-hover'"
-                :style="ecommerceTab === 'channels' ? 'background-color:#3360BC;' : ''">
-            <span>[[ isArabic ? 'القنوات والربط' : 'Channels & Integrations' ]]</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px]"
-                  :class="ecommerceTab === 'channels' ? 'bg-white/20 text-white' : (theme === 'dark' ? 'bg-white/10 text-gray-300' : 'bg-gray-200 text-gray-700')">
-                [[ ecommerceChannels.length ]]
-            </span>
-        </button>
-        <button type="button" @click="navigateTo('ecommerce_module', 'mappings')"
-                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
-                :class="ecommerceTab === 'mappings' ? 'text-white shadow-sm' : 'brand-muted brand-hover'"
-                :style="ecommerceTab === 'mappings' ? 'background-color:#3360BC;' : ''">
-            <span>[[ isArabic ? 'ربط المنتجات والمخزون' : 'Product & SKU Mapping' ]]</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px]"
-                  :class="ecommerceTab === 'mappings' ? 'bg-white/20 text-white' : (theme === 'dark' ? 'bg-white/10 text-gray-300' : 'bg-gray-200 text-gray-700')">
-                [[ ecommerceMappings.length ]]
-            </span>
-        </button>
-        <button type="button" @click="navigateTo('ecommerce_module', 'orders')"
-                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
-                :class="ecommerceTab === 'orders' ? 'text-white shadow-sm' : 'brand-muted brand-hover'"
-                :style="ecommerceTab === 'orders' ? 'background-color:#3360BC;' : ''">
-            <span>[[ isArabic ? 'الطلبات الموحدة' : 'Unified Orders' ]]</span>
-            <span class="px-1.5 py-0.2 rounded-full text-[10px]"
-                  :class="ecommerceTab === 'orders' ? 'bg-white/20 text-white' : (theme === 'dark' ? 'bg-white/10 text-gray-300' : 'bg-gray-200 text-gray-700')">
-                [[ ecommerceOrders.length ]]
-            </span>
-        </button>
-        <button type="button" @click="navigateTo('ecommerce_module', 'logs')"
-                class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors"
-                :class="ecommerceTab === 'logs' ? 'text-white shadow-sm' : 'brand-muted brand-hover'"
-                :style="ecommerceTab === 'logs' ? 'background-color:#3360BC;' : ''">
-            [[ isArabic ? 'سجل المزامنة' : 'Sync Logs' ]]
-        </button>
-    </div>
+    <!-- Overview: the figures of this page, first -->
+    <rv-overview v-if="ecommerceTab !== 'overview'" :items="overview({ channels: 'channels', mappings: 'mapping', orders: 'online_orders', logs: 'sync' }[ecommerceTab])" :label="isArabic ? 'نظرة عامة' : 'Overview'"></rv-overview>
 
     <!-- ==================== TAB 1: OVERVIEW ==================== -->
     <div v-if="ecommerceTab === 'overview'" class="space-y-6">
@@ -171,10 +127,7 @@
                         class="brand-surface rounded-xl p-4 text-left hover:border-[#3360BC]/60 transition-all flex flex-col justify-between gap-2"
                         :style="isArabic ? 'text-align:right' : ''">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs shrink-0"
-                              :style="'background:' + p.bg + '; color:' + p.fg + ';'">
-                            [[ p.badge ]]
-                        </span>
+                        <span class="rv-channel"><img :src="channelLogo(p.code)" alt=""></span>
                         <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
                               :class="theme === 'dark' ? 'bg-white/10 text-gray-300' : 'bg-gray-100 text-gray-600'">
                             [[ p.protocol ]]
@@ -206,7 +159,8 @@
                      class="rounded-xl border p-4 flex flex-col justify-between gap-3"
                      :class="theme === 'dark' ? 'border-white/10 bg-[#14171D]' : 'border-gray-200 bg-gray-50/50'">
                     <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
+                        <span v-if="channelLogo(ch.platform)" class="rv-channel"><img :src="channelLogo(ch.platform)" alt=""></span>
+                        <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-2 flex-wrap">
                                 <h3 class="text-sm font-bold truncate">[[ ch.name ]]</h3>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#3360BC]/15 text-[#3360BC]">
@@ -226,14 +180,14 @@
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button type="button" @click="openEcommerceChannelModal(ch)"
-                                    class="p-1.5 rounded-lg brand-hover text-xs brand-muted"
+                                    class="rv-ico p-1.5 rounded-lg brand-hover text-xs brand-muted"
                                     :title="isArabic ? 'تعديل' : 'Edit'">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
                                 </svg>
                             </button>
                             <button type="button" @click="deleteEcommerceChannel(ch.id)"
-                                    class="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-500 text-xs"
+                                    class="rv-ico p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-500 text-xs"
                                     :title="isArabic ? 'حذف' : 'Delete'">
                                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>

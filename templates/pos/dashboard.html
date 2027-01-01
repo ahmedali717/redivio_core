@@ -1,4 +1,4 @@
-<div class="p-6 pb-24 space-y-8 animate-in fade-in duration-500">
+<div class="rv-bare p-6 pb-24 space-y-8 animate-in fade-in duration-500">
     <div class="flex items-center justify-between">
         <h2 class="text-2xl font-bold text-slate-900">[[ isArabic ? (posMode === 'direct' ? 'لوحة تحكم المبيعات' : 'لوحة تحكم المطعم') : (posMode === 'direct' ? 'POS Analytics' : 'Restaurant Analytics') ]]</h2>
         <div class="flex gap-3">
@@ -13,9 +13,74 @@
                 <span v-if="!posDashboardFilters.from && !posDashboardFilters.to">[[ isArabic ? 'اليوم' : 'Today' ]]</span>
                 <span v-else class="text-[10px]">[[ posDashboardFilters.from ]] - [[ posDashboardFilters.to ]]</span>
             </button>
-            <button @click="fetchPOSDashboard" class="p-2 bg-slate-900 text-white rounded-xl hover:bg-slate-700 transition-all">
+            <button @click="fetchPOSDashboard" class="rv-ico p-2 bg-slate-900 text-white rounded-xl hover:bg-slate-700 transition-all">
                 <i class="fas fa-sync-alt" :class="loading ? 'fa-spin' : ''"></i>
             </button>
+        </div>
+    </div>
+
+    <!-- 💰 SECTION 1: SALES SUMMARY -->
+    <div class="space-y-4">
+        <h3 class="text-lg font-black text-slate-800 flex items-center gap-2 px-2">
+            <i class="fas fa-shopping-basket text-blue-500"></i>
+            [[ isArabic ? 'ملخص المبيعات' : 'Sales Summary' ]]
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-xl">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <span class="rv-plain text-[10px] font-black text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg uppercase">Revenue</span>
+                </div>
+                <div>
+                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.total_revenue || 0) ]]</p>
+                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'إجمالي المبيعات' : 'Total Sales' ]]</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <span class="text-[10px] font-black text-blue-500 bg-blue-50 px-2 py-1 rounded-lg uppercase">Cash</span>
+                </div>
+                <div>
+                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.cash_sales || 0) ]]</p>
+                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'مبيعات كاش' : 'Cash Sales' ]]</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center text-xl">
+                        <i class="fas fa-qrcode"></i>
+                    </div>
+                    <span class="text-[10px] font-black text-purple-500 bg-purple-50 px-2 py-1 rounded-lg uppercase">InstaPay</span>
+                </div>
+                <div>
+                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.instapay_sales || 0) ]]</p>
+                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'تحويلات إلكترونية' : 'InstaPay' ]]</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center text-xl">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <span class="rv-plain text-[10px] font-black text-orange-500 bg-orange-50 px-2 py-1 rounded-lg uppercase">Credit</span>
+                </div>
+                <div>
+                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.credit_sales || 0) ]]</p>
+                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'مبيعات آجلة' : 'Credit' ]]</p>
+                </div>
+            </div>
+        </div>
+        <div class="brand-surface rounded-xl p-5">
+            <rv-split :label="isArabic ? 'إجمالي المبيعات' : 'Total Sales'" :format="formatCurrency" :total="Number(posStats.total_revenue) || 0"
+                      :parts="[{ name: isArabic ? 'مبيعات كاش' : 'Cash Sales', value: posStats.cash_sales }, { name: isArabic ? 'تحويلات إلكترونية' : 'InstaPay', value: posStats.instapay_sales }, { name: isArabic ? 'مبيعات آجلة' : 'Credit', value: posStats.credit_sales }]"></rv-split>
         </div>
     </div>
 
@@ -90,67 +155,6 @@
                 </div>
                 <i class="fas fa-chevron-left text-slate-400 group-hover:text-[#3360BC] transition-colors shrink-0" :class="isArabic ? '' : 'rotate-180'"></i>
             </button>
-        </div>
-    </div>
-
-            <!-- 💰 SECTION 1: SALES SUMMARY -->
-    <div class="space-y-4">
-        <h3 class="text-lg font-black text-slate-800 flex items-center gap-2 px-2">
-            <i class="fas fa-shopping-basket text-blue-500"></i>
-            [[ isArabic ? 'ملخص المبيعات' : 'Sales Summary' ]]
-        </h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                <div class="flex justify-between items-start mb-4">
-                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-xl">
-                        <i class="fas fa-coins"></i>
-                    </div>
-                    <span class="text-[10px] font-black text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg uppercase">Revenue</span>
-                </div>
-                <div>
-                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.total_revenue || 0) ]]</p>
-                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'إجمالي المبيعات' : 'Total Sales' ]]</p>
-                </div>
-            </div>
-
-            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                <div class="flex justify-between items-start mb-4">
-                    <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl">
-                        <i class="fas fa-wallet"></i>
-                    </div>
-                    <span class="text-[10px] font-black text-blue-500 bg-blue-50 px-2 py-1 rounded-lg uppercase">Cash</span>
-                </div>
-                <div>
-                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.cash_sales || 0) ]]</p>
-                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'مبيعات كاش' : 'Cash Sales' ]]</p>
-                </div>
-            </div>
-
-            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                <div class="flex justify-between items-start mb-4">
-                    <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center text-xl">
-                        <i class="fas fa-qrcode"></i>
-                    </div>
-                    <span class="text-[10px] font-black text-purple-500 bg-purple-50 px-2 py-1 rounded-lg uppercase">InstaPay</span>
-                </div>
-                <div>
-                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.instapay_sales || 0) ]]</p>
-                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'تحويلات إلكترونية' : 'InstaPay' ]]</p>
-                </div>
-            </div>
-
-            <div class="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
-                <div class="flex justify-between items-start mb-4">
-                    <div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center text-xl">
-                        <i class="fas fa-history"></i>
-                    </div>
-                    <span class="text-[10px] font-black text-orange-500 bg-orange-50 px-2 py-1 rounded-lg uppercase">Credit</span>
-                </div>
-                <div>
-                    <p class="text-3xl font-black text-slate-800">[[ formatCurrency(posStats.credit_sales || 0) ]]</p>
-                    <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'مبيعات آجلة' : 'Credit' ]]</p>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -297,6 +301,11 @@
                     <p class="text-xs text-slate-400 mt-1">[[ isArabic ? 'صافي الربح النهائي' : 'Final Net Profit' ]]</p>
                 </div>
             </div>
+        </div>
+        <div class="brand-surface rounded-xl p-5">
+            <rv-flow :label="isArabic ? 'نتيجة النشاط (الأرباح والخسائر)' : 'Profitability'" :format="formatCurrency"
+                     :steps="[{ name: isArabic ? 'إجمالي المبيعات' : 'Total Sales', value: posStats.total_revenue }, { name: isArabic ? 'تكلفة البضاعة المباعة' : 'Cost of Goods Sold', value: posStats.total_cogs, minus: true },
+                              { name: isArabic ? 'المصروفات التشغيلية' : 'General Expenses', value: posStats.total_expenses, minus: true }, { name: isArabic ? 'صافي الربح النهائي' : 'Final Net Profit', value: posStats.net_profit }]"></rv-flow>
         </div>
     </div>
 
@@ -461,10 +470,10 @@
                         <tr v-for="t in posStats.cash_transactions" :key="t.id" class="hover:bg-slate-50/50 transition-colors">
                             <td class="p-3 text-slate-400 font-mono">[[ t.created_at ]]</td>
                             <td class="p-3">
-                                <span v-if="t.type === 'IN'" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg font-bold text-[10px]">
+                                <span v-if="t.type === 'IN'" class="rv-plain px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-lg font-bold text-[10px]">
                                     [[ isArabic ? 'إيداع نقدية (+)' : 'Cash In (+)' ]]
                                 </span>
-                                <span v-else class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-100 rounded-lg font-bold text-[10px]">
+                                <span v-else class="rv-plain px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-100 rounded-lg font-bold text-[10px]">
                                     [[ isArabic ? 'صرف مصروفات (-)' : 'Cash Out (-)' ]]
                                 </span>
                             </td>

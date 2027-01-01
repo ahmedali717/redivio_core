@@ -1,0 +1,15 @@
+/* Sign-in and sign-up pages: same colours as the app. Look only, no layout or wording. */
+html.ui-brand body { overflow: auto; overflow-x: hidden; }
+html.ui-brand body h1 { letter-spacing: -0.01em; }
+/* The blue welcome panel: white text on flat brand blue */
+html.ui-brand [style*="background: #3360BC"] :is(p, span, h1, h3, div, i) { text-shadow: none; }
+html.ui-brand [style*="background: #3360BC"] .bg-white\/10 { background-color: rgba(255, 255, 255, 0.12); }
+html.ui-brand [style*="background: #3360BC"] .bg-white { background-color: #FFFFFF; color: #2C54A8; }
+/* Choosing the parts of the system: plain cards, the chosen one is blue */
+html.ui-brand [x-data="moduleBuilder()"] :is([class*="bg-slate-9"], [class*="bg-slate-8"]) {
+    background: var(--rv-surface); box-shadow: none;
+    --t-w: var(--of-w); --t-n1: var(--of-n1); --t-n3: var(--of-n3); --t-n4: var(--of-n4); --t-n5: var(--of-n5); --t-c5: var(--of-c5);
+}
+html.ui-brand [x-data="moduleBuilder()"] .cursor-pointer.border-blue-500 { background: var(--rv-blue-tint); border-color: var(--rv-blue); }
+/* A frame with no text in it is not drawn */
+html.ui-brand .border-l-4:has(> p:only-child:empty) { display: none; }
